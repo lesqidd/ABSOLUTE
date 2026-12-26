@@ -4,7 +4,7 @@ Implemented a practice loop in absolute_lab, Axiom metadata and chat trigger, se
 
 Java 21 compilation with Paper 1.21.11 build 133 libraries. Deterministic MechanicsTest covers gating, timing, guard, cooldown, seal multiplier, clear, geometry and fresh state. Run checkMechanics with Gradle. Reference docs https://docs.papermc.io/paper/dev/project-setup/ and https://docs.papermc.io/paper/dev/display-entities/
 
-Pending real server enable and client verification, particularly seal targeting, PvP interception, display smoothing, pack appearance, inventory handling, forced shutdown and reconnect. Verify the steps in REHEARSAL.md with two clients. No Claude review or automated review workflow has run.
+Pending client verification, particularly seal targeting, PvP interception, display smoothing, pack appearance, inventory handling, forced shutdown and reconnect. Verify the steps in REHEARSAL.md with two clients. No Claude review or automated review workflow has run.
 
 Known limits include horizontal lanes through walls, flat ground assumptions, simulated damage only, generic vanilla sounds, no custom held blade, no forced ascension, no pack delivery, no persistent recovery or authenticated production binding. Remaining authorities, combinations, End progression, arena, curse, rewards, soundtrack and performance work remain open. Keep production disabled.
 
@@ -13,3 +13,11 @@ Known limits include horizontal lanes through walls, flat ground assumptions, si
 Added a Gravity practice toggle with independent cooldowns, ground-targeted pull, reverse launch, delayed singularity and directional arrow barrier. The awakening now lights seven glyphs in sequence and eases the blades outward. No permanent changes to the world. Both authorities are unlocked immediately for rehearsal. Production phase gating, gravity pillar and airborne debris mechanics remain pending.
 
 JDK 21 / Gradle 8.14.3 offline clean build passed against Paper 1.21.11 build 133 libraries. Added tests of guard angle, force bounds, cooldown independence and expiry. Paper remapped and discovered Absolute 0.2.0 on localhost. Initial boot reached the Minecraft EULA gate before enablement. No client or multiplayer results yet.
+
+### Local Paper smoke test • 26 December 2026
+
+Commit 195e1bd, Paper 1.21.11 build 133, Java 21, localhost only, world absolute_lab. JAR SHA256 fb14f8cd676042cabf41acd17b843bd71c2bf3940b92fda90409c31486d2d3e0.
+
+After EULA acceptance the server enabled Absolute twice and disabled it on stop. On each run the console returned "Practice idle. Production disabled.", "Practice stopped.", then idle again for status, rehearsal reset and status. This validates idle reset only. No connected clients.
+
+Commands sent during the second startup failed inside Minecraft command dispatch with a null level, including vanilla list. Waiting for the world to be ready and then issuing the commands succeeded. Explicit flat generator layers resolved the initial generator warning. The environment could not resolve api.minecraftservices.com for the Yggdrasil key and Paper version checks failed. Online mode remained enabled. Next verify authenticated clients, cast and reset mid-combat, and inspect the pack and animation.
