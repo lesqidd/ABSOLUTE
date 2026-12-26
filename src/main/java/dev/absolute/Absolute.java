@@ -22,9 +22,13 @@ public final class Absolute extends JavaPlugin implements Listener {
     private static final String WORLD="absolute_lab";
     private NamespacedKey tag;
     private volatile Lab lab;
+    private NullRealm realm;
 
     public void onEnable(){
         saveDefaultConfig();
+        realm=new NullRealm(this);
+        if(new java.io.File(Bukkit.getWorldContainer(),NullRealm.NAME+"/absolute-rehearsal-v1").isFile())
+            Bukkit.getScheduler().runTask(this,()->getLogger().info("Realm restore: "+realm.prepare()));
         tag=new NamespacedKey(this,"practice");
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,()->{
@@ -63,14 +67,30 @@ public final class Absolute extends JavaPlugin implements Listener {
             else s.sendMessage("Missing absolute.lab.");
             return true;
         }
+        if(action.equals("realm create")){
+            if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
+            else s.sendMessage(realm.prepare()?"Realm ready. Six landing points verified.":"Realm unavailable. Check lab and world ownership.");
+            return true;
+        }
         if(!(s instanceof Player p))return false;
         if(action.equals("leave")){depart(p);return true;}
-        if(!p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
+        if(action.equals("realm exit") && realm.owns(p.getWorld())){
+            if(!realm.exit(p))p.sendMessage("Return failed. Check lab spawn.");
+            return true;
+        }
+        if(action.equals("realm enter") && p.getWorld().getName().equals(WORLD)){
+            if(!realm.enter(p))p.sendMessage("Prepare the realm first and stand on level grass or stone.");
+            return true;
+        }
+        if(!realm.owns(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
         if(action.equals("rehearsal start")){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
             if(!p.getInventory().getItemInMainHand().getType().isAir()){
                 p.sendMessage("Select an empty hotbar slot.");return true;
+            }
+            if(realm.owns(p.getWorld()) && p.getLocation().distanceSquared(realm.at(0,0))>4){
+                p.sendMessage("Stand within two blocks of the central pad.");return true;
             }
             lab=new Lab(p);
             lab.start();
@@ -117,12 +137,24 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                lab.school=(lab.school+1)%5;
+                lab.school=(lab.school+1)%6;
                 lab.boss.sendMessage(lab.schoolName()+" selected");
             }
         }
     }
-    @EventHandler public void login(PlayerJoinEvent e){strip(e.getPlayer());}
+    @EventHandler public void login(PlayerJoinEvent e){
+        Player p=e.getPlayer();
+        strip(p);
+        if(realm.owns(p.getWorld()))Bukkit.getScheduler().runTask(this,()->{
+            if(p.isOnline() && realm.owns(p.getWorld()))realm.exit(p);
+        });
+    }
+    @EventHandler public void rescue(PlayerMoveEvent e){
+        if(realm.owns(e.getPlayer().getWorld()) && !(e instanceof PlayerTeleportEvent) && e.getTo().getY()<77){
+            e.getPlayer().setFallDistance(0);
+            e.setTo(realm.at(0,0));
+        }
+    }
     @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
     @EventHandler public void world(PlayerChangedWorldEvent e){depart(e.getPlayer());}
     @EventHandler public void death(PlayerDeathEvent e){
@@ -160,7 +192,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
         lab.nextHit.put(p,lab.m.tick()+10);
         if(arrow && lab.m.guarding())lab.score(p,4);
-        lab.m.hit(arrow);
+        if(!lab.absorb())lab.m.hit(arrow);
     }
 
     private final class Lab {
@@ -174,7 +206,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
         int school;
-        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";case 4->"Time";default->"Energy";};}
+        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";case 4->"Time";case 5->"Dimensions";default->"Energy";};}
         final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
@@ -209,6 +241,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(scores.remove(p)!=null)p.hideBossBar(bar);
             frozen.remove(p);
             nextHit.remove(p);
+            if(exiled==p)returnExile();
         }
         String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
         void say(String msg){
@@ -286,7 +319,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter, Space and Time.");
+                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter, Space, Time and Dimensions.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -298,6 +331,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
+            tickRealm(t);
             tickTime(t);
             attacks.removeIf(a->a.step(t));
             updateStones(t);
@@ -540,7 +574,104 @@ public final class Absolute extends JavaPlugin implements Listener {
             for(Player p:frozen)dot(p.getEyeLocation().add(0,.5,0),true);
         }
         boolean captured;
+        Location riftA,riftB,fracture,shelter,returnPad;
+        Vector axis;
+        Player exiled;
+        int riftEnd,fractureAt,shelterEnd,exileEnd,shield;
+        final Set<Player> crossed=new HashSet<>();
+        void dimensionCast(boolean right){
+            if(!realm.owns(boss.getWorld())){
+                boss.sendMessage("Enter the Null Realm before starting this rehearsal.");return;
+            }
+            if(m.phase()!=Phase.ENERGY)return;
+            if(!boss.isSneaking()){
+                if(right){
+                    if(!(boss.getTargetEntity(20) instanceof Player p) || !visible(p) || frozen.contains(p)){
+                        boss.sendMessage("Aim at an enrolled fighter on solid ground.");return;
+                    }
+                    Location target=realm.at(30,-4);
+                    if(!NullRealm.clear(target)||!m.cast(Skill.EXILE))return;
+                    returnPad=p.getLocation();
+                    if(p.teleport(target)){
+                        exiled=p;exileEnd=m.tick()+160;
+                        p.sendMessage("Exile • reach the glowing ring to return early.");
+                    }
+                }else{
+                    if(!realm.verify()||!m.cast(Skill.RIFT))return;
+                    riftA=realm.at(0,0);riftB=realm.at(0,-30);riftEnd=m.tick()+120;
+                    crossed.clear();
+                    say("Crouch inside either gate to cross once.");
+                }
+            }else if(right){
+                if(!grounded(boss)||!m.cast(Skill.SANCTUARY))return;
+                shelter=boss.getLocation();shield=3;shelterEnd=m.tick()+100;
+                say("Sanctuary • land three hits to shatter the ward.");
+            }else{
+                if(!m.cast(Skill.FRACTURE))return;
+                fracture=boss.getLocation();axis=flat(fracture);fractureAt=m.tick();
+                say("Fracture • leave the marked lanes before each flash.");
+            }
+            sound(Sound.BLOCK_BEACON_ACTIVATE);
+        }
+        void returnExile(){
+            Player p=exiled;
+            exiled=null;
+            if(p!=null && p.isOnline() && realm.owns(p.getWorld()) && !p.isDead()){
+                Location dest=NullRealm.clear(returnPad)?returnPad:realm.at(0,0);
+                if(NullRealm.clear(dest)&&p.teleport(dest))p.setFallDistance(0);
+                else p.sendMessage("Return blocked. Use /absolute realm exit.");
+            }
+        }
+        boolean absorb(){
+            if(shelter==null||boss.getLocation().distanceSquared(shelter)>9)return false;
+            sound(Sound.BLOCK_AMETHYST_BLOCK_BREAK);
+            if(--shield==0)shelter=null;
+            return true;
+        }
+        void tickRealm(int t){
+            if(exiled!=null){
+                Location loc=exiled.getLocation();
+                if(!scores.containsKey(exiled)||t>=exileEnd||RealmLayout.goal(loc.getX(),loc.getZ()))returnExile();
+                else if(t%3==0)ring(realm.at(30,4),1.25,true);
+            }
+            if(riftA!=null && t>=riftEnd)riftA=null;
+            if(riftA!=null && t%3==0){
+                gate(riftA,new Vector(0,0,1));gate(riftB,new Vector(0,0,1));
+                List<Player> travellers=new ArrayList<>(scores.keySet());
+                travellers.add(boss);
+                for(Player p:travellers){
+                    if(!p.isSneaking()||p==exiled||crossed.contains(p)||!grounded(p)||frozen.contains(p))continue;
+                    Location l=p.getLocation();
+                    Location dest=l.distanceSquared(riftA)<2?riftB:l.distanceSquared(riftB)<2?riftA:null;
+                    if(dest!=null&&NullRealm.clear(dest)&&p.teleport(dest.clone().setDirection(l.getDirection())))crossed.add(p);
+                }
+            }
+            if(shelter!=null && t>=shelterEnd)shelter=null;
+            if(shelter!=null && t%3==0){
+                ring(shelter,3,false);
+                for(int i=0;i<shield;i++){
+                    double a=t*.05+i*2*Math.PI/3;
+                    ring(shelter.clone().add(2.6*Math.cos(a),1,2.6*Math.sin(a)),.32,true);
+                }
+            }
+            if(fracture==null)return;
+            int age=t-fractureAt,wave=age/24;
+            boolean flash=age%24==23;
+            if(age%4==0||flash){
+                Vector side=new Vector(axis.getZ(),0,-axis.getX());
+                for(int x=-8;x<=8;x+=4)if(RealmLayout.hazardous(x,wave))
+                    for(int z=0;z<=22;z+=2)for(double edge:new double[]{-1.9,0,1.9})
+                        dot(fracture.clone().add(axis.clone().multiply(z)).add(side.clone().multiply(x+edge)).add(0,.2,0),flash);
+                if(flash)for(Player p:scores.keySet()){
+                    Vector v=p.getLocation().subtract(fracture).toVector();
+                    if(p!=exiled && Math.abs(v.getY())<2 && v.dot(axis)>=0 && v.dot(axis)<=22 &&
+                        RealmLayout.hazardous(v.dot(side),wave))score(p,5);
+                }
+            }
+            if(age>=71)fracture=null;
+        }
         void cast(boolean right){
+            if(school==5){dimensionCast(right);return;}
             if(school==4){timeCast(right);return;}
             if(school==3){spaceCast(right);return;}
             Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);

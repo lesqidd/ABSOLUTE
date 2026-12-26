@@ -1,0 +1,83 @@
+package dev.absolute;
+
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.generator.*;
+import org.bukkit.persistence.PersistentDataType;
+import java.util.Random;
+import java.io.File;
+
+final class NullRealm extends ChunkGenerator {
+    static final String NAME="absolute_null_realm";
+    private final NamespacedKey origin;
+    private World world;
+    NullRealm(Absolute plugin){origin=new NamespacedKey(plugin,"lab_origin");}
+    boolean owns(World w){return world!=null && w==world;}
+    boolean prepare(){
+        if(world!=null)return verify();
+        if(Bukkit.getWorld("absolute_lab")==null || Bukkit.getWorld(NAME)!=null)return false;
+        File folder=new File(Bukkit.getWorldContainer(),NAME);
+        if(folder.exists() && !new File(folder,"absolute-rehearsal-v1").isFile())return false;
+        world=new WorldCreator(NAME).generator(this).generateStructures(false).createWorld();
+        if(world==null)return false;
+        try{new File(world.getWorldFolder(),"absolute-rehearsal-v1").createNewFile();}
+        catch(java.io.IOException e){throw new IllegalStateException(e);}
+        world.setSpawnLocation(0,81,0);
+        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,false);
+        world.setGameRule(GameRule.DO_MOB_SPAWNING,false);
+        world.setTime(18000);
+        return verify();
+    }
+    boolean verify(){
+        for(int[] a:new int[][]{{0,0},{30,0},{-30,0},{0,30},{0,-30},{30,4}})
+            if(!clear(at(a[0],a[1])))return false;
+        return world.getBlockAt(20,80,20).getType().isAir();
+    }
+    @Override public void generateNoise(WorldInfo info, Random random,int cx,int cz,ChunkData data){
+        if(Math.abs(cx)>3 || Math.abs(cz)>3)return;
+        for(int i=0;i<16;i++)for(int j=0;j<16;j++){
+            int x=cx*16+i,z=cz*16+j;
+            if(!RealmLayout.island(x,z))continue;
+            int base=76+Math.floorMod(x*31+z*17,4);
+            data.setRegion(i,base,j,i+1,80,j+1,Material.BLACKSTONE);
+            Material top=x==30 && z==4?Material.AMETHYST_BLOCK:
+                (Math.abs(x)==2 || Math.abs(z)==2)?Material.OBSIDIAN:Material.POLISHED_DEEPSLATE;
+            data.setBlock(i,80,j,top);
+            if((x==0 || z==0) && (Math.abs(x)+Math.abs(z))%5==0)data.setBlock(i,79,j,Material.SEA_LANTERN);
+        }
+    }
+    @Override public Location getFixedSpawnLocation(World w,Random r){return new Location(w,.5,81,.5);}
+    Location at(int x,int z){return new Location(world,x+.5,81,z+.5);}
+    static boolean clear(Location l){
+        var b=l.getBlock();
+        return l.getWorld().getWorldBorder().isInside(l) &&
+            Space.standable(l.getY(),b.getRelative(0,-1,0).getType().name(),b.getType().isAir(),b.getRelative(0,1,0).getType().isAir());
+    }
+    boolean enter(Player p){
+        if(world==null || !clear(at(0,0)) || p.isInsideVehicle())return false;
+        Location from=p.getLocation().toCenterLocation().subtract(0,.5,0);
+        if(!clear(from))return false;
+        p.getPersistentDataContainer().set(origin,PersistentDataType.INTEGER_ARRAY,
+            new int[]{from.getBlockX(),from.getBlockY(),from.getBlockZ()});
+        return p.teleport(at(0,0));
+    }
+    boolean exit(Player p){
+        World lab=Bukkit.getWorld("absolute_lab");
+        if(lab==null)return false;
+        int[] old=p.getPersistentDataContainer().get(origin,PersistentDataType.INTEGER_ARRAY);
+        Location dest=old!=null && old.length==3?new Location(lab,old[0]+.5,old[1],old[2]+.5):null;
+        if(dest==null||!clear(dest)){
+            Location spawn=lab.getSpawnLocation();
+            dest=null;
+            for(int i=-5;i<=5 && dest==null;i++)for(int j=-5;j<=5;j++){
+                int x=spawn.getBlockX()+i,z=spawn.getBlockZ()+j;
+                Location test=new Location(lab,x+.5,lab.getHighestBlockYAt(x,z)+1,z+.5);
+                if(clear(test)){dest=test;break;}
+            }
+        }
+        if(dest==null||!p.teleport(dest))return false;
+        p.setFallDistance(0);
+        p.getPersistentDataContainer().remove(origin);
+        return true;
+    }
+}

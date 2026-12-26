@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.5.0 Energy, Gravity, Matter, Space and Time rehearsal
+# ABSOLUTE • 0.6.0 • Null Realm rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -19,7 +19,7 @@ Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outpu
 
 ## Gravity practice
 
-Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space → Time. Practice exposes all five immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space → Time → Dimensions. Practice exposes all six immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
 
 | Gravity control | Expected result | Cooldown |
 |---|---|---|
@@ -48,7 +48,7 @@ Select an open flat arena at least 80 blocks across. Press F three times from En
 |---|---|---|
 | Left | Spatial Step | Face level ground. The landing ring appears roughly 16 blocks forward at a block centre. Stay grounded for 12 ticks. Block the landing with stone during the warning to test cancellation. Cooldown 5 s. |
 | Right | Reality Severance | A 35-block floor seam opens after 28 ticks and scores six simulated damage. Move sideways out of the lane. Cooldown 14 s. |
-| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F twice to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
+| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F three times to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
 | Sneak + right | Spatial Exchange | Aim directly at a grounded enrolled fighter within 20 blocks. After 30 ticks swap positions. Break sight, jump or leave range to cancel. Cooldown 22 s. |
 
 Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. Gate collision uses a horizontal aim tolerance. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.
@@ -65,3 +65,21 @@ Select Time by pressing F four times from Energy with Axiom in hand. Use the sam
 | Sneak + right | Temporal Acceleration | Movement speed increases by 40% for four seconds with a white trail. Cooldown 20 s. |
 
 Verify a reset during each effect. Confirm normal speed and movement return, held arrows resume if still airborne, and no delayed attack or blink occurs. Try blocking the rewind marker after casting. The cooldown is spent but the blocked landing must prevent healing and movement. Arrows remain subject to vanilla collisions. Suspension is a brief movement constraint, not a world pause. No inventory snapshots are used.
+
+## Null Realm • start here for Dimensions
+
+Use a private rehearsal server with absolute_lab as its primary world. Finish any current practice before entering. Do not use the live End.
+
+1. From the console or an account with absolute.lab run /absolute realm create. This generates absolute_null_realm on first use. Wait for the six landing points to be verified.
+2. Each player stands on level grass or stone in absolute_lab and runs /absolute realm enter. The centre connects to four floating islands. Use the bridges and avoid the edges.
+3. LeSqid starts /absolute rehearsal start from the centre with an empty hand. Fighters run /absolute join. Hold Axiom and type ABSOLUTE. Press F five times from Energy to select Dimensions.
+4. Finish with /absolute rehearsal reset. Each player uses /absolute realm exit to return to the lab. Reset alone keeps you in the arena. Entering or leaving the world as the vessel ends the current practice.
+
+| Control | Effect | Counterplay |
+|---|---|---|
+| Left | Dimensional Rift links the centre to the north island for six seconds. | Crouch at either end to cross once per cast. |
+| Right | Exile sends a targeted grounded fighter up to 20 blocks away to the east island for eight seconds. | Walk to the glowing goal for an early return. |
+| Sneak + left | Realm Fracture flashes three alternating sets of lanes over 22 blocks. | Leave the marked lanes before each flash. Each hit scores five simulated damage. |
+| Sneak + right | Null Sanctuary creates a three-block-radius ward for five seconds. | Three registered attacks break the ward. The boss has to stay inside to benefit. |
+
+The world folder marker identifies a practice world to reload. Players leaving during Exile should check their return on reconnect. The plugin stores the lab block position on the player and looks for safe ground near spawn if that block becomes unsafe. This is practice recovery only. Verify with disposable inventories. No production crash journal, automatic raid transfer, gateway rewards or live End changes.

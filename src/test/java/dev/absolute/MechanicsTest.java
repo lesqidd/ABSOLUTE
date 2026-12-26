@@ -95,6 +95,12 @@ public class MechanicsTest {
         check(g.hp()==800);
         m.restoreHp(800);
         check(m.phase()==Phase.CLEARED && m.hp()==0);
+        for(int x=-30;x<=30;x++){check(RealmLayout.island(x,0) && RealmLayout.island(0,x));}
+        check(!RealmLayout.island(20,20) && RealmLayout.island(30,-4) && RealmLayout.island(30,4));
+        check(RealmLayout.goal(30.5,4.5) && !RealmLayout.goal(30.5,-4));
+        for(int i=-9;i<=9;i++)check(RealmLayout.hazardous(i,0)!=RealmLayout.hazardous(i,1));
+        for(Skill s:new Skill[]{RIFT,EXILE,FRACTURE,SANCTUARY})check(g.cast(s) && !g.cast(s));
+        System.out.println("PASS: realm paths, goal, alternating lanes and cooldowns");
         System.out.println("PASS: Time history, freeze boundaries, expiry, heal limits and clear lock");
         System.out.println("PASS: Space landing, clearance, gate and cooldown checks");
         System.out.println("PASS: Matter invalid casts, cooldown, wall, volley, recall and timeout");

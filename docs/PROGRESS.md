@@ -39,3 +39,9 @@ Gradle clean build and deterministic tests passed for supported floor, invalid h
 Temporal Suspension, Personal Rewind, Echoes of Time and Temporal Acceleration bring practice to five authorities. Up to 26 samples per rehearsal contain only location and simulated HP. An echo uses a recent lane or pulse. Projectiles keep vanilla collision rules. No production lock or world rewind.
 
 Clean Gradle build passed with Paper 133 libraries. Tests cover the history window and capacity, rejection of unsafe frames, freeze timings, school cooldowns, capped healing, retained pillar progress and refusal to revive after a clear. Localhost Paper enabled the plugin, returned idle/reset/idle and disabled cleanly. Authentication key and version lookups failed. No player clients or Claude review verified. Pending two-client checks include active reset, arrow release, interrupted teleport and speed modifier removal.
+
+## 0.6.0 • Null Realm rehearsal
+
+Manual realm creation and entry, central island, four satellite islands and bridges. Rift offers one crossing per cast, Exile uses a timed goal on the eastern island, Fracture scores alternating lanes and Sanctuary absorbs three attacks. These are rehearsal variants. Sanctuary has hit charges instead of separately destructible objects. No automatic production transition, cinematic eclipse or transactional player recovery.
+
+Gradle build and tests passed for connected island paths, gap, goal, lanes and cooldowns. On isolated Paper 1.21.11 build 133, /absolute realm create reported six valid landing points. After a clean stop and restart the plugin reported Realm restore true, then verified six landing points again. Status remained idle with production disabled. Both shutdowns completed. External authentication and version fetches failed. No connected client, live transfer, player reconnect, void rescue, visual or independent review results.

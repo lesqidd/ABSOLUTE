@@ -5,7 +5,7 @@ final class Space {
         if(!feet || !head || Math.abs(y-Math.rint(y))>.001)return false;
         return switch(floor){
             case "STONE","GRASS_BLOCK","DIRT","BEDROCK","OBSIDIAN","END_STONE",
-                 "POLISHED_DEEPSLATE","COBBLESTONE","SMOOTH_STONE","STONE_BRICKS" -> true;
+                 "POLISHED_DEEPSLATE","COBBLESTONE","SMOOTH_STONE","STONE_BRICKS","AMETHYST_BLOCK" -> true;
             default -> false;
         };
     }
