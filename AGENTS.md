@@ -1,0 +1,1 @@
+Read docs/MASTER_SPEC.md and docs/PROGRESS.md first. Keep rehearsal isolated from production. Run ./gradlew clean build using JDK 21. Record client, server, simulation and independent review evidence separately. Preserve user work and keep credentials out of Git. No live deployment or production activation.

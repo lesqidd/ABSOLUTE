@@ -1,0 +1,1 @@
+Read AGENTS.md, docs/MASTER_SPEC.md section 44 and docs/PROGRESS.md. Independently review the current diff. Trace cleanup, duplicate events, inventory handling and damage isolation. Give file locations, impact, severity and reproducible tests. Separate confirmed defects from hypotheses. Do not edit unless assigned an implementation task.

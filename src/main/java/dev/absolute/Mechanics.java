@@ -1,0 +1,54 @@
+package dev.absolute;
+
+import java.util.*;
+
+final class Mechanics {
+    enum Skill {
+        LANCE(80), PULSE(200), DOMINION(400), REFLECTION(320);
+        final int cooldown;
+        Skill(int cooldown) { this.cooldown = cooldown; }
+    }
+    enum Phase { WAITING, AWAKENING, ENERGY, CLEARED }
+    private Phase phase = Phase.WAITING;
+    private final EnumMap<Skill,Integer> next = new EnumMap<>(Skill.class);
+    private int clock, guardUntil, hp = 800, seals = 3;
+    Phase phase() {return phase;}
+    int tick() {return clock;}
+    int hp() {return hp;}
+    int seals() {return seals;}
+    boolean awaken() {
+        if (phase != Phase.WAITING) return false;
+        phase = Phase.AWAKENING;
+        return true;
+    }
+    void advance() {
+        if (phase == Phase.WAITING || phase == Phase.CLEARED) return;
+        if (++clock == 400) phase = Phase.ENERGY;
+    }
+    int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
+    boolean cast(Skill skill) {
+        if (phase != Phase.ENERGY || remaining(skill)>0) return false;
+        next.put(skill,clock+skill.cooldown);
+        if(skill == Skill.REFLECTION) guardUntil=clock+40;
+        return true;
+    }
+    boolean guarding(){return clock < guardUntil;}
+    void interrupt(){
+        if(phase==Phase.ENERGY && seals>0) seals--;
+    }
+    void hit(boolean ranged){
+        if(phase!=Phase.ENERGY || (ranged && guarding())) return;
+        hp=Math.max(0,hp-(seals>0?10:25));
+        if(hp==0) phase=Phase.CLEARED;
+    }
+    static boolean lane(double forward, double sideways, double range) {
+        return forward>=0 && forward<=range && Math.abs(sideways)<=1.15;
+    }
+    static boolean pulse(double distance, double feet, double radius) {
+        return Math.abs(feet)<0.8 && Math.abs(distance-radius)<=0.6;
+    }
+    static double smooth(double value) {
+        double t=Math.clamp(value,0,1);
+        return t*t*(3-2*t);
+    }
+}

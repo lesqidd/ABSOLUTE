@@ -1,0 +1,354 @@
+package dev.absolute;
+
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.command.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.*;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.bossbar.BossBar;
+import static dev.absolute.Mechanics.*;
+
+public final class Absolute extends JavaPlugin implements Listener {
+    private static final String WORLD="absolute_lab";
+    private NamespacedKey tag;
+    private volatile Lab lab;
+
+    public void onEnable(){
+        saveDefaultConfig();
+        tag=new NamespacedKey(this,"practice");
+        getServer().getPluginManager().registerEvents(this,this);
+        getServer().getScheduler().runTaskTimer(this,()->{
+            if(lab==null)return;
+            try { lab.update(); }
+            catch(RuntimeException e){
+                getLogger().log(java.util.logging.Level.SEVERE,"Practice interrupted",e);
+                reset();
+            }
+        },1,1);
+    }
+    public void onDisable(){reset();}
+    private void reset(){
+        Lab old=lab;
+        lab=null;
+        if(old!=null) old.close();
+    }
+    private boolean marked(ItemStack item){
+        return item!=null && item.getType()==Material.IRON_SWORD &&
+            item.getPersistentDataContainer().has(tag,PersistentDataType.STRING);
+    }
+    private void strip(Player p){
+        for(int i=0;i<p.getInventory().getSize();i++)
+            if(marked(p.getInventory().getItem(i))) p.getInventory().setItem(i,null);
+    }
+    private boolean authorized(Player p){
+        return p.hasPermission("absolute.lab") && p.getName().equalsIgnoreCase(getConfig().getString("authorized-name","LeSqid"));
+    }
+    public boolean onCommand(CommandSender s,Command c,String l,String[] args){
+        String action=String.join(" ",args).toLowerCase(Locale.ROOT);
+        if(action.equals("status")){
+            s.sendMessage(lab==null?"Practice idle. Production disabled.":lab.summary());return true;
+        }
+        if(action.equals("rehearsal reset") || action.equals("rehearsal stop")){
+            if(s.hasPermission("absolute.lab")){reset();s.sendMessage("Practice stopped.");}
+            else s.sendMessage("Missing absolute.lab.");
+            return true;
+        }
+        if(!(s instanceof Player p))return false;
+        if(action.equals("leave")){depart(p);return true;}
+        if(!p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
+        if(action.equals("rehearsal start")){
+            if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
+            if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
+            if(!p.getInventory().getItemInMainHand().getType().isAir()){
+                p.sendMessage("Select an empty hotbar slot.");return true;
+            }
+            lab=new Lab(p);
+            lab.start();
+            return true;
+        }
+        if(action.equals("join")){
+            if(lab==null || !lab.near(p) || p==lab.boss || lab.m.phase()==Phase.CLEARED)
+                p.sendMessage("Stand within 40 blocks of an active practice altar as a fighter.");
+            else lab.join(p);
+            return true;
+        }
+        return false;
+    }
+    @EventHandler(ignoreCancelled=true,priority=EventPriority.HIGH)
+    public void chat(AsyncChatEvent e){
+        Lab current=lab;
+        if(current==null || e.getPlayer()!=current.boss ||
+           !PlainTextComponentSerializer.plainText().serialize(e.message()).trim().equalsIgnoreCase("ABSOLUTE"))return;
+        if(!current.waiting)return;
+        e.setCancelled(true);
+        getServer().getScheduler().runTask(this,()->{
+            if(lab==current && current.ready() && current.m.awaken()){
+                current.waiting=false;
+                current.say("Seven seals answer Axiom.");
+            } else if(lab==current)current.boss.sendMessage("Hold your practice Axiom at the altar.");
+        });
+    }
+    @EventHandler public void click(PlayerInteractEvent e){
+        if(lab==null || e.getPlayer()!=lab.boss || e.getHand()!=EquipmentSlot.HAND ||
+           !lab.ready() || e.getAction()==org.bukkit.event.block.Action.PHYSICAL)return;
+        e.setCancelled(true);
+        lab.cast(e.getAction().isRightClick());
+    }
+    @EventHandler public void inventory(InventoryClickEvent e){
+        if(lab!=null && e.getWhoClicked()==lab.boss)e.setCancelled(true);
+    }
+    @EventHandler public void drag(InventoryDragEvent e){
+        if(lab!=null && e.getWhoClicked()==lab.boss)e.setCancelled(true);
+    }
+    @EventHandler public void drop(PlayerDropItemEvent e){
+        if(marked(e.getItemDrop().getItemStack()))e.setCancelled(true);
+    }
+    @EventHandler public void swap(PlayerSwapHandItemsEvent e){
+        if(marked(e.getMainHandItem())||marked(e.getOffHandItem()))e.setCancelled(true);
+    }
+    @EventHandler public void login(PlayerJoinEvent e){strip(e.getPlayer());}
+    @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
+    @EventHandler public void world(PlayerChangedWorldEvent e){depart(e.getPlayer());}
+    @EventHandler public void death(PlayerDeathEvent e){
+        e.getDrops().removeIf(this::marked);depart(e.getEntity());
+    }
+    private void depart(Player p){
+        if(lab==null)return;
+        if(p==lab.boss)reset();else lab.leave(p);
+    }
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void combat(EntityDamageByEntityEvent e){
+        if(lab==null)return;
+        boolean arrow=e.getDamager() instanceof AbstractArrow;
+        Object attacker=arrow?((AbstractArrow)e.getDamager()).getShooter():e.getDamager();
+        if(!(attacker instanceof Player p))return;
+        if(p==lab.boss && marked(p.getInventory().getItemInMainHand())){
+            e.setCancelled(true);
+            if(!arrow && lab.ready())lab.cast(false);
+            return;
+        }
+        if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
+        e.setCancelled(true);
+        if(lab.m.phase()!=Phase.ENERGY || !lab.near(p))return;
+        if(arrow)e.getDamager().remove();
+        if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
+        lab.nextHit.put(p,lab.m.tick()+10);
+        if(arrow && lab.m.guarding())lab.score(p,4);
+        lab.m.hit(arrow);
+    }
+
+    private final class Lab {
+        final Player boss;
+        final Location altar,core;
+        final String id=UUID.randomUUID().toString();
+        final Mechanics m=new Mechanics();
+        final Map<Player,Integer> scores=new HashMap<>(),nextHit=new HashMap<>();
+        final List<Display> props=new ArrayList<>();
+        final List<Attack> attacks=new ArrayList<>();
+        final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
+        volatile boolean waiting=true;
+        Interaction seal;
+        BlockDisplay crystal;
+        int lastSeal=-20;
+        Lab(Player p){
+            boss=p;altar=p.getLocation();
+            core=altar.clone().add(flat(altar).multiply(7)).add(0,1,0);
+        }
+        boolean near(Player p){
+            return p.isOnline() && p.getWorld()==altar.getWorld() && p.getLocation().distanceSquared(altar)<=1600;
+        }
+        boolean ready(){
+            var item=boss.getInventory().getItemInMainHand();
+            return near(boss)&&authorized(boss)&&marked(item)&&id.equals(item.getPersistentDataContainer().get(tag,PersistentDataType.STRING));
+        }
+        void start(){
+            ItemStack blade=new ItemStack(Material.IRON_SWORD);
+            blade.editMeta(meta->{
+                meta.displayName(Component.text("Axiom • Rehearsal"));
+                meta.getPersistentDataContainer().set(tag,PersistentDataType.STRING,id);
+                meta.setUnbreakable(true);
+            });
+            boss.getInventory().setItemInMainHand(blade);
+            boss.showBossBar(bar);
+            boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
+        }
+        void join(Player p){
+            scores.putIfAbsent(p,0);p.showBossBar(bar);
+            p.sendMessage("Strike the amethyst seal three times, then hit the vessel. Practice tracks damage taken.");
+        }
+        void leave(Player p){
+            if(scores.remove(p)!=null)p.hideBossBar(bar);
+            nextHit.remove(p);
+        }
+        String summary(){return "LAB • "+m.phase()+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
+        void say(String msg){
+            boss.sendMessage(msg);
+            scores.keySet().forEach(p->p.sendMessage(msg));
+        }
+        void close(){
+            boss.hideBossBar(bar);
+            strip(boss);
+            for(Player p:List.copyOf(scores.keySet()))leave(p);
+            for(Display d:props)d.remove();
+            if(seal!=null)seal.remove();
+        }
+        void score(Player p,int amount){
+            int n=scores.merge(p,amount,Integer::sum);
+            p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
+        }
+        void update(){
+            if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
+            for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
+            m.advance();
+            int t=m.tick();
+            if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
+            if(m.phase()==Phase.CLEARED){
+                say("Energy defeated. Simulated damage taken:");
+                scores.forEach((p,n)->say(p.getName()+" • "+n));
+                reset();return;
+            }
+            if(waiting)return;
+            if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
+            if(t==40)say("Vessel recognized.");
+            if(t==80){
+                sound(Sound.BLOCK_GLASS_BREAK);
+                for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
+                    ItemStack shard=new ItemStack(Material.IRON_SWORD);
+                    if(getConfig().getBoolean("shard-pack"))
+                        shard.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"shard")));
+                    d.setItemStack(shard);d.setTeleportDuration(2);d.setPersistent(false);
+                }));
+            }
+            if(t>=80 && t%2==0)orbit(t);
+            if(t==140){
+                say("Seven authorities awakened.");
+                for(int i=0;i<7;i++){
+                    double a=2*Math.PI*i/7;
+                    Location base=altar.clone().add(3*Math.cos(a)-.5,-1,3*Math.sin(a)-.5);
+                    props.add(altar.getWorld().spawn(base,BlockDisplay.class,d->{
+                        d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());
+                        d.setTeleportDuration(2);
+                        d.setPersistent(false);
+                    }));
+                }
+            }
+            if(t>=140 && t<400 && t%2==0){
+                double lift=smooth((t-140)/80d)*(1-smooth((t-320)/78d));
+                for(int i=0;i<7;i++){
+                    double a=2*Math.PI*i/7;
+                    props.get(7+i).teleport(altar.clone().add(3*Math.cos(a)-.5,
+                            -1+lift*(2.3+.25*Math.sin(a+t*.06)),3*Math.sin(a)-.5));
+                }
+            }
+            if(t==280)say("Commencing reconstruction.");
+            if(t==400){
+                for(int i=7;i<14;i++)props.get(i).remove();
+                sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
+                say("ABSOLUTE • Energy unlocked");
+                crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
+                    d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
+                });
+                props.add(crystal);
+                seal=core.getWorld().spawn(core.clone().subtract(0,.75,0),Interaction.class,i->{
+                    i.setPersistent(false);i.setInteractionHeight(1.5f);i.setInteractionWidth(1.5f);
+                });
+            }
+            if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
+            if(m.phase()!=Phase.ENERGY)return;
+            if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
+            attacks.removeIf(a->a.step(t));
+            if(t%10==0){
+                StringJoiner hud=new StringJoiner(" | ");
+                for(Skill s:Skill.values())hud.add(s+" "+(m.remaining(s)+19)/20);
+                boss.sendActionBar(Component.text(hud.toString()));
+            }
+        }
+        void orbit(int t){
+            double blend=smooth((t-200)/80d);
+            Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
+            for(int i=0;i<7;i++){
+                double a=i*2*Math.PI/7+(Math.min(t,400)-80)*.045+Math.max(t-400,0)*.009;
+                double r=1.6+.65*smooth((t-140)/60d)-1.05*blend;
+                Location loc=boss.getLocation().add(0,1.4+blend*(.45+r*Math.sin(a)),0)
+                    .add(side.clone().multiply(r*Math.cos(a)))
+                    .add(f.clone().multiply((1-blend)*r*Math.sin(a)-blend*.9));
+                loc.setPitch(0);
+                props.get(i).teleport(loc);
+            }
+        }
+        void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
+        void cast(boolean right){
+            Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);
+            if(!m.cast(skill))return;
+            sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
+            Location origin=boss.getLocation();
+            if(skill==Skill.REFLECTION)return;
+            if(skill==Skill.PULSE)attacks.add(new Attack(origin,null,m.tick()+16,12));
+            else if(skill==Skill.LANCE)attacks.add(new Attack(origin,flat(origin),m.tick()+22,40));
+            else for(int i=-1;i<=1;i++)attacks.add(new Attack(origin,flat(origin).rotateAroundY(i*.36),m.tick()+22+10*(i+1),22));
+        }
+        final class Attack {
+            final Location origin;
+            final Vector direction;
+            final int fire,range;
+            final Set<Player> hit=new HashSet<>();
+            Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
+            boolean step(int t){
+                boolean pulse=direction==null;
+                double radius=Math.min(range,Math.max(0,(t-fire)*.5));
+                if(t%3==0||t>=fire){
+                    if(pulse)ring(origin,t<fire?range:radius,t>=fire);
+                    else for(int i=0;i<=range;i++)dot(origin.clone().add(direction.clone().multiply(i)).add(0,1,0),t>=fire);
+                }
+                if(t<fire)return false;
+                for(Player p:scores.keySet()){
+                    Vector v=p.getLocation().subtract(origin).toVector();
+                    double dist=Math.hypot(v.getX(),v.getZ());
+                    boolean inside=pulse?Mechanics.pulse(dist,v.getY(),radius):
+                        Math.abs(v.getY())<1.6 && lane(direction.dot(v),v.getX()*direction.getZ()-v.getZ()*direction.getX(),range);
+                    if(inside && hit.add(p))score(p,pulse?5:6);
+                }
+                return !pulse || radius>=range;
+            }
+        }
+    }
+    @EventHandler public void sealHit(org.bukkit.event.player.PlayerAnimationEvent e){
+        if(lab==null || lab.seal==null || !lab.scores.containsKey(e.getPlayer()) ||
+            lab.m.tick()-lab.lastSeal<12 || e.getAnimationType()!=PlayerAnimationType.ARM_SWING)return;
+        Player p=e.getPlayer();
+        if(!lab.near(p))return;
+        Location eye=p.getEyeLocation();
+        Vector dir=eye.getDirection();
+        var hit=lab.seal.getBoundingBox().rayTrace(eye.toVector(),dir,4);
+        if(hit==null)return;
+        double distance=eye.toVector().distance(hit.getHitPosition());
+        if(p.getWorld().rayTraceBlocks(eye,dir,distance)!=null)return;
+        lab.lastSeal=lab.m.tick();
+        lab.m.interrupt();
+        lab.sound(Sound.BLOCK_AMETHYST_BLOCK_BREAK);
+        if(lab.m.seals()==0){
+            lab.seal.remove();lab.seal=null;lab.crystal.remove();
+            lab.say("Seal broken • Boss damage increased to 25");
+        }
+    }
+    static Vector flat(Location l){Location level=l.clone();level.setPitch(0);return level.getDirection();}
+    static void ring(Location l,double r,boolean active){
+        for(int i=0;i<48;i++){
+            double a=i*Math.PI/24;
+            dot(l.clone().add(r*Math.cos(a),.15,r*Math.sin(a)),active);
+        }
+    }
+    static void dot(Location l,boolean active){
+        l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,new Particle.DustOptions(active?Color.WHITE:Color.fromRGB(201,174,255),active?1.5f:1f));
+    }
+}
