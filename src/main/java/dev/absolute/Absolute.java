@@ -117,7 +117,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                lab.school=(lab.school+1)%3;
+                lab.school=(lab.school+1)%4;
                 lab.boss.sendMessage(lab.schoolName()+" selected");
             }
         }
@@ -169,7 +169,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
         int school;
-        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";default->"Energy";};}
+        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";default->"Energy";};}
         final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
@@ -279,7 +279,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity and Matter.");
+                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter and Space.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -293,6 +293,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             attacks.removeIf(a->a.step(t));
             updateStones(t);
+            updateSpace(t);
             fields.removeIf(field->field.step(t));
             if(m.barrier() && t%2==0){
                 Location loc=boss.getLocation();
@@ -321,7 +322,123 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
+        // Space uses encounter ticks exclusively. Resetting the lab discards all pending casts.
+        Location landing,entry,exit;
+        Player linked;
+        int transit,expiry;
+        Vector exitDirection;
+        boolean safe(Location loc){
+            World w=altar.getWorld();
+            if(loc.getWorld()!=w || loc.distanceSquared(altar)>1600 || !w.getWorldBorder().isInside(loc))return false;
+            for(double dx:new double[]{-.31,.31})for(double dz:new double[]{-.31,.31}){
+                Location corner=loc.clone().add(dx,0,dz);
+                if(!w.getWorldBorder().isInside(corner) ||
+                    !w.isChunkLoaded(corner.getBlockX()>>4,corner.getBlockZ()>>4))return false;
+                var feet=corner.getBlock();
+                if(!Space.standable(corner.getY(),feet.getRelative(0,-1,0).getType().name(),
+                        feet.getType().isAir(),feet.getRelative(0,1,0).getType().isAir()))return false;
+            }
+            return true;
+        }
+        boolean grounded(Player p){
+            return near(p) && !p.isDead() && !p.isInsideVehicle() && !p.isFlying() && p.isOnGround() && safe(p.getLocation());
+        }
+        boolean visible(Player p){
+            return scores.containsKey(p) && grounded(p) && boss.getLocation().distanceSquared(p.getLocation())<=400 &&
+                    boss.hasLineOfSight(p);
+        }
+        void spaceCast(boolean right){
+            if(m.phase()!=Phase.ENERGY)return;
+            Location o=boss.getLocation();
+            Vector f=flat(o);
+            if(right && !boss.isSneaking()){
+                if(m.cast(Skill.SEVER))attacks.add(new Attack(o,f,m.tick()+28,35));
+                return;
+            }
+            if(!right && boss.isSneaking()){
+                if(!m.cast(Skill.FOLD))return;
+                Vector side=new Vector(f.getZ(),0,-f.getX());
+                entry=o.clone().add(f.clone().multiply(4));
+                exit=o.clone().add(f.clone().multiply(12)).add(side.clone().multiply(8));
+                exitDirection=side.multiply(-1);
+                expiry=m.tick()+160;
+                boss.sendMessage("Switch to Energy and fire Lance through the near gate.");
+                return;
+            }
+            if(landing!=null || linked!=null || !grounded(boss)){
+                boss.sendMessage("Wait for transit and stand on safe flat ground.");return;
+            }
+            if(right){
+                Entity target=boss.getTargetEntity(20);
+                if(!(target instanceof Player p) || !visible(p)){
+                    boss.sendMessage("Aim at a grounded, enrolled fighter within 20 blocks.");return;
+                }
+                if(!m.cast(Skill.EXCHANGE))return;
+                linked=p;transit=m.tick()+30;
+                p.sendMessage("Exchange in 1.5s • Break line of sight or leave range.");
+            }else{
+                Location end=o.clone().add(f.clone().multiply(16));
+                end.setX(end.getBlockX()+.5);end.setZ(end.getBlockZ()+.5);
+                if(!safe(end)){boss.sendMessage("Unsafe landing. Face open ground.");return;}
+                if(!m.cast(Skill.STEP))return;
+                landing=end;transit=m.tick()+12;
+            }
+        }
+        void gate(Location c,Vector normal){
+            Vector side=new Vector(normal.getZ(),0,-normal.getX());
+            for(int j=0;j<24;j++){
+                double a=j*Math.PI/12;
+                dot(c.clone().add(side.clone().multiply(1.4*Math.cos(a))).add(0,1.5+1.5*Math.sin(a),0),j%3==0);
+            }
+        }
+        void lance(Location o,Vector f){
+            if(entry!=null && m.tick()<expiry){
+                Vector v=entry.toVector().subtract(o.toVector());
+                double d=v.dot(f);
+                if(Space.gateHit(d,v.getY(),v.getX()*f.getZ()-v.getZ()*f.getX())){
+                    attacks.add(new Attack(o,f,m.tick()+22,(int)Math.floor(d)));
+                    attacks.add(new Attack(exit,exitDirection,m.tick()+30,24));
+                    entry=null;exit=null;return;
+                }
+            }
+            attacks.add(new Attack(o,f,m.tick()+22,40));
+        }
+        void updateSpace(int t){
+            if(entry!=null){
+                if(t>=expiry){entry=null;exit=null;}
+                else if(t%3==0){gate(entry,flat(entry));gate(exit,exitDirection);}
+            }
+            if(landing==null && linked==null)return;
+            if(linked!=null && !visible(linked)){
+                linked=null;boss.sendMessage("Exchange interrupted.");return;
+            }
+            if(t<transit){
+                if(t%2==0){
+                    ring(boss.getLocation(),1,true);
+                    ring(landing!=null?landing:linked.getLocation(),1,false);
+                }
+                return;
+            }
+            Player other=linked;
+            Location destination=landing;
+            linked=null;landing=null;
+            if(!grounded(boss))return;
+            Location start=boss.getLocation();
+            if(other==null){
+                if(safe(destination) && boss.teleport(destination.setDirection(start.getDirection())))
+                    sound(Sound.ENTITY_ENDERMAN_TELEPORT);
+                return;
+            }
+            Location back=other.getLocation();
+            if(!other.teleport(start.clone().setDirection(back.getDirection())))return;
+            if(lab!=this || !safe(back) || !boss.teleport(back.clone().setDirection(start.getDirection()))){
+                if(other.isOnline() && safe(back))other.teleport(back);
+                return;
+            }
+            sound(Sound.ENTITY_ENDERMAN_TELEPORT);
+        }
         void cast(boolean right){
+            if(school==3){spaceCast(right);return;}
             Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);
             if(school==1) skill=boss.isSneaking()?(right?Skill.BARRIER:Skill.SINGULARITY):(right?Skill.REVERSE:Skill.PULL);
             if(school==2){
@@ -338,7 +455,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location origin=boss.getLocation();
             if(skill==Skill.REFLECTION)return;
             if(skill==Skill.PULSE)attacks.add(new Attack(origin,null,m.tick()+16,12));
-            else if(skill==Skill.LANCE)attacks.add(new Attack(origin,flat(origin),m.tick()+22,40));
+            else if(skill==Skill.LANCE)lance(origin,flat(origin));
             else for(int i=-1;i<=1;i++)attacks.add(new Attack(origin,flat(origin).rotateAroundY(i*.36),m.tick()+22+10*(i+1),22));
         }
         // Fixed origin and warning window so turning after a cast cannot move its hit area.
@@ -517,7 +634,13 @@ public final class Absolute extends JavaPlugin implements Listener {
                 double radius=Math.min(range,Math.max(0,(t-fire)*.5));
                 if(t%3==0||t>=fire){
                     if(pulse)ring(origin,t<fire?range:radius,t>=fire);
-                    else for(int i=0;i<=range;i++)dot(origin.clone().add(direction.clone().multiply(i)).add(0,1,0),t>=fire);
+                    else for(int i=0;i<=range;i++){
+                        Location line=origin.clone().add(direction.clone().multiply(i));
+                        if(range==35){
+                            dot(line.clone().add(0,.1,0),t>=fire);
+                            if(t>=fire)dot(line.clone().add(0,1.5+.5*Math.sin(i),0),true);
+                        }else dot(line.add(0,1,0),t>=fire);
+                    }
                 }
                 if(t<fire)return false;
                 for(Player p:scores.keySet()){

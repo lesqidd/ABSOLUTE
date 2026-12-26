@@ -69,6 +69,12 @@ public class MechanicsTest {
         check(matter.cast(g,DISASSEMBLE));
         advance(g,matter,348);
         check(matter.form==Matter.Form.EMPTY);
+        check(Space.standable(64,"GRASS_BLOCK",true,true));
+        check(!Space.standable(64,"MAGMA_BLOCK",true,true) && !Space.standable(64,"AIR",true,true));
+        check(!Space.standable(64.5,"STONE",true,true) && !Space.standable(64,"STONE",false,true) && !Space.standable(64,"STONE",true,false));
+        check(Space.gateHit(4,0,0) && !Space.gateHit(-1,0,0) && !Space.gateHit(4,2,0) && !Space.gateHit(4,0,2));
+        for(Skill s:new Skill[]{STEP,SEVER,FOLD,EXCHANGE})check(g.cast(s) && !g.cast(s));
+        System.out.println("PASS: Space landing, clearance, gate and cooldown checks");
         System.out.println("PASS: Matter invalid casts, cooldown, wall, volley, recall and timeout");
         System.out.println("PASS: force limits, barrier arc and four Gravity cooldowns");
         System.out.println("PASS: phase boundaries, cooldowns, guard, pillar, clear, geometry and reset");

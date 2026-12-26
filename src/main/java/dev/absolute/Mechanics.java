@@ -6,7 +6,8 @@ final class Mechanics {
     enum Skill {
         LANCE(80), PULSE(200), DOMINION(400), REFLECTION(320),
         PULL(160), REVERSE(320), SINGULARITY(560), BARRIER(360),
-        DISASSEMBLE(160), ARSENAL(240), RECALL(500), BASTION(360);
+        DISASSEMBLE(160), ARSENAL(240), RECALL(500), BASTION(360),
+        STEP(100), SEVER(280), FOLD(400), EXCHANGE(440);
         final int cooldown;
         Skill(int cooldown) { this.cooldown = cooldown; }
     }

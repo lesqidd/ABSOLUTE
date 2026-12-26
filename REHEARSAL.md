@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.3.0 Energy, Gravity and Matter rehearsal
+# ABSOLUTE • 0.4.0 Energy, Gravity, Matter and Space rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -19,7 +19,7 @@ Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outpu
 
 ## Gravity practice
 
-Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter. Practice exposes all three immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space. Practice exposes all four immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
 
 | Gravity control | Expected result | Cooldown |
 |---|---|---|
@@ -39,3 +39,16 @@ Press F twice from Energy. Left-click air with Axiom to raise nine display block
 - Sneak and left-click while READY, firing or shielded to recall the formation. The pieces return to the original patch over 1.2 seconds. An expired or spent formation returns automatically.
 
 Cooldowns are 8 seconds for Disassemble, 12 for Arsenal, 18 for Bastion and 25 for Recall. A rejected cast does not spend a cooldown. Try resetting during each animation and verify all nine blocks disappear. Use flat terrain without obstructions. Wall interception and the volley are approximations and require client testing.
+
+## Space practice
+
+Select an open flat arena at least 80 blocks across. Press F three times from Energy with Axiom in hand. Test only in absolute_lab. Step and Exchange really move players. This prototype checks supported floors, world border, loaded chunks, arena radius and two air blocks of clearance. Use grass blocks, stone or dirt. Avoid other teleport plugins during testing.
+
+| Control | Ability | Rehearsal check |
+|---|---|---|
+| Left | Spatial Step | Face level ground. The landing ring appears roughly 16 blocks forward at a block centre. Stay grounded for 12 ticks. Block the landing with stone during the warning to test cancellation. Cooldown 5 s. |
+| Right | Reality Severance | A 35-block floor seam opens after 28 ticks and scores six simulated damage. Move sideways out of the lane. Cooldown 14 s. |
+| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F once to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
+| Sneak + right | Spatial Exchange | Aim directly at a grounded enrolled fighter within 20 blocks. After 30 ticks swap positions. Break sight, jump or leave range to cancel. Cooldown 22 s. |
+
+Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. Gate collision uses a horizontal aim tolerance. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.

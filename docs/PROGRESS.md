@@ -27,3 +27,9 @@ Commands sent during the second startup failed inside Minecraft command dispatch
 Press F to cycle three authorities. Disassemble raises a bounded nine-piece display formation, Arsenal fires it, Bastion absorbs eligible boss hits and Recall returns pieces. No terrain writes. Bastion approximates incoming arrows by shooter position at impact. Movement through the wall remains possible.
 
 Gradle clean build passed including formation prerequisites, resource expiry, three-hit capacity, volley timing and recall. Paper 1.21.11 build 133 enabled the JAR, responded to status/reset/status and disabled cleanly. External Yggdrasil key and version checks still failed. Multiplayer, model rendering and active cast cleanup remain unverified. Independent review pending. Next verify formation behaviour through two clients and prototype Space.
+
+## 0.4.0 • Space rehearsal
+
+Four schools accessible with F. Spatial Step and Exchange use actual teleports restricted to supported level floors. Reality Severance reuses simulated lane scoring. Folded Horizon routes one Energy Lance via a pair of particle gates. Step can cross walls. Exchange attempts to restore the fighter if the boss teleport fails. Other plugins may veto a rollback. Use an isolated lab only.
+
+Gradle clean build and deterministic tests passed for supported floor, invalid height, dangerous floor, feet and head clearance, off-axis gate misses and cooldowns. Paper 1.21.11 build 133 enabled, answered status/reset/status while idle and shut down normally. External Yggdrasil key and version checks failed. Live teleport cancellation, display timing, movement and two-player gameplay still need testing. No Claude review recorded.
