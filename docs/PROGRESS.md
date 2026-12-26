@@ -21,3 +21,9 @@ Commit 195e1bd, Paper 1.21.11 build 133, Java 21, localhost only, world absolute
 After EULA acceptance the server enabled Absolute twice and disabled it on stop. On each run the console returned "Practice idle. Production disabled.", "Practice stopped.", then idle again for status, rehearsal reset and status. This validates idle reset only. No connected clients.
 
 Commands sent during the second startup failed inside Minecraft command dispatch with a null level, including vanilla list. Waiting for the world to be ready and then issuing the commands succeeded. Explicit flat generator layers resolved the initial generator warning. The environment could not resolve api.minecraftservices.com for the Yggdrasil key and Paper version checks failed. Online mode remained enabled. Next verify authenticated clients, cast and reset mid-combat, and inspect the pack and animation.
+
+## 0.3.0 • Matter rehearsal
+
+Press F to cycle three authorities. Disassemble raises a bounded nine-piece display formation, Arsenal fires it, Bastion absorbs eligible boss hits and Recall returns pieces. No terrain writes. Bastion approximates incoming arrows by shooter position at impact. Movement through the wall remains possible.
+
+Gradle clean build passed including formation prerequisites, resource expiry, three-hit capacity, volley timing and recall. Paper 1.21.11 build 133 enabled the JAR, responded to status/reset/status and disabled cleanly. External Yggdrasil key and version checks still failed. Multiplayer, model rendering and active cast cleanup remain unverified. Independent review pending. Next verify formation behaviour through two clients and prototype Space.

@@ -117,8 +117,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                lab.gravity=!lab.gravity;
-                lab.boss.sendMessage(lab.gravity?"Gravity selected":"Energy selected");
+                lab.school=(lab.school+1)%3;
+                lab.boss.sendMessage(lab.schoolName()+" selected");
             }
         }
     }
@@ -149,6 +149,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(arrow){
             Vector incoming=e.getDamager().getVelocity().multiply(-1).setY(0);
             e.getDamager().remove();
+            if(lab.wallBlocks(p))return;
             if(lab.m.barrier() && front(flat(lab.boss.getLocation()).dot(incoming),incoming.length()))return;
         }
         if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
@@ -167,7 +168,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         final List<Attack> attacks=new ArrayList<>();
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
-        boolean gravity;
+        int school;
+        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";default->"Energy";};}
         final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
@@ -202,13 +204,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(scores.remove(p)!=null)p.hideBossBar(bar);
             nextHit.remove(p);
         }
-        String summary(){return "LAB • "+m.phase() + (gravity?" / GRAVITY":"")+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
+        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
         }
         void close(){
             boss.hideBossBar(bar);
+            clearStones();
             strip(boss);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
@@ -225,7 +228,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             int t=m.tick();
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
             if(m.phase()==Phase.CLEARED){
-                say("Energy defeated. Simulated damage taken:");
+                say("Vessel defeated. Simulated damage taken:");
                 scores.forEach((p,n)->say(p.getName()+" • "+n));
                 reset();return;
             }
@@ -276,7 +279,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked. Press F with Axiom to switch to Gravity.");
+                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity and Matter.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -289,6 +292,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             attacks.removeIf(a->a.step(t));
+            updateStones(t);
             fields.removeIf(field->field.step(t));
             if(m.barrier() && t%2==0){
                 Location loc=boss.getLocation();
@@ -299,8 +303,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             if(t%10==0){
                 StringJoiner hud=new StringJoiner(" | ");
-                for(Skill s:Skill.values())if((s.ordinal()>=4)==gravity)hud.add(s+" "+(m.remaining(s)+19)/20);
-                boss.sendActionBar(Component.text(hud.toString()));
+                for(Skill s:Skill.values())if(s.ordinal()/4==school)hud.add(s+" "+(m.remaining(s)+19)/20);
+                boss.sendActionBar(Component.text((school==2?matter.form+" ":"")+hud));
             }
         }
         void orbit(int t){
@@ -319,9 +323,13 @@ public final class Absolute extends JavaPlugin implements Listener {
         void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
         void cast(boolean right){
             Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);
-            if(gravity) skill=boss.isSneaking()?(right?Skill.BARRIER:Skill.SINGULARITY):(right?Skill.REVERSE:Skill.PULL);
+            if(school==1) skill=boss.isSneaking()?(right?Skill.BARRIER:Skill.SINGULARITY):(right?Skill.REVERSE:Skill.PULL);
+            if(school==2){
+                matterCast(boss.isSneaking()?(right?Skill.BASTION:Skill.RECALL):(right?Skill.ARSENAL:Skill.DISASSEMBLE));
+                return;
+            }
             if(!m.cast(skill))return;
-            if(gravity){
+            if(school==1){
                 sound(Sound.BLOCK_RESPAWN_ANCHOR_CHARGE);
                 if(skill!=Skill.BARRIER)fields.add(new Field(skill));
                 return;
@@ -388,6 +396,114 @@ public final class Absolute extends JavaPlugin implements Listener {
                         p.setVelocity(movement.setY(p.getVelocity().getY()));
                 }
                 return last;
+            }
+        }
+        final Matter matter=new Matter();
+        final List<BlockDisplay> stones=new ArrayList<>();
+        final List<Location> homes=new ArrayList<>(),starts=new ArrayList<>();
+        final Set<Player> struck=new HashSet<>();
+        Location anchor;
+        Vector facing;
+        void capture(){
+            starts.clear();
+            for(BlockDisplay block:stones)starts.add(block.getLocation().add(.5,.5,.5));
+        }
+        void clearStones(){
+            stones.forEach(Entity::remove);
+            stones.clear();homes.clear();starts.clear();struck.clear();
+        }
+        void matterCast(Skill skill){
+            if(!matter.cast(m,skill)){
+                boss.sendMessage("Matter • "+matter.form+" | "+skill+" cooldown "+(m.remaining(skill)+19)/20+"s");
+                return;
+            }
+            sound(Sound.BLOCK_DEEPSLATE_BREAK);
+            if(skill==Skill.DISASSEMBLE){
+                Location center=boss.getLocation().add(flat(boss.getLocation()).multiply(4));
+                for(int i=0;i<9;i++){
+                    Location home=center.clone().add(i%3-1,-.5,i/3-1);
+                    home.setPitch(0);home.setYaw(0);
+                    homes.add(home);
+                    stones.add(home.getWorld().spawn(home.clone().subtract(.5,.5,.5),BlockDisplay.class,b->{
+                        b.setPersistent(false);
+                        b.setTeleportDuration(1);
+                        b.setBlock((home.getX()==center.getX() && home.getZ()==center.getZ()?Material.AMETHYST_BLOCK:Material.POLISHED_DEEPSLATE).createBlockData());
+                    }));
+                }
+            }
+            capture();
+            if(skill==Skill.RECALL)return;
+            anchor=boss.getLocation();
+            facing=flat(anchor);
+            struck.clear();
+        }
+        Location formation(double side,double height,double depth){
+            Vector lateral=new Vector(facing.getZ(),0,-facing.getX());
+            return anchor.clone().add(facing.clone().multiply(depth)).add(lateral.multiply(side)).add(0,height,0);
+        }
+        boolean wallBlocks(Player shooter){
+            if(matter.form!=Matter.Form.WALL)return false;
+            Vector from=shooter.getEyeLocation().toVector();
+            Vector ray=boss.getEyeLocation().toVector().subtract(from);
+            double length=ray.length();
+            if(length<.01)return false;
+            ray.normalize();
+            for(BlockDisplay d:stones){
+                Location base=d.getLocation();
+                if(org.bukkit.util.BoundingBox.of(base,base.clone().add(1,1,1)).rayTrace(from,ray,length)!=null
+                        && matter.block(m.tick())){
+                    sound(Sound.BLOCK_STONE_BREAK);
+                    return true;
+                }
+            }
+            return false;
+        }
+        void updateStones(int t){
+            Matter.Form before=matter.form;
+            matter.advance(t);
+            if(matter.form==Matter.Form.EMPTY){
+                if(!stones.isEmpty())clearStones();
+                return;
+            }
+            if(before!=matter.form && matter.form==Matter.Form.RETURN)capture();
+            int a=matter.age(t);
+            for(int i=0;i<stones.size();i++){
+                BlockDisplay b=stones.get(i);
+                Location dest;
+                double blend=1;
+                switch(matter.form){
+                    case RISING, READY -> {
+                        double theta=i*2*Math.PI/9+t*.045;
+                        dest=formation(2.7*Math.cos(theta),2.4+.7*Math.sin(2*theta),2.7*Math.sin(theta));
+                        if(matter.form==Matter.Form.RISING)blend=smooth(a/24d);
+                    }
+                    case WALL -> {
+                        dest=formation(i%3-1,.5+i/3,3);
+                        blend=smooth(a/12d);
+                    }
+                    case VOLLEY -> {
+                        double distance=Matter.travel(a,i);
+                        Vector dir=facing.clone().rotateAroundY((i-4)*.095);
+                        dest=formation(0,1,0).add(dir.clone().multiply(distance));
+                        blend=smooth(a/16d);
+                        if(a<18+i*2 && a%4==0){
+                            for(int j=2;j<=32;j+=2)dot(formation(0,.15,0).add(dir.clone().multiply(j)),false);
+                        }
+                        if(distance>0 && a<=50+i*2){
+                            Vector start=dest.toVector().subtract(dir);
+                            for(Player p:scores.keySet()){
+                                if(!struck.contains(p) && p.getBoundingBox().expand(.5).rayTrace(start,dir,1)!=null){
+                                    struck.add(p);score(p,7);
+                                }
+                            }
+                        }
+                    }
+                    case RETURN -> {dest=homes.get(i);blend=smooth(a/23d);}
+                    default -> throw new IllegalStateException();
+                }
+                Location from=starts.get(i);
+                Location pos=from.clone().add(dest.toVector().subtract(from.toVector()).multiply(blend));
+                b.teleport(pos.subtract(.5,.5,.5));
             }
         }
         final class Attack {

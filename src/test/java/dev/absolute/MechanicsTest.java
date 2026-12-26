@@ -43,7 +43,37 @@ public class MechanicsTest {
         check(g.barrier() && !g.guarding());
         for(int i=0;i<60;i++)g.advance();
         check(!g.barrier() && g.remaining(PULL)==100 && g.remaining(SINGULARITY)==500);
+        Matter matter=new Matter();
+        check(!matter.cast(g,ARSENAL) && g.remaining(ARSENAL)==0);
+        check(matter.cast(g,DISASSEMBLE) && !matter.cast(g,BASTION));
+        advance(g,matter,24);
+        check(matter.cast(g,BASTION) && !matter.block(g.tick()));
+        advance(g,matter,12);
+        for(int i=0;i<3;i++)check(matter.block(g.tick()));
+        check(!matter.block(g.tick()));
+        advance(g,matter,1);
+        check(matter.form==Matter.Form.RETURN);
+        advance(g,matter,24);
+        check(matter.form==Matter.Form.EMPTY && !matter.cast(g,DISASSEMBLE));
+        advance(g,matter,99);
+        check(matter.cast(g,DISASSEMBLE));
+        advance(g,matter,24);
+        check(matter.cast(g,ARSENAL));
+        check(Matter.travel(18,0)==0 && Matter.travel(25,0)==7 && Matter.travel(25,8)==0);
+        check(Matter.travel(66,8)==32 && Matter.travel(67,8)==32);
+        advance(g,matter,20);
+        check(matter.cast(g,RECALL));
+        advance(g,matter,24);
+        check(matter.form==Matter.Form.EMPTY);
+        advance(g,matter,100);
+        check(matter.cast(g,DISASSEMBLE));
+        advance(g,matter,348);
+        check(matter.form==Matter.Form.EMPTY);
+        System.out.println("PASS: Matter invalid casts, cooldown, wall, volley, recall and timeout");
         System.out.println("PASS: force limits, barrier arc and four Gravity cooldowns");
         System.out.println("PASS: phase boundaries, cooldowns, guard, pillar, clear, geometry and reset");
+    }
+    static void advance(Mechanics m,Matter matter,int count){
+        for(int i=0;i<count;i++){m.advance();matter.advance(m.tick());}
     }
 }

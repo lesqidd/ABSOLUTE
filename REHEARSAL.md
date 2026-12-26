@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.2.0 Energy and Gravity rehearsal
+# ABSOLUTE • 0.3.0 Energy, Gravity and Matter rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -19,7 +19,7 @@ Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outpu
 
 ## Gravity practice
 
-Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to alternate between Energy and Gravity. Practice exposes both immediately, independent of HP. The status bar still identifies the Energy training encounter. The projectile barrier persists if you switch back.
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter. Practice exposes all three immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
 
 | Gravity control | Expected result | Cooldown |
 |---|---|---|
@@ -29,3 +29,13 @@ Use an empty, level field with no drops or ceilings. Only enrolled fighters are 
 | Sneak + right | Face an archer. For 3 seconds block arrows within 60 degrees to either side. A shot from behind should still drain simulated HP. | 18 s |
 
 Aim down toward the floor to place fields close to you. Horizontal aim uses maximum range. Practice uses real velocity with simulated ability damage. Minecraft environmental damage and normal physics still apply. Avoid walls, cliffs, lava and holes. End with /absolute rehearsal reset and retry to check cooldowns and display cleanup.
+
+## Matter practice
+
+Press F twice from Energy. Left-click air with Axiom to raise nine display blocks from a patch four blocks ahead. The ground stays intact. After 1.2 seconds the formation is READY. It orbits the casting position for up to 15 seconds. Only one formation can exist at a time.
+
+- Right-click to fire Arsenal. The shot starts at your new position, along your horizontal facing. Lavender lines mark the staggered fan. Each fighter takes at most 7 simulated damage per volley. Stand in a gap or dodge sideways.
+- Sneak and right-click while READY to assemble Bastion three blocks ahead. After 0.6 seconds it absorbs up to three registered arrow hits on the boss for up to six seconds from cast. Flank it. Cover uses a straight line between the shooter's current eyes and the boss at impact. It cannot stop ordinary projectiles passing through the displays or prevent walking through.
+- Sneak and left-click while READY, firing or shielded to recall the formation. The pieces return to the original patch over 1.2 seconds. An expired or spent formation returns automatically.
+
+Cooldowns are 8 seconds for Disassemble, 12 for Arsenal, 18 for Bastion and 25 for Recall. A rejected cast does not spend a cooldown. Try resetting during each animation and verify all nine blocks disappear. Use flat terrain without obstructions. Wall interception and the volley are approximations and require client testing.
