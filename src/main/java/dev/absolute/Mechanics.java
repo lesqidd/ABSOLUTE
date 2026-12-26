@@ -4,11 +4,21 @@ import java.util.*;
 
 final class Mechanics {
     enum Skill {
-        LANCE(80), PULSE(200), DOMINION(400), REFLECTION(320);
+        LANCE(80), PULSE(200), DOMINION(400), REFLECTION(320),
+        PULL(160), REVERSE(320), SINGULARITY(560), BARRIER(360);
         final int cooldown;
         Skill(int cooldown) { this.cooldown = cooldown; }
     }
     enum Phase { WAITING, AWAKENING, ENERGY, CLEARED }
+    static double force(double distance, double radius) {
+        if (distance<=0.8 || distance>radius) return 0;
+        return Math.min(.34,(distance-.8)*.11);
+    }
+    static boolean front(double dot, double distance) {
+        return distance>0 && dot>=distance*.5;
+    }
+    private int barrierUntil;
+    boolean barrier(){return clock<barrierUntil;}
     private Phase phase = Phase.WAITING;
     private final EnumMap<Skill,Integer> next = new EnumMap<>(Skill.class);
     private int clock, guardUntil, hp = 800, seals = 3;
@@ -28,6 +38,7 @@ final class Mechanics {
     int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
     boolean cast(Skill skill) {
         if (phase != Phase.ENERGY || remaining(skill)>0) return false;
+        if(skill==Skill.BARRIER) barrierUntil=clock+60;
         next.put(skill,clock+skill.cooldown);
         if(skill == Skill.REFLECTION) guardUntil=clock+40;
         return true;

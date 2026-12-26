@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.1.0 Energy rehearsal
+# ABSOLUTE • 0.2.0 Energy and Gravity rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -16,3 +16,16 @@ Practice counts simulated boss HP and attack scores. Ordinary hazards, unrelated
 ## Build
 
 Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outputs are in build/libs. For an offline dependency build after Gradle is installed, add -PpaperLibs=/absolute/path/to/paper/libraries pointing at the extracted Paper 1.21.11 dependency directory. Check docs/PROGRESS.md for validation limits.
+
+## Gravity practice
+
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to alternate between Energy and Gravity. Practice exposes both immediately, independent of HP. The status bar still identifies the Energy training encounter. The projectile barrier persists if you switch back.
+
+| Gravity control | Expected result | Cooldown |
+|---|---|---|
+| Left | Aim at the ground up to 25 blocks away. A 7-block field pulls after 1 second. Crouch to resist. | 8 s |
+| Right | Warn within 16 blocks, then briefly launch grounded fighters after 1 second. Jump to dodge. | 16 s |
+| Sneak + left | Aim up to 30 blocks. After 1.6 seconds a 10-block well pulls for 2.4 seconds. Anyone within 3 blocks at collapse scores 8 simulated damage. | 28 s |
+| Sneak + right | Face an archer. For 3 seconds block arrows within 60 degrees to either side. A shot from behind should still drain simulated HP. | 18 s |
+
+Aim down toward the floor to place fields close to you. Horizontal aim uses maximum range. Practice uses real velocity with simulated ability damage. Minecraft environmental damage and normal physics still apply. Avoid walls, cliffs, lava and holes. End with /absolute rehearsal reset and retry to check cooldowns and display cleanup.

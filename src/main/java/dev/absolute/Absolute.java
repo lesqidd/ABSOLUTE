@@ -114,7 +114,13 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getItemDrop().getItemStack()))e.setCancelled(true);
     }
     @EventHandler public void swap(PlayerSwapHandItemsEvent e){
-        if(marked(e.getMainHandItem())||marked(e.getOffHandItem()))e.setCancelled(true);
+        if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
+            e.setCancelled(true);
+            if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
+                lab.gravity=!lab.gravity;
+                lab.boss.sendMessage(lab.gravity?"Gravity selected":"Energy selected");
+            }
+        }
     }
     @EventHandler public void login(PlayerJoinEvent e){strip(e.getPlayer());}
     @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
@@ -140,7 +146,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
         e.setCancelled(true);
         if(lab.m.phase()!=Phase.ENERGY || !lab.near(p))return;
-        if(arrow)e.getDamager().remove();
+        if(arrow){
+            Vector incoming=e.getDamager().getVelocity().multiply(-1).setY(0);
+            e.getDamager().remove();
+            if(lab.m.barrier() && front(flat(lab.boss.getLocation()).dot(incoming),incoming.length()))return;
+        }
         if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
         lab.nextHit.put(p,lab.m.tick()+10);
         if(arrow && lab.m.guarding())lab.score(p,4);
@@ -157,6 +167,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         final List<Attack> attacks=new ArrayList<>();
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
+        boolean gravity;
+        final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
         int lastSeal=-20;
@@ -190,7 +202,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(scores.remove(p)!=null)p.hideBossBar(bar);
             nextHit.remove(p);
         }
-        String summary(){return "LAB • "+m.phase()+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
+        String summary(){return "LAB • "+m.phase() + (gravity?" / GRAVITY":"")+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -220,6 +232,16 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
             if(t==40)say("Vessel recognized.");
+            if(t>=40 && t<140 && t%2==0){
+                for(int i=0;i<Math.min(7,1+(t-40)/6);i++){
+                    double a=i*2*Math.PI/7;
+                    Location rune=altar.clone().add(3*Math.cos(a),.05,3*Math.sin(a));
+                    for(int j=0;j<12;j++){
+                        double b=j*Math.PI/6;
+                        dot(rune.clone().add(.55*Math.cos(b),0,.55*Math.sin(b)),j%3==0);
+                    }
+                }
+            }
             if(t==80){
                 sound(Sound.BLOCK_GLASS_BREAK);
                 for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
@@ -254,7 +276,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked");
+                say("ABSOLUTE • Energy unlocked. Press F with Axiom to switch to Gravity.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -267,9 +289,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             attacks.removeIf(a->a.step(t));
+            fields.removeIf(field->field.step(t));
+            if(m.barrier() && t%2==0){
+                Location loc=boss.getLocation();
+                for(int i=-12;i<=12;i++){
+                    Vector dir=flat(loc).rotateAroundY(i*Math.PI/36);
+                    dot(loc.clone().add(dir.multiply(1.8)).add(0,1,0),true);
+                }
+            }
             if(t%10==0){
                 StringJoiner hud=new StringJoiner(" | ");
-                for(Skill s:Skill.values())hud.add(s+" "+(m.remaining(s)+19)/20);
+                for(Skill s:Skill.values())if((s.ordinal()>=4)==gravity)hud.add(s+" "+(m.remaining(s)+19)/20);
                 boss.sendActionBar(Component.text(hud.toString()));
             }
         }
@@ -278,7 +308,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
             for(int i=0;i<7;i++){
                 double a=i*2*Math.PI/7+(Math.min(t,400)-80)*.045+Math.max(t-400,0)*.009;
-                double r=1.6+.65*smooth((t-140)/60d)-1.05*blend;
+                double r=.15+1.45*smooth((t-80)/45d)+.65*smooth((t-140)/60d)-1.05*blend;
                 Location loc=boss.getLocation().add(0,1.4+blend*(.45+r*Math.sin(a)),0)
                     .add(side.clone().multiply(r*Math.cos(a)))
                     .add(f.clone().multiply((1-blend)*r*Math.sin(a)-blend*.9));
@@ -289,13 +319,76 @@ public final class Absolute extends JavaPlugin implements Listener {
         void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
         void cast(boolean right){
             Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);
+            if(gravity) skill=boss.isSneaking()?(right?Skill.BARRIER:Skill.SINGULARITY):(right?Skill.REVERSE:Skill.PULL);
             if(!m.cast(skill))return;
+            if(gravity){
+                sound(Sound.BLOCK_RESPAWN_ANCHOR_CHARGE);
+                if(skill!=Skill.BARRIER)fields.add(new Field(skill));
+                return;
+            }
             sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
             Location origin=boss.getLocation();
             if(skill==Skill.REFLECTION)return;
             if(skill==Skill.PULSE)attacks.add(new Attack(origin,null,m.tick()+16,12));
             else if(skill==Skill.LANCE)attacks.add(new Attack(origin,flat(origin),m.tick()+22,40));
             else for(int i=-1;i<=1;i++)attacks.add(new Attack(origin,flat(origin).rotateAroundY(i*.36),m.tick()+22+10*(i+1),22));
+        }
+        // Fixed origin and warning window so turning after a cast cannot move its hit area.
+        final class Field {
+            final Skill skill;
+            final Location center=boss.getLocation();
+            final int fire, duration;
+            final double radius;
+            Field(Skill skill){
+                this.skill=skill;
+                boolean lift=skill==Skill.REVERSE, well=skill==Skill.SINGULARITY;
+                fire=m.tick()+(well?32:20);
+                duration=lift?1:well?48:22;
+                radius=lift?16:well?10:7;
+                if(!lift){
+                    Vector aim=boss.getEyeLocation().getDirection();
+                    double range=well?30:25;
+                    double reach=aim.getY()<-.05?Math.min(range,boss.getEyeHeight()/-aim.getY()):range;
+                    center.add(aim.multiply(reach).setY(0));
+                }
+            }
+            boolean step(int tick){
+                int age=tick-fire;
+                boolean last=age==duration-1;
+                if(age%3==0 || last){
+                    ring(center,radius,age>=0);
+                    if(skill!=Skill.REVERSE){
+                        double r=radius*(1-smooth((double)age/duration));
+                        for(int i=0;i<18;i++){
+                            double a=i*Math.PI/9+age*.19;
+                            dot(center.clone().add(Math.cos(a)*r*.65,1+.6*Math.sin(a*2),Math.sin(a)*r*.65),true);
+                        }
+                    }
+                }
+                if(age<0)return false;
+                if(age==0)center.getWorld().playSound(center,Sound.BLOCK_BEACON_POWER_SELECT,.7f,.6f);
+                for(Player p:scores.keySet()){
+                    Location loc=p.getLocation();
+                    Vector delta=center.toVector().subtract(loc.toVector());
+                    if(Math.abs(delta.getY())>2 || p.isFlying() || p.isInsideVehicle() || p.isDead())continue;
+                    double distance=delta.setY(0).length();
+                    if(distance>radius)continue;
+                    if(skill==Skill.REVERSE){
+                        if(p.isOnGround() && loc.clone().add(0,3,0).getBlock().isPassable())
+                            p.setVelocity(new Vector(0,.56,0));
+                        continue;
+                    }
+                    if(last && skill==Skill.SINGULARITY && distance<=3)score(p,8);
+                    double speed=force(distance,radius);
+                    if(speed==0 || p.isSneaking())continue;
+                    Vector movement=delta.normalize().multiply(speed);
+                    Location next=loc.clone().add(movement.clone().normalize().multiply(.9));
+                    if(next.getBlock().isPassable() && next.clone().add(0,1,0).getBlock().isPassable()
+                            && next.clone().subtract(0,.2,0).getBlock().getType().isSolid())
+                        p.setVelocity(movement.setY(p.getVelocity().getY()));
+                }
+                return last;
+            }
         }
         final class Attack {
             final Location origin;

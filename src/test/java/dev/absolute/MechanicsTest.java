@@ -33,6 +33,17 @@ public class MechanicsTest {
         check(pulse(3,0,3) && !pulse(3,1,3) && !pulse(1,0,3));
         check(smooth(-1)==0 && smooth(0.5)==0.5 && smooth(2)==1);
         check(new Mechanics().hp()==800);
+        check(force(0,7)==0 && force(7.1,7)==0 && force(7,7)==.34);
+        check(force(1,7)>0 && force(1,7)<force(3,7));
+        check(front(.5,1) && !front(.49,1) && !front(-1,1) && !front(0,0));
+        Mechanics g=new Mechanics();
+        g.awaken();
+        for(int i=0;i<400;i++)g.advance();
+        for(Skill s:new Skill[]{PULL,REVERSE,SINGULARITY,BARRIER})check(g.cast(s)&&!g.cast(s));
+        check(g.barrier() && !g.guarding());
+        for(int i=0;i<60;i++)g.advance();
+        check(!g.barrier() && g.remaining(PULL)==100 && g.remaining(SINGULARITY)==500);
+        System.out.println("PASS: force limits, barrier arc and four Gravity cooldowns");
         System.out.println("PASS: phase boundaries, cooldowns, guard, pillar, clear, geometry and reset");
     }
 }
