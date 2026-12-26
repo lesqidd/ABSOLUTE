@@ -33,3 +33,9 @@ Gradle clean build passed including formation prerequisites, resource expiry, th
 Four schools accessible with F. Spatial Step and Exchange use actual teleports restricted to supported level floors. Reality Severance reuses simulated lane scoring. Folded Horizon routes one Energy Lance via a pair of particle gates. Step can cross walls. Exchange attempts to restore the fighter if the boss teleport fails. Other plugins may veto a rollback. Use an isolated lab only.
 
 Gradle clean build and deterministic tests passed for supported floor, invalid height, dangerous floor, feet and head clearance, off-axis gate misses and cooldowns. Paper 1.21.11 build 133 enabled, answered status/reset/status while idle and shut down normally. External Yggdrasil key and version checks failed. Live teleport cancellation, display timing, movement and two-player gameplay still need testing. No Claude review recorded.
+
+## 0.5.0 • Time rehearsal
+
+Temporal Suspension, Personal Rewind, Echoes of Time and Temporal Acceleration bring practice to five authorities. Up to 26 samples per rehearsal contain only location and simulated HP. An echo uses a recent lane or pulse. Projectiles keep vanilla collision rules. No production lock or world rewind.
+
+Clean Gradle build passed with Paper 133 libraries. Tests cover the history window and capacity, rejection of unsafe frames, freeze timings, school cooldowns, capped healing, retained pillar progress and refusal to revive after a clear. Localhost Paper enabled the plugin, returned idle/reset/idle and disabled cleanly. Authentication key and version lookups failed. No player clients or Claude review verified. Pending two-client checks include active reset, arrow release, interrupted teleport and speed modifier removal.

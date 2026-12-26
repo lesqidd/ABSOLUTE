@@ -1,10 +1,10 @@
 name: Absolute
-version: 0.4.0-rehearsal
+version: 0.5.0-rehearsal
 main: dev.absolute.Absolute
 api-version: '1.21.11'
 commands:
   absolute:
-    description: Isolated Energy, Gravity, Matter and Space rehearsal
+    description: Isolated Energy, Gravity, Matter, Space and Time rehearsal
     usage: /absolute status|join|leave|rehearsal start|rehearsal reset
 permissions:
   absolute.lab:

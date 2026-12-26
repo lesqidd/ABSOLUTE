@@ -117,7 +117,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                lab.school=(lab.school+1)%4;
+                lab.school=(lab.school+1)%5;
                 lab.boss.sendMessage(lab.schoolName()+" selected");
             }
         }
@@ -127,6 +127,11 @@ public final class Absolute extends JavaPlugin implements Listener {
     @EventHandler public void world(PlayerChangedWorldEvent e){depart(e.getPlayer());}
     @EventHandler public void death(PlayerDeathEvent e){
         e.getDrops().removeIf(this::marked);depart(e.getEntity());
+    }
+    @EventHandler(ignoreCancelled=true)
+    public void freeze(PlayerMoveEvent event){
+        if(lab==null || event instanceof PlayerTeleportEvent || !lab.frozen.contains(event.getPlayer()))return;
+        if(event.hasChangedPosition())event.setTo(event.getFrom().setDirection(event.getTo().getDirection()));
     }
     private void depart(Player p){
         if(lab==null)return;
@@ -145,7 +150,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
         e.setCancelled(true);
-        if(lab.m.phase()!=Phase.ENERGY || !lab.near(p))return;
+        if(lab.m.phase()!=Phase.ENERGY || !lab.near(p) || (!arrow && lab.frozen.contains(p)))return;
         if(arrow){
             Vector incoming=e.getDamager().getVelocity().multiply(-1).setY(0);
             e.getDamager().remove();
@@ -169,7 +174,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
         int school;
-        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";default->"Energy";};}
+        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";case 4->"Time";default->"Energy";};}
         final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
@@ -202,6 +207,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void leave(Player p){
             if(scores.remove(p)!=null)p.hideBossBar(bar);
+            frozen.remove(p);
             nextHit.remove(p);
         }
         String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
@@ -211,6 +217,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void close(){
             boss.hideBossBar(bar);
+            release();endSpeed();
             clearStones();
             strip(boss);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
@@ -279,7 +286,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter and Space.");
+                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter, Space and Time.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -291,6 +298,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
+            tickTime(t);
             attacks.removeIf(a->a.step(t));
             updateStones(t);
             updateSpace(t);
@@ -348,6 +356,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     boss.hasLineOfSight(p);
         }
         void spaceCast(boolean right){
+            if(rewind!=null)return;
             if(m.phase()!=Phase.ENERGY)return;
             Location o=boss.getLocation();
             Vector f=flat(o);
@@ -437,7 +446,102 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             sound(Sound.ENTITY_ENDERMAN_TELEPORT);
         }
+        final Timeline<Location> timeline=new Timeline<>();
+        final Map<AbstractArrow,Vector> arrows=new HashMap<>();
+        final Set<Player> frozen=new HashSet<>();
+        final NamespacedKey speedKey=new NamespacedKey(Absolute.this,"temporal_speed");
+        Location bubble;
+        Timeline.Frame<Location> rewind;
+        int rewindAt,fastUntil;
+        Attack memory;
+        void endSpeed(){
+            var speed=boss.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
+            if(speed!=null)speed.removeModifier(speedKey);
+            fastUntil=0;
+        }
+        void release(){
+            captured=false;
+            frozen.clear();
+            arrows.forEach((a,v)->{if(a.isValid()&&!a.isInBlock())a.setVelocity(v);});
+            arrows.clear();
+            bubble=null;
+        }
+        void timeCast(boolean right){
+            if(m.phase()!=Phase.ENERGY)return;
+            int t=m.tick();
+            if(boss.isSneaking()){
+                if(right){
+                    var speed=boss.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
+                    if(speed==null||!m.cast(Skill.HASTE))return;
+                    speed.addTransientModifier(new org.bukkit.attribute.AttributeModifier(speedKey,.40,
+                        org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+                    fastUntil=t+80;
+                }else{
+                    if(memory==null||t-memory.fire>200||boss.getLocation().distanceSquared(memory.origin)>625){
+                        boss.sendMessage("Use a lane or pulse nearby within the last ten seconds.");return;
+                    }
+                    if(!m.cast(Skill.ECHO))return;
+                    Attack echo=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),
+                        t+30,Math.min(25,memory.range));
+                    echo.echo=true;
+                    attacks.add(echo);
+                    say("Echo • the previous attack repeats at its original position.");
+                }
+            }else if(right){
+                var frame=timeline.back(t,this::safe);
+                if(frame==null||landing!=null||linked!=null){
+                    boss.sendMessage("No clear position from 3–5 seconds ago, or transit pending.");return;
+                }
+                if(!m.cast(Skill.REWIND))return;
+                rewind=frame;
+                rewindAt=t+16;
+            }else{
+                if(!m.cast(Skill.SUSPEND))return;
+                timeline.suspend(t);
+                bubble=boss.getLocation();
+                say("Suspension • leave the 15-block ring within one second.");
+            }
+            sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
+        }
+        void tickTime(int t){
+            if(t%4==0)timeline.sample(t,grounded(boss)?boss.getLocation():null,m.hp());
+            if(fastUntil>0){
+                if(t>=fastUntil)endSpeed();
+                else dot(boss.getLocation().add(0,.6,0),true);
+            }
+            if(rewind!=null){
+                ring(rewind.pose(),.9,true);
+                if(t>=rewindAt){
+                    var frame=rewind;
+                    rewind=null;
+                    if(safe(frame.pose()) && !boss.isInsideVehicle() && boss.teleport(frame.pose().clone()) && lab==this){
+                        boss.setFallDistance(0);
+                        m.restoreHp(frame.health());
+                    }
+                }
+            }
+            if(bubble==null)return;
+            if(timeline.warning(t)){ring(bubble,15,false);return;}
+            if(!timeline.frozen(t)){release();say("Time resumes.");return;}
+            if(t%2==0)ring(bubble,15,true);
+            if(!captured){
+                captured=true;
+                for(Player p:scores.keySet()){
+                    if(grounded(p)&&p.getLocation().distanceSquared(bubble)<=225)frozen.add(p);
+                }
+                for(Entity e:bubble.getWorld().getNearbyEntities(bubble,15,15,15)){
+                    if(arrows.size()>=32)break;
+                    if(e instanceof Arrow a && !a.isInBlock() && a.getShooter() instanceof Player p &&
+                            scores.containsKey(p) && a.getLocation().distanceSquared(bubble)<=225)
+                        arrows.put(a,a.getVelocity());
+                }
+            }
+            arrows.forEach((a,v)->{if(a.isValid()&&!a.isInBlock())a.setVelocity(new Vector());});
+            for(Player p:frozen)dot(p.getEyeLocation().add(0,.5,0),true);
+        }
+        boolean captured;
         void cast(boolean right){
+            if(school==4){timeCast(right);return;}
             if(school==3){spaceCast(right);return;}
             Skill skill=boss.isSneaking()?(right?Skill.REFLECTION:Skill.DOMINION):(right?Skill.PULSE:Skill.LANCE);
             if(school==1) skill=boss.isSneaking()?(right?Skill.BARRIER:Skill.SINGULARITY):(right?Skill.REVERSE:Skill.PULL);
@@ -628,8 +732,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             final Vector direction;
             final int fire,range;
             final Set<Player> hit=new HashSet<>();
+            boolean echo;
             Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
+                if(t==fire && !echo)memory=this;
+                if(echo && t<fire)ring(origin,.6,true);
                 boolean pulse=direction==null;
                 double radius=Math.min(range,Math.max(0,(t-fire)*.5));
                 if(t%3==0||t>=fire){
@@ -648,7 +755,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     double dist=Math.hypot(v.getX(),v.getZ());
                     boolean inside=pulse?Mechanics.pulse(dist,v.getY(),radius):
                         Math.abs(v.getY())<1.6 && lane(direction.dot(v),v.getX()*direction.getZ()-v.getZ()*direction.getX(),range);
-                    if(inside && hit.add(p))score(p,pulse?5:6);
+                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:6));
                 }
                 return !pulse || radius>=range;
             }
@@ -658,7 +765,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(lab==null || lab.seal==null || !lab.scores.containsKey(e.getPlayer()) ||
             lab.m.tick()-lab.lastSeal<12 || e.getAnimationType()!=PlayerAnimationType.ARM_SWING)return;
         Player p=e.getPlayer();
-        if(!lab.near(p))return;
+        if(!lab.near(p) || lab.frozen.contains(p))return;
         Location eye=p.getEyeLocation();
         Vector dir=eye.getDirection();
         var hit=lab.seal.getBoundingBox().rayTrace(eye.toVector(),dir,4);

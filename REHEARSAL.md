@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.4.0 Energy, Gravity, Matter and Space rehearsal
+# ABSOLUTE • 0.5.0 Energy, Gravity, Matter, Space and Time rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -19,7 +19,7 @@ Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outpu
 
 ## Gravity practice
 
-Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space. Practice exposes all four immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space → Time. Practice exposes all five immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
 
 | Gravity control | Expected result | Cooldown |
 |---|---|---|
@@ -48,7 +48,20 @@ Select an open flat arena at least 80 blocks across. Press F three times from En
 |---|---|---|
 | Left | Spatial Step | Face level ground. The landing ring appears roughly 16 blocks forward at a block centre. Stay grounded for 12 ticks. Block the landing with stone during the warning to test cancellation. Cooldown 5 s. |
 | Right | Reality Severance | A 35-block floor seam opens after 28 ticks and scores six simulated damage. Move sideways out of the lane. Cooldown 14 s. |
-| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F once to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
+| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F twice to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
 | Sneak + right | Spatial Exchange | Aim directly at a grounded enrolled fighter within 20 blocks. After 30 ticks swap positions. Break sight, jump or leave range to cancel. Cooldown 22 s. |
 
 Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. Gate collision uses a horizontal aim tolerance. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.
+
+## Time practice
+
+Select Time by pressing F four times from Energy with Axiom in hand. Use the same flat lab as Space. Fighters must use /absolute join.
+
+| Control | Ability | Expected behaviour |
+|---|---|---|
+| Left | Temporal Suspension | Leave the 15-block warning ring within one second. Grounded fighters still inside are held for 1.5 seconds. They can look around and leave. Up to 32 airborne arrows fired by enrolled fighters inside the field have velocity held and then restored. Cooldown 20 s. |
+| Right | Personal Rewind | Stand on valid floors for five seconds, move, then cast. After a 0.8 s marker return to the oldest safe pose sampled 3–5 seconds before the cast. Heal at most 60 simulated HP. Cooldown 30 s. |
+| Sneak + left | Echoes of Time | Cast Energy Lance and let it fire. Switch to Time within ten seconds and within 25 blocks of its origin. Replay the last eligible lane or pulse at its original location after 1.5 s. Maximum range 25 blocks, three simulated damage per fighter. Cooldown 18 s. |
+| Sneak + right | Temporal Acceleration | Movement speed increases by 40% for four seconds with a white trail. Cooldown 20 s. |
+
+Verify a reset during each effect. Confirm normal speed and movement return, held arrows resume if still airborne, and no delayed attack or blink occurs. Try blocking the rewind marker after casting. The cooldown is spent but the blocked landing must prevent healing and movement. Arrows remain subject to vanilla collisions. Suspension is a brief movement constraint, not a world pause. No inventory snapshots are used.

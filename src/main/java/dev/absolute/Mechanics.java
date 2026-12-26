@@ -7,7 +7,8 @@ final class Mechanics {
         LANCE(80), PULSE(200), DOMINION(400), REFLECTION(320),
         PULL(160), REVERSE(320), SINGULARITY(560), BARRIER(360),
         DISASSEMBLE(160), ARSENAL(240), RECALL(500), BASTION(360),
-        STEP(100), SEVER(280), FOLD(400), EXCHANGE(440);
+        STEP(100), SEVER(280), FOLD(400), EXCHANGE(440),
+        SUSPEND(400), REWIND(600), ECHO(360), HASTE(400);
         final int cooldown;
         Skill(int cooldown) { this.cooldown = cooldown; }
     }
@@ -48,6 +49,9 @@ final class Mechanics {
     boolean guarding(){return clock < guardUntil;}
     void interrupt(){
         if(phase==Phase.ENERGY && seals>0) seals--;
+    }
+    void restoreHp(int previous){
+        if(phase==Phase.ENERGY)hp=Math.clamp(previous,hp,Math.min(800,hp+60));
     }
     void hit(boolean ranged){
         if(phase!=Phase.ENERGY || (ranged && guarding())) return;
