@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.27.0
+# ABSOLUTE release tracker • rehearsal 0.28.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -12,8 +12,8 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 6 | Matter, Space, Time and Dimensions | Direct combat inputs, elliptical gate checks and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
 | 7 | Causality and combinations | Ten pair previews, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
 | 8 | Environment and pillars | Seven objectives, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |
-| 9 | Null Realm and finale | Full party transfer and partial rollback tested with automated clients | Test live cancellation, reconnects, escape routes and actual survival outcomes |
-| 10 | Assets and audio | Axiom pack, seven cast effects, six finale effects and previews | Verify cue balance, wearable art and pack delivery, verify on clean clients |
+| 9 | Null Realm and finale | Floating ruins, eclipse, staged crossing, rollback and return tests | Test live cancellation, reconnects, escape routes and actual survival outcomes |
+| 10 | Assets and audio | Axiom pack, seven cast, two crossing and six finale effects and previews | Verify cue balance, wearable art and pack delivery, verify on clean clients |
 | 11 | Visual polish and profiling | Rolling profiler, synthetic benchmark and two connected samples | Repeat transfer tests at scale, investigate activation spikes and measure client frames |
 | 12 | Multiplayer balancing and candidate | Frozen HP scaling and eight automated clients | Compare group sizes, accessibility, counterplay, server load and frame times |
 | 13 | Verified release | Pending | Validate End progression, permanent curse, one-time completion, rewards, recovery and distribution |

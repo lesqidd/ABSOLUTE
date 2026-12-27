@@ -63,5 +63,15 @@
     "sounds": [
       "absolute:causality"
     ]
+  },
+  "seam": {
+    "sounds": [
+      "absolute:seam"
+    ]
+  },
+  "hollow": {
+    "sounds": [
+      "absolute:hollow"
+    ]
   }
 }

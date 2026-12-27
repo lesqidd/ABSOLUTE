@@ -492,15 +492,25 @@ public final class Absolute extends JavaPlugin implements Listener {
                 trails.clear();fields.clear();attacks.clear();combo.cancel();
                 preload=realm.preload();
                 say("Phase VI • The seam opens. Stand on solid ground for transfer.");
-                sound(Sound.BLOCK_END_PORTAL_SPAWN);
+                cue("seam",Sound.BLOCK_END_PORTAL_SPAWN);
             }
-            double width=3*smooth(seamTicks/60d);
+            double width=RealmScene.seam(seamTicks);
             Vector forward=flat(altar),side=new Vector(forward.getZ(),0,-forward.getX());
             Location middle=altar.clone().add(forward.multiply(3));
             if(seamTicks%2==0)for(int i=0;i<=20;i++){
                 double x=width*Math.sin(Math.PI*i/20);
                 for(int sign:new int[]{1,-1})
                     dot(middle.clone().add(side.clone().multiply(sign*x)).add(0,.3*i,0),i%4==0);
+            }
+            if(seamTicks<=60 && seamTicks%2==0){
+                double pull=smooth(seamTicks/60d);
+                for(int i=0;i<14;i++){
+                    double a=i*Math.PI/7+pull*2.4;
+                    double r=(1-pull)*5+.25;
+                    Location spark=middle.clone().add(side.clone().multiply(Math.cos(a)*r))
+                        .add(0,3+Math.sin(a)*r*.62,0).add(forward.clone().multiply(-2*(1-pull)));
+                    dot(spark,i%3==0);
+                }
             }
             if(seamTicks<60)return;
             if(seamTicks>260||preload.isCompletedExceptionally()){abortJourney();return;}
@@ -568,19 +578,68 @@ public final class Absolute extends JavaPlugin implements Listener {
             altar=realm.at(0,0);altar.setYaw(boss.getLocation().getYaw());
             party=null;arrivals.clear();announced=5;spawnShards();raisePillars();orbit(m.tick());
             say("Null Realm • Dimensions unlocked. Combat resumes.");
-            sound(Sound.BLOCK_BEACON_ACTIVATE);
+            arrivalTick=m.tick();
+            cue("hollow",Sound.BLOCK_BEACON_ACTIVATE);
         }
         void abortJourney(){
             say("Transfer interrupted. Returning the party to the lab.");
             reset();
         }
+        int scenery,arrivalTick=-1;
+        void addScenery(RealmScene.Piece piece){
+            Material tile=switch(piece.surface()){
+                case VOID -> Material.BLACK_CONCRETE;
+                case BRICK -> Material.POLISHED_BLACKSTONE_BRICKS;
+                case GILT -> Material.CHISELED_DEEPSLATE;
+                case LAMP -> Material.SEA_LANTERN;
+                case SHARD -> Material.CRYING_OBSIDIAN;
+            };
+            Location at=realm.at(0,0).add(piece.x(),piece.y(),piece.z());
+            props.add(at.getWorld().spawn(at,BlockDisplay.class,d->{
+                d.setPersistent(false);
+                d.setBlock(tile.createBlockData());
+                d.setBrightness(new Display.Brightness(switch(piece.surface()){
+                    case VOID -> 0;
+                    case LAMP -> 15;
+                    case SHARD -> 12;
+                    default -> 8;
+                },0));
+                d.setTransformationMatrix(new org.joml.Matrix4f()
+                    .rotateY((float)piece.yaw()).rotateZ((float)piece.roll())
+                    .scale((float)piece.width(),(float)piece.height(),(float)piece.depth())
+                    .translate(-.5f,-.5f,-.5f));
+            }));
+        }
         void eclipse(int t){
-            if(!realm.owns(altar.getWorld())||t%5!=0||t<400)return;
-            Location centre=realm.at(0,-22).add(0,23,0);
-            for(int i=0;i<64;i++){
-                double a=i*Math.PI/32+t*.004;
-                double r=7+.15*Math.sin(a*7+t*.05);
-                if(i%16!=0)dot(centre.clone().add(r*Math.cos(a),r*Math.sin(a),0),i%3!=0);
+            if(!realm.owns(altar.getWorld()) || t<400)return;
+            // The first seven props must remain the Axiom shards.
+            if(t>400 && scenery<RealmScene.PIECES.size()){
+                var piece=RealmScene.PIECES.get(scenery);
+                Location at=realm.at(0,0).add(piece.x(),piece.y(),piece.z());
+                if(at.getWorld().isChunkLoaded(at.getBlockX()>>4,at.getBlockZ()>>4)){
+                    addScenery(piece);scenery++;
+                }
+            }
+            int age=t-arrivalTick;
+            if(arrivalTick>=0 && age>=1 && age<=34 && age%2==0){
+                double r=RealmScene.wave(age);
+                for(int i=0;i<36;i++){
+                    double a=i*Math.PI/18;
+                    dot(realm.at(0,0).add(r*Math.cos(a),.2+(1-age/34d)*1.7,r*Math.sin(a)),i%6==0);
+                }
+            }
+            if(t%5!=0)return;
+            Location centre=realm.at(0,-26).add(0,23,0);
+            for(int i=0;i<56;i++){
+                double a=i*Math.PI/28+t*.004;
+                double r=7.18+.12*Math.sin(a*7+t*.05);
+                dot(centre.clone().add(r*Math.cos(a),r*Math.sin(a),.35),i%7!=0);
+            }
+            if(m.finale.active())return;
+            for(int i=0;i<12;i++){
+                double a=i*Math.PI/6+t*.002;
+                double r=13+3*Math.sin(t*.016+i);
+                dot(realm.at(0,0).add(r*Math.cos(a),RealmScene.emberY(t,i),r*Math.sin(a)),false);
             }
         }
         Lab(Player p,boolean phases,boolean journey){
@@ -1153,7 +1212,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         void silence(Player player){
             if(!player.isOnline()||!getConfig().getBoolean("custom-sfx",false))return;
             for(CastEffect kind:CastEffect.values())player.stopSound("absolute:"+kind.key(),SoundCategory.PLAYERS);
-            for(String name:List.of("heartbeat","pulse","refusal","converge","zero","relic"))
+            for(String name:List.of("heartbeat","pulse","refusal","converge","zero","relic","seam","hollow"))
                 player.stopSound("absolute:"+name,SoundCategory.PLAYERS);
         }
         void refusalTick(int elapsed){

@@ -74,3 +74,7 @@ One normal-speed awakening and combat start with three fighters and one vessel o
 ## 0.27.0 • authority casts
 
 One vessel, two enrolled fighters and one bystander on loopback Paper 1.21.11 build 133. After an accelerated awakening, the normal-speed sample covered 216 ticks and averaged 20.01 TPS. Server p95 and maximum were 4.089 and 7.617 ms. Scheduled update p95 and maximum were 1.553 and 5.320 ms. The peak was 247 particle emissions and 42 displays. The sample covered one accepted cast per authority plus one rejected repeat. Client sound mixing and rendering were not measured.
+
+## 0.28.0 • Null Realm traversal
+
+Four automated clients crossed on loopback Paper 1.21.11 build 133. The return save wait was 33.8 ms including scheduling. The slowest teleport took 15.38 ms. After assembly the traversal sample covered 118 normal-speed ticks with 76 tracked displays and a peak of 153 particle emissions. Server p95 and maximum were 7.138 and 10.680 ms. Scheduled update p95 and maximum were 1.161 and 2.094 ms. This short window excludes the transition itself and cannot establish client performance or maximum participant capacity.

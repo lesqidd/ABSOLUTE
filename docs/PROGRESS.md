@@ -230,3 +230,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133, synthetic identities and loopback only. External authentication key and version requests failed. Awakening was accelerated. Cast timing was normal.
 - Automated clients — seven powers cast in the Null Realm. Verified 21 sound packets, one per authority to each of the vessel and two enrolled fighters. The bystander received none of those cues. A second Lance on cooldown produced no additional cue.
 - Human listening, in-game rendering, remote latency and independent review remain open. Production remains disabled.
+
+## 0.28.0 — Null Realm crossing
+
+- Four broken arches and a layered eclipse assemble one display per tick during realm combat. Added rising particles, a rotating corona, inward seam trails and an expanding arrival wave. Two new original effects use the existing procedural sound workflow.
+- Simulation — Java 21 clean Gradle build passed 24 check groups. Checked the bounds of the ruin pieces against all walkable island and bridge cells, plus existing checks for pad placement and shelter reachability. Both new Vorbis assets decoded from the packaged ZIP.
+- Isolated server — Paper 1.21.11 build 133 with synthetic identities. External key and version requests failed. Awakening used tick sprint. The transfer and traversal ran at normal speed.
+- Automated clients — the vessel and three fighters received both crossing cues. A fighter walked the south bridge from Z 13.5 to 28.6. Another fell over the gap and returned to centre at 20 HP. Server queries counted 57 realm block displays, including the 14 pillar parts. After the vessel disconnected all three fighters returned to their lab blocks, the realm query found no block displays and no pending return files remained.
+- Open checks — human rendering, sound balance, low view distances, longer load tests and independent review. Production remains disabled.

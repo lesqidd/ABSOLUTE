@@ -150,6 +150,25 @@ def render(name,duration,peak,seed):
         place(.013,out[round(.245*sr):round(.455*sr)][::-1].copy(),.59)
         chip(.371,1450,.16,.037)
         out=chamber(out,.73,.19)
+    elif name=='seam':
+        # A stone joint tears open, with air drawn into the gap.
+        dust(.005,125,770,.001,.103,.95)
+        dust(.025,43,138,.021,.42,.93)
+        for at in sorted(rng.uniform(.04,2.66,40)):
+            chip(at,rng.uniform(265,1850),.19*(1-at/3),rng.uniform(.01,.062))
+        t=clock(2.8)
+        place(.015,grains(2.8,134,1460)*np.sin(np.pi*t/2.8)**1.4,.68)
+        dust(2.62,76,330,.012,.061,.59)
+        out=chamber(out,1.18,.26)
+    elif name=='hollow':
+        # Wind moving past broken stone, with a diffuse return from the chasm.
+        dust(.012,42,148,.017,.46,1.14)
+        dust(.01,145,670,.002,.167,.83)
+        for i,at in enumerate([.07,.54,1.27,2.2]):
+            dust(at,151+i*48,885+i*230,.16,.36,.45-i*.072)
+        for at in rng.uniform(.29,1.78,9):
+            chip(at,rng.uniform(520,1250),.052,.13)
+        out=chamber(out,2.63,.53)
     t=clock(duration)
     out=band(out,32,12800)*np.clip((duration-t)/.17,0,1)
     pcm=(unit(np.tanh(unit(out)*1.5))*peak*32767).astype('<i2')
@@ -159,7 +178,11 @@ cues={'heartbeat':(.77,.55),'pulse':(.84,.63),'refusal':(2.05,.71),'converge':(2
 casts={'energy':(.56,.51),'gravity':(.94,.61),'matter':(.68,.52),'space':(.66,.49),
        'time':(.61,.47),'dimensions':(1.06,.57),'causality':(.85,.54)}
 cues.update(casts)
+realm={'seam':(2.94,.54),'hollow':(3.64,.49)}
+cues.update(realm)
 import sys
 for i,(key,args) in enumerate(cues.items()):
-    if '--casts-only' not in sys.argv or key in casts:render(key,*args,710+i)
+    if '--casts-only' in sys.argv and key not in casts:continue
+    if '--realm-only' in sys.argv and key not in realm:continue
+    render(key,*args,710+i)
 (root/'sounds.json').write_text(json.dumps({k:{'sounds':['absolute:'+k]} for k in cues},indent=2))

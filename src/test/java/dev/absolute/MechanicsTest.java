@@ -29,6 +29,16 @@ public class MechanicsTest {
         check(!p.hit(1200,b,n,false,false)&&new Pillars().active()==0);
     }
     static void journey() throws Exception {
+        check(RealmScene.PIECES.size()==43 && RealmScene.seam(0)==0 && RealmScene.seam(60)==3);
+        check(RealmScene.wave(0)==0 && RealmScene.wave(34)==16);
+        for(var piece:RealmScene.PIECES){
+            check(piece.y()-Math.hypot(piece.width(),piece.height())/2>0 || piece.surface()==RealmScene.Surface.BRICK);
+            if(piece.surface()==RealmScene.Surface.VOID)continue;
+            double bound=Math.hypot(Math.hypot(piece.width(),piece.height()),piece.depth())/2;
+            for(int x=-40;x<=40;x++)for(int z=-40;z<=40;z++)
+                if(RealmLayout.island(x,z))check(Math.hypot(x-piece.x(),z-piece.z())>bound+.71);
+        }
+        System.out.println("PASS: floating ruins clear of islands, seam opening and arrival wave");
         var pads=Journey.pads(49);
         check(pads.size()==49&&new java.util.HashSet<>(pads).size()==49);
         check(pads.getFirst().equals(new Journey.Pad(0,0)));
