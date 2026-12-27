@@ -181,6 +181,20 @@ public class MechanicsTest {
         check(Axiom.state(500,26,-1)==Axiom.AWAKENED && Axiom.state(500,25,-1)==Axiom.UNSTABLE);
         check(Axiom.state(1300,1,699)==Axiom.UNSTABLE && Axiom.state(1301,1,700)==Axiom.ABSOLUTE);
         check(Axiom.state(1800,1,1059)==Axiom.ABSOLUTE && Axiom.state(1801,0,1060)==Axiom.BROKEN);
+        int stones=0;
+        for(int t=0;t<=410;t++){
+            int index=Axiom.stoneIndex(t);
+            if(index>=0)check(t%2==1 && t<140 && index==stones++);
+        }
+        check(stones==7);
+        for(int i=0;i<7;i++){
+            check(Axiom.stoneLift(144+2*i,i)==0 && Axiom.stoneLift(220,i)>2);
+            check(Axiom.stoneLift(396,i)==0 && Axiom.stoneLift(400,i)==0);
+            for(int t=140;t<400;t+=2)
+                check(Math.abs(Axiom.stoneLift(t+2,i)-Axiom.stoneLift(t,i))<.16);
+            check(Math.abs(Axiom.orbitAngle(402,i)-Axiom.orbitAngle(400,i)-.018)<1e-9);
+        }
+        System.out.println("PASS: staggered stone preparation, lift bounds, landing and combat orbit");
         check(Axiom.ringAngle(240,0,0)==-Axiom.ringAngle(240,1,0));
         System.out.println("PASS: seven Axiom states, transition boundaries and opposing rings");
         for(Combo recipe:Combo.values()){

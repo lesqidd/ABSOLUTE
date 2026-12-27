@@ -50,3 +50,15 @@ Both averaged about 20 TPS. The scheduled update stayed below 50 ms in these sam
 ## 0.23.0 • recovery test observation
 
 A four-client fault test recorded a 117.510 ms scheduled update at awakening tick 140 while tick sprint was enabled. That tick introduces the seven rising block displays. This is a lead for normal-speed profiling, not a measurement of the individual spawn calls or a comparison with earlier normal-speed samples.
+
+## 0.24.0 • normal-speed awakening
+
+Three fresh Paper 1.21.11 build 133 processes, Java 21, three active processors, 1,400 MiB maximum heap, view and simulation distances three. The same four Mineflayer clients joined on loopback. Each run went from rehearsal start through the first second of combat. No tick sprint. The 0.23.0 comparison copy logged its existing update timer specifically at tick 140. Timing is in milliseconds.
+
+| Implementation | Tick 140 update | Slowest update | Server p95 / max | Update p95 |
+|---|---:|---:|---:|---:|
+| 0.23.0, seven stones at once | 206.139 | 206.139 | 7.570 / 211.492 | 2.026 |
+| Staggered creation only | 0.728 | 175.690 | 7.231 / 180.467 | 1.829 |
+| 0.24.0, staged with prepared block state | 2.227 | 23.757 | 7.567 / 33.808 | 1.800 |
+
+Staging alone shifted the peak to the first stone at tick 113. In the final build, preparing the reusable block state took 302.173 ms during plugin enable. The largest scheduled update in ticks 113–199 was 5.315 ms at tick 170. All three windows contained 455 ticks with peaks of 28 displays, 139 particles and three fighters. The final sample stayed under the 50 ms tick budget. One run per variant cannot establish a worst case. The gain was in the largest outlier, with similar server p95. Startup preparation time is outside the rehearsal measurement. Client frame times remain unknown.

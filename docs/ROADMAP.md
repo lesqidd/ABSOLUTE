@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.23.0
+# ABSOLUTE release tracker • rehearsal 0.24.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -7,7 +7,7 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 1 | Research and architecture | Paper and Java build path, master specification | Record compatibility decisions and independent architecture review |
 | 2 | Lifecycle and recovery | Reset, persisted slot and player return checkpoints | Test authenticated identity and multi-player crashes during transfer |
 | 3 | Arena and rehearsal | Isolated worlds, free practice, phases and journey | Test full player sessions, cleanup, late joins and repeated resets |
-| 4 | Axiom and transformation | Seven models, orbit, staggered pillars, title and ending | Check both hands and all viewing angles, refine ascension and fragment movement |
+| 4 | Axiom and transformation | Seven models, eased orbit, staggered lift, pillars and ending | Check both hands and all viewing angles, refine ascension and fragment movement |
 | 5 | Combat, Energy and Gravity | Simulated damage, block-clipped lanes, fields and counters | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |
 | 6 | Matter, Space, Time and Dimensions | Direct combat inputs, elliptical gate checks and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
 | 7 | Causality and combinations | Ten pair previews, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |

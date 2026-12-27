@@ -196,3 +196,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Isolated Paper 1.21.11 build 133 — a separate test-only listener rejected the third arrival, cancelled one return and redirected the other into the lab. It is excluded from the release. External authentication key and version requests failed. See PERFORMANCE.md for the accelerated awakening spike.
 - Automated clients — four synthetic loopback players. The boss returned to slot 5 with empty hotbar. Both failed returns retained files and refused enrolment until retry. Each fighter used /absolute realm exit. All four positions matched their starting blocks and the returns folder was empty.
 - Remaining checks — authenticated multiplayer, a whole-server interruption during party transfer, human testing and independent review. Production disabled.
+
+## 0.24.0 — Awakening timing and movement
+
+- Prepare the crying obsidian state once during plugin enable. Create one rising display every four ticks from 113 through 137. Lift the stones in sequence after the tick 140 cue and settle them in reverse order. Shards accelerate from rest and decelerate into combat. Combat still starts on tick 400.
+- Simulation — clean Java 21 Gradle build passed all 20 check groups. Added preparation order, height, displacement, landing and combat orbit checks.
+- Server — three normal-speed runs with separate Paper 1.21.11 build 133 processes on loopback. Initial measurement reproduced a 206.139 ms update at tick 140. Staging alone moved it to tick 113. With the prepared state the maximum scheduled update was 23.757 ms across 455 ticks. See PERFORMANCE.md for startup cost and limits. External authentication and version checks failed.
+- Automated clients — four synthetic clients. Combat began with three fighters at 800 HP. During a second awakening, a fighter and then the vessel disconnected with four stone displays and seven shard displays assembled. Server queries found neither type afterward. Practice returned to idle and the server stopped.
+- Human playback, frame timing and independent review are pending. Production remains disabled.

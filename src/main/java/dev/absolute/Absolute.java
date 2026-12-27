@@ -21,12 +21,17 @@ import static dev.absolute.Mechanics.*;
 public final class Absolute extends JavaPlugin implements Listener {
     private static final String WORLD="absolute_lab";
     private NamespacedKey tag,previousSlot;
+    private org.bukkit.block.data.BlockData risingStone;
     private volatile Lab lab;
     private NullRealm realm;
     private final Set<Player> moving=new HashSet<>();
 
     public void onEnable(){
         saveDefaultConfig();
+        // Prepare the reusable block state before any player starts awakening.
+        long started=System.nanoTime();
+        risingStone=Material.CRYING_OBSIDIAN.createBlockData();
+        getLogger().info(String.format(Locale.ROOT,"Prepared awakening stone in %.3f ms",(System.nanoTime()-started)/1e6));
         realm=new NullRealm(this);
         if(new java.io.File(Bukkit.getWorldContainer(),NullRealm.NAME+"/absolute-rehearsal-v1").isFile())
             Bukkit.getScheduler().runTask(this,()->getLogger().info("Realm restore: "+realm.prepare()));
@@ -60,6 +65,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             reset();
         }finally{
             taskTime=System.nanoTime()-start;
+            if(lab!=null && lab.m.tick()>=113 && lab.m.tick()<=199)
+                lab.recordLift(lab.m.tick(),taskTime);
             if(lab!=null && taskTime>=50_000_000L && lab.m.tick()<=400)
                 getLogger().warning("Slow awakening update at tick "+lab.m.tick()+" ("+taskTime/1e6+" ms)");
         }
@@ -374,7 +381,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Location site=altar.clone().add(flat(altar).rotateAroundY(i*Math.PI*2/7).multiply(7));
                 sites[i]=site.clone().add(0,i==1?4:1.6,0);
                 BlockDisplay base=site.getWorld().spawn(site.clone().subtract(.5,0,.5),BlockDisplay.class,d->{
-                    d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());d.setPersistent(false);
+                    d.setBlock(risingStone);d.setPersistent(false);
                 });
                 props.add(base);
                 nodes[i]=site.getWorld().spawn(target(i).subtract(.5,.5,.5),BlockDisplay.class,d->{
@@ -807,6 +814,16 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
         }
+        long liftPeak,cueTime;
+        int liftPeakTick;
+        void recordLift(int tick,long elapsed){
+            if(elapsed>liftPeak){liftPeak=elapsed;liftPeakTick=tick;}
+            if(tick==140)cueTime=elapsed;
+            if(tick==199)getLogger().info(String.format(Locale.ROOT,
+                "Awakening ticks 113–199 • scheduled update peak %.3f ms at tick %d, tick 140 %.3f ms",
+                liftPeak/1e6,liftPeakTick,cueTime/1e6));
+        }
+        final Location[] stoneBases=new Location[7];
         void update(){
             if(staging()){
                 if(!authorized(boss)||boss.isDead()||!boss.isOnline()||party.size()!=scores.size()+1){abortJourney();return;}
@@ -844,24 +861,22 @@ public final class Absolute extends JavaPlugin implements Listener {
                 spawnShards();
             }
             if(t>=80 && t%2==0)orbit(t);
-            if(t==140){
-                say("Seven authorities awakened.");
-                for(int i=0;i<7;i++){
-                    double a=2*Math.PI*i/7;
-                    Location base=altar.clone().add(3*Math.cos(a)-.5,-1,3*Math.sin(a)-.5);
-                    props.add(altar.getWorld().spawn(base,BlockDisplay.class,d->{
-                        d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());
-                        d.setTeleportDuration(2);
-                        d.setPersistent(false);
-                    }));
-                }
+            int stone=Axiom.stoneIndex(t);
+            if(stone>=0){
+                double angle=2*Math.PI*stone/7;
+                Location base=altar.clone().add(3*Math.cos(angle)-.5,-1,3*Math.sin(angle)-.5);
+                stoneBases[stone]=base;
+                props.add(altar.getWorld().spawn(base,BlockDisplay.class,d->{
+                    d.setBlock(risingStone);
+                    d.setTeleportDuration(2);
+                    d.setPersistent(false);
+                }));
             }
-            if(t>=140 && t<400 && t%2==0){
-                double lift=smooth((t-140)/80d)*(1-smooth((t-320)/78d));
+            if(t==140)say("Seven authorities awakened.");
+            if(t>=146 && t<=396 && t%2==0){
                 for(int i=0;i<7;i++){
-                    double a=2*Math.PI*i/7;
-                    props.get(7+i).teleport(altar.clone().add(3*Math.cos(a)-.5,
-                            -1+lift*(2.3+.25*Math.sin(a+t*.06)),3*Math.sin(a)-.5));
+                    if(t<=144+2*i || t>384+2*(6-i))continue;
+                    props.get(7+i).teleport(stoneBases[i].clone().add(0,Axiom.stoneLift(t,i),0));
                 }
             }
             if(t>=200&&t<400&&t%3==0)alignment(t);
@@ -928,7 +943,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             double blend=smooth((t-200)/80d);
             Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
             for(int i=0;i<7;i++){
-                double a=i*2*Math.PI/7+(Math.min(t,400)-80)*.045+Math.max(t-400,0)*.009;
+                double a=Axiom.orbitAngle(t,i);
                 double r=.15+1.45*smooth((t-80)/45d)+.65*smooth((t-140)/60d)-1.05*blend;
                 int drift=m.stability.stage().ordinal();
                 a+=drift*.045*Math.sin(i+t*.09);

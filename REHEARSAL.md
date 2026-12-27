@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.23.0 • Return recovery rehearsal
+# ABSOLUTE • 0.24.0 • Awakening rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -6,12 +6,12 @@ This is a practice prototype. Use a separate Paper 1.21.11 test server running J
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
 3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
-5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
+5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
-Practice counts simulated boss HP and attack scores. Ordinary hazards, unrelated PvP, inventory consumption and other game events still apply. Use only enrolled fighters in the test area. This prototype has no crash journal. The vessel inventory is locked during practice. No swords, health or items are awarded on completion.
+Practice counts simulated boss HP and attack scores. Ordinary hazards, unrelated PvP, inventory consumption and other game events still apply. Use only enrolled fighters in the test area. Recovery covers practice controls and return positions only. The vessel inventory is locked during practice. No swords, health or items are awarded on completion.
 
 ## Build
 
@@ -238,3 +238,9 @@ If a Phase VI transfer fails, practice stops and the plugin attempts to return e
 When the landing is safe and the server permits the move, run /absolute realm exit from the Null Realm or the lab. A pending return must be resolved before you can enter another rehearsal. The command uses the normal teleport event and respects cancellations. An unsafe original position can lead to a safe fallback near lab spawn.
 
 At startup the plugin removes unfinished temporary files named pending followed by digits and .tmp from its returns folder. Keep unrelated files out of that folder. Committed UUID records use .txt. Normal shutdown gives the background writer up to two seconds to finish.
+
+## Checking the awakening
+
+Use a fresh server process for each comparison. Run a normal-speed awakening with the same number of fighters each time. The server log reports how long it took to prepare the stone block state during enable. After tick 199 it reports the slowest scheduled update across ticks 113–199, its tick number and the duration of tick 140. Run /absolute profile just after combat starts to check the whole sequence.
+
+Watch from the side and behind. Look for shards accelerating in sequence, seven rising stones and a smooth change of orbit speed at combat start. To test cleanup, disconnect the vessel about six seconds after typing ABSOLUTE. The partially assembled ring and shards should disappear.
