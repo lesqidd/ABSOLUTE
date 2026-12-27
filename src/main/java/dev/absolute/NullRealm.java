@@ -4,7 +4,8 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.*;
 import org.bukkit.persistence.PersistentDataType;
-import java.util.Random;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.io.File;
 
 final class NullRealm extends ChunkGenerator {
@@ -12,7 +13,22 @@ final class NullRealm extends ChunkGenerator {
     private final NamespacedKey origin;
     private World world;
     private final Journey journal;
-    NullRealm(Absolute plugin){journal=new Journey(plugin.getDataFolder().toPath().resolve("returns"));origin=new NamespacedKey(plugin,"lab_origin");}
+    private final ReturnWriter writer;
+    private final Map<UUID,Journey.Return> cached=new HashMap<>();
+    private final java.util.logging.Logger log;
+    NullRealm(Absolute plugin){
+        journal=new Journey(plugin.getDataFolder().toPath().resolve("returns"));
+        writer=new ReturnWriter(journal);
+        origin=new NamespacedKey(plugin,"lab_origin");
+        log=plugin.getLogger();
+    }
+    void shutdown(){writer.close();}
+    CompletableFuture<Void> preload(){
+        List<CompletableFuture<Chunk>> chunks=new ArrayList<>();
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+            chunks.add(world.getChunkAtAsync(x,z,true));
+        return CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new));
+    }
     boolean owns(World w){return world!=null && w==world;}
     boolean prepare(){
         if(world!=null)return verify();
@@ -63,12 +79,15 @@ final class NullRealm extends ChunkGenerator {
             new int[]{from.getBlockX(),from.getBlockY(),from.getBlockZ()});
         return p.teleport(at(0,0));
     }
-    void store(Player p,Location from)throws java.io.IOException{
-        journal.save(p.getUniqueId(),new Journey.Return(from.getWorld().getUID(),from.getBlockX(),from.getBlockY(),from.getBlockZ()));
+    CompletableFuture<Void> store(Map<UUID,Journey.Return> positions){
+        cached.putAll(positions);
+        return writer.save(positions);
     }
+    void uncache(Player p){cached.remove(p.getUniqueId());}
     void forget(Player p){
-        try{journal.clear(p.getUniqueId());}
-        catch(java.io.IOException e){Bukkit.getLogger().warning("Return record retained for "+p.getUniqueId());}
+        UUID id=p.getUniqueId();
+        cached.remove(id);
+        writer.remove(id).exceptionally(error->{log.warning("Return record retained for "+id);return null;});
     }
     boolean exit(Player p){
         World lab=Bukkit.getWorld("absolute_lab");
@@ -76,7 +95,8 @@ final class NullRealm extends ChunkGenerator {
         int[] old=p.getPersistentDataContainer().get(origin,PersistentDataType.INTEGER_ARRAY);
         Location dest=old!=null && old.length==3?new Location(lab,old[0]+.5,old[1],old[2]+.5):null;
         try{
-            Journey.Return saved=journal.read(p.getUniqueId());
+            Journey.Return saved=cached.get(p.getUniqueId());
+            if(saved==null && old==null)saved=journal.read(p.getUniqueId());
             if(saved!=null){
                 dest=saved.world().equals(lab.getUID())?new Location(lab,saved.x()+.5,saved.y(),saved.z()+.5):null;
             }

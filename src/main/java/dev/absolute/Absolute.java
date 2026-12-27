@@ -110,7 +110,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             getLogger().info("Profile cleanup • valid displays "+pieces.stream().filter(Entity::isValid).count());
         }
     }
-    public void onDisable(){reset();}
+    public void onDisable(){reset();if(realm!=null)realm.shutdown();}
     private void reset(){
         if(bench!=null){bench.close();bench=null;}
         Lab old=lab;
@@ -269,7 +269,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     @EventHandler(ignoreCancelled=true)
     public void freeze(PlayerMoveEvent event){
-        if(lab==null || event instanceof PlayerTeleportEvent || !lab.frozen.contains(event.getPlayer()))return;
+        if(lab==null || event instanceof PlayerTeleportEvent || (!lab.frozen.contains(event.getPlayer())&&!lab.inTransit(event.getPlayer())))return;
         if(event.hasChangedPosition())event.setTo(event.getFrom().setDirection(event.getTo().getDirection()));
     }
     private void depart(Player p){
@@ -418,12 +418,19 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         final boolean journey;
-        int seamTicks;
+        int seamTicks,arrivalIndex;
+        List<Player> party;
+        final List<Location> arrivals=new ArrayList<>();
+        java.util.concurrent.CompletableFuture<Void> preload,savedReturns;
+        long slowestMove,saveStarted,waitNanos;
+        boolean staging(){return party!=null&&!crossedRealm;}
+        boolean inTransit(Player p){return staging()&&party.contains(p);}
         boolean crossedRealm;
         final Set<Player> returning=new HashSet<>();
         boolean paused(){return journey&&!crossedRealm&&m.progression.highest()>=5&&!m.finale.active();}
         void returnHome(Player p){
-            if(!returning.remove(p)||!p.isOnline()||p.isDead())return;
+            if(!returning.remove(p))return;
+            if(!p.isOnline()||p.isDead()){realm.uncache(p);return;}
             if(!realm.owns(p.getWorld())){realm.forget(p);return;}
             moving.add(p);
             try{
@@ -438,6 +445,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 shots.clear();marks.clear();impact=0;seamStart=orbStart=null;
                 refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
                 trails.clear();fields.clear();attacks.clear();combo.cancel();
+                preload=realm.preload();
                 say("Phase VI • The seam opens. Stand on solid ground for transfer.");
                 sound(Sound.BLOCK_END_PORTAL_SPAWN);
             }
@@ -450,39 +458,62 @@ public final class Absolute extends JavaPlugin implements Listener {
                     dot(middle.clone().add(side.clone().multiply(sign*x)).add(0,.3*i,0),i%4==0);
             }
             if(seamTicks<60)return;
-            List<Player> party=new ArrayList<>();party.add(boss);party.addAll(scores.keySet());
-            if(party.size()>49||!realm.verify()){abortJourney();return;}
-            var pads=Journey.pads(party.size());
-            List<Location> arrivals=new ArrayList<>(),origins=new ArrayList<>();
-            for(int i=0;i<party.size();i++){
-                Player p=party.get(i);
-                Location origin=p.getLocation().toCenterLocation().subtract(0,.5,0);
-                Location dest=realm.at(pads.get(i).x(),pads.get(i).z());
-                if(!near(p)||p.isDead()||p.isInsideVehicle()||!p.getPassengers().isEmpty()
-                    ||!NullRealm.clear(origin)||!NullRealm.clear(dest)){abortJourney();return;}
-                dest.setYaw(p.getLocation().getYaw());dest.setPitch(p.getLocation().getPitch());
-                origins.add(origin);arrivals.add(dest);
-            }
-            try{
+            if(seamTicks>260||preload.isCompletedExceptionally()){abortJourney();return;}
+            if(!preload.isDone())return;
+            if(party==null){
+                // Fighters cross first so the vessel stays at the lab altar until the last tick.
+                party=new ArrayList<>(scores.keySet());party.add(boss);
+                if(party.size()>49||!realm.verify()){abortJourney();return;}
+                var pads=Journey.pads(party.size());
+                Map<UUID,Journey.Return> positions=new LinkedHashMap<>();
                 for(int i=0;i<party.size();i++){
-                    realm.store(party.get(i),origins.get(i));returning.add(party.get(i));
+                    Player p=party.get(i);
+                    Location origin=p.getLocation().toCenterLocation().subtract(0,.5,0);
+                    var pad=pads.get((i+1)%party.size());
+                    Location dest=realm.at(pad.x(),pad.z());
+                    if(!near(p)||p.isDead()||p.isInsideVehicle()||!p.getPassengers().isEmpty()
+                        ||!NullRealm.clear(origin)||!NullRealm.clear(dest)){abortJourney();return;}
+                    dest.setYaw(p.getLocation().getYaw());dest.setPitch(p.getLocation().getPitch());
+                    arrivals.add(dest);
+                    positions.put(p.getUniqueId(),new Journey.Return(origin.getWorld().getUID(),
+                        origin.getBlockX(),origin.getBlockY(),origin.getBlockZ()));
                 }
-            }catch(java.io.IOException ex){abortJourney();return;}
-            for(int i=0;i<party.size();i++){
-                Player p=party.get(i);
-                moving.add(p);
-                try{
-                    if(!p.isOnline()||!p.teleport(arrivals.get(i))||!realm.owns(p.getWorld())
-                       ||p.getLocation().distanceSquared(arrivals.get(i))>.25){abortJourney();return;}
-                    p.setFallDistance(0);
-                }finally{moving.remove(p);}
-                if(lab!=this)return;
+                returning.addAll(party);
+                saveStarted=System.nanoTime();
+                savedReturns=realm.store(positions);
+                return;
             }
+            if(!savedReturns.isDone())return;
+            if(savedReturns.isCompletedExceptionally()||party.size()!=scores.size()+1){abortJourney();return;}
+            if(arrivalIndex==0)waitNanos=System.nanoTime()-saveStarted;
+            for(int i=0;i<arrivalIndex;i++){
+                Player arrived=party.get(i);
+                if(!arrived.isOnline()||!realm.owns(arrived.getWorld())||arrived.isDead()){abortJourney();return;}
+            }
+            Player p=party.get(arrivalIndex);
+            Location dest=arrivals.get(arrivalIndex);
+            if(!near(p)||p.isDead()||p.isInsideVehicle()||!p.getPassengers().isEmpty()||
+                p.getGameMode()==GameMode.SPECTATOR||!NullRealm.clear(dest)){abortJourney();return;}
+            moving.add(p);
+            long started=System.nanoTime();
+            boolean ok;
+            try{
+                ok=p.teleport(dest)&&realm.owns(p.getWorld())&&p.getLocation().distanceSquared(dest)<=.25;
+                if(ok)p.setFallDistance(0);
+            }finally{moving.remove(p);}
+            if(lab!=this)return;
+            if(!ok){abortJourney();return;}
+            slowestMove=Math.max(slowestMove,System.nanoTime()-started);
+            arrivalIndex++;
+        }
+        void completeJourney(){
+            getLogger().info(String.format(Locale.ROOT,"Journey • %d arrivals, save wait %.1f ms including tick interval, slowest teleport %.2f ms",
+                party.size(),waitNanos/1e6,slowestMove/1e6));
             crossedRealm=true;
             for(Display d:props)d.remove();
             props.clear();Arrays.fill(shown,null);shownProgress=-1;
             altar=realm.at(0,0);altar.setYaw(boss.getLocation().getYaw());
-            announced=5;spawnShards();raisePillars();orbit(m.tick());
+            party=null;arrivals.clear();announced=5;spawnShards();raisePillars();orbit(m.tick());
             say("Null Realm • Dimensions unlocked. Combat resumes.");
             sound(Sound.BLOCK_BEACON_ACTIVATE);
         }
@@ -729,6 +760,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         void update(){
+            if(staging()){
+                if(!authorized(boss)||boss.isDead()||!boss.isOnline()||party.size()!=scores.size()+1){abortJourney();return;}
+                if(arrivalIndex==party.size()){
+                    for(Player member:party)if(!member.isOnline()||member.isDead()||!realm.owns(member.getWorld())){abortJourney();return;}
+                    completeJourney();return;
+                }
+                journeyTick();return;
+            }
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p)||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)leave(p);
             if(paused()){journeyTick();return;}

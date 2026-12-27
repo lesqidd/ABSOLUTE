@@ -150,3 +150,13 @@ Boss HP freezes at tick 400 using enrolled fighters. Thresholds and rewind caps 
 - Server — isolated Paper build 133, localhost only, disposable flat world and synthetic account names. First elevated fixture failed and players fell. Retested on flat ground. The server stopped cleanly. External auth key and version requests failed. See PERFORMANCE.md for spikes.
 - Automated clients — eight Mineflayer connections. Unauthorised start rejected. Six initial fighters locked 920 HP, a seventh joined and disconnected, and a hit reduced health to 910 without changing the maximum. Reset restored an empty hotbar and original slot. A separate six-fighter journey reached Phase VI by melee, moved all seven participants, rejected a second finale trigger, and returned everyone after an accelerated finale. No pending return files remained. Boss disconnect during another awakening returned the lab to idle with no item or block displays detected in the lab.
 - Human clients and independent review — none. Visuals, authenticated identity, full-duration combat and human balance remain open.
+
+## 0.19.0 — Staged Null Realm crossing
+
+At 25% health, the journey preloads destination chunks and saves immutable return records off the server thread. Once all saves succeed, one participant crosses per tick, with the boss last. The plugin checks arrivals and can undo a partial transfer.
+
+- Clean Gradle build passed, including snapshot, save/delete/replacement ordering, I/O failure and cleanup checks.
+- Isolated Paper 1.21.11 build 133 ran with eight automated Mineflayer clients. Six fighters and the boss crossed while a bystander stayed behind. The server averaged 20 TPS across 236 ticks. The maximum tick dropped from 177.403 to 20.836 ms across runs, while p95 rose from 2.920 to 5.377 ms. See PERFORMANCE.md for limitations.
+- Reset after four of seven participants crossed returned all four. The boss regained slot 5 and an empty hotbar.
+- All eight crossed in a separate run. One left with /absolute leave and the others reset. Everyone returned to their lab coordinates with no pending return files. Only awakening was accelerated for these tests. Profiling ran at normal speed.
+- External authentication and version checks failed. The server was stopped after testing. Human play, visuals, independent review, activation spikes and full crash recovery remain open.

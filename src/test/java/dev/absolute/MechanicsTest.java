@@ -64,6 +64,26 @@ public class MechanicsTest {
             check(j.read(id)==null);j.save(id,pos);
             check(new Journey(dir).read(id).equals(pos));
             j.save(id,pos);j.clear(id);check(j.read(id)==null);
+            try(ReturnWriter writer=new ReturnWriter(j)){
+                var batch=new java.util.HashMap<java.util.UUID,Journey.Return>();
+                batch.put(id,pos);
+                var persisted=writer.save(batch);
+                batch.clear();
+                persisted.get(5,java.util.concurrent.TimeUnit.SECONDS);
+                check(j.read(id).equals(pos));
+                writer.save(java.util.Map.of(id,pos));
+                writer.remove(id);
+                var later=new Journey.Return(pos.world(),13,64,10);
+                writer.save(java.util.Map.of(id,later)).get(5,java.util.concurrent.TimeUnit.SECONDS);
+                check(j.read(id).equals(later));
+                writer.remove(id).get(5,java.util.concurrent.TimeUnit.SECONDS);
+                check(j.read(id)==null);
+            }
+            try(ReturnWriter bad=new ReturnWriter(new Journey(java.nio.file.Files.createFile(dir.resolve("invalid"))))){
+                try{bad.save(java.util.Map.of(id,pos)).get(5,java.util.concurrent.TimeUnit.SECONDS);throw new AssertionError();}
+                catch(java.util.concurrent.ExecutionException expected){check(expected.getCause() instanceof java.io.IOException);}
+            }finally{java.nio.file.Files.delete(dir.resolve("invalid"));}
+            System.out.println("PASS: immutable save snapshot, queued reset, replacement, failure and removal");
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {

@@ -22,3 +22,16 @@ A separate loopback-only Paper 1.21.11 build 133 instance ran synthetic offline 
 | Melee and Phase VI journey, seven clients | 223 | 20.00 | 2.920 / 177.403 | 0.594 / 170.878 |
 
 Both windows contain slow outliers. Investigate display creation, synchronous return records and teleport work before increasing party size. The profiler does not attribute spikes to individual operations. The journey awakening and finale used tick sprint outside these windows. These short runs do not establish encounter duration, player capacity or release readiness.
+
+## 0.19.0 • staged Phase VI transfer
+
+Same isolated host, JVM settings and synthetic client setup as the 0.18.0 experiment. Eight automated clients were connected. The first run had one vessel, six participating fighters and one bystander. The benchmark started after the accelerated awakening and measured melee and transfer at normal tick speed. It did not include end-of-fight cleanup.
+
+| Sample | Ticks | TPS | Server p95 / max ms | Scheduled update p95 / max ms |
+|---|---:|---:|---:|---:|
+| Seven crossing, 0.18.0 | 223 | 20.00 | 2.920 / 177.403 | 0.594 / 170.878 |
+| Seven crossing, 0.19.0 | 236 | 20.00 | 5.377 / 20.836 | 1.925 / 16.706 |
+
+In the first 0.19.0 run the slowest individual teleport took 15.50 ms. Waiting for the asynchronous save took 36.1 ms of elapsed time including the tick interval. The plugin checks readiness on later ticks. It does not wait on the server thread. The observed maximum fell while the 95th percentile rose. Short runs with different cache and JVM conditions cannot establish a general speedup or prove the earlier spike is eliminated. The boss activation spike requires separate testing.
+
+A separate warm run moved all eight clients. Over 236 ticks in 11.7 seconds, the server averaged 20.00 TPS. Server tick p95 and maximum were 4.726 and 10.695 ms. Scheduled update p95 and maximum were 2.949 and 9.203 ms. The slowest teleport took 9.06 ms. The save wait took 41.0 ms including scheduling.

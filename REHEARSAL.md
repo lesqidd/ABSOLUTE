@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.18.0 • Group scaling rehearsal
+# ABSOLUTE • 0.19.0 • Staged transfer rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -173,7 +173,7 @@ Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass block
 
 Start in absolute_lab with /absolute rehearsal journey instead of /absolute rehearsal start. This prepares the realm and enables health-based progression. Enrol with /absolute join before the transition. Maximum party size is one vessel and 48 fighters. Hold Axiom and type ABSOLUTE.
 
-At 25% simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin writes per-player return files to plugins/Absolute/returns before teleporting. A failed check or teleport ends practice and attempts to return anyone who moved.
+At 25% simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin preloads the arrival area and saves return files in plugins/Absolute/returns on a background worker. The party waits for every save before the first teleport. Fighters move one per tick, with the vessel last. Movement pauses during staging. Combat resumes after all arrivals are checked. A failed check or teleport ends practice and attempts to return anyone who moved.
 
 HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north for a particle eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
 
@@ -204,3 +204,7 @@ Run /absolute profile bench while practice is idle. This prepares the Null Realm
 Combat locks the roster when the 20-second awakening ends. Only enrolled, living non-spectator fighters count. The vessel is excluded. Bring up to 48 fighters. Practice uses 800 HP for 0–5 fighters, adds 120 per fighter above five and caps at 3,800 for 30 or more. All health gates use the same percentages. A six-fighter group starts at 920 HP and unlocks Gravity at 782 HP.
 
 Late fighters can join before the finale, except once the journey transfer starts. Adding or losing a fighter never changes the locked maximum. Rewind cannot exceed that maximum. Spectators may watch but do not participate. Use /absolute status to inspect current and maximum HP, and /absolute profile to see the recent peak fighter count.
+
+### Testing interrupted transfers
+
+Use /absolute profile clear just before reaching Phase VI, then /absolute profile after the transfer. The server log reports the number of arrivals, elapsed wait for the return records (including tick scheduling) and slowest individual teleport. During a separate rehearsal, reset after the first fighter crosses. Check the lab, original selected slot and return records after the background queue drains. A failed save or unsafe landing should end the rehearsal without starting combat in the destination. The seam has a 260-tick timeout, including its opening animation.
