@@ -87,3 +87,12 @@ Seven item states, eight original procedural texture tiles, two counter-rotating
 - Server — Paper 1.21.11 build 133 restored the realm, reported production disabled, accepted idle reset and stopped cleanly. External auth key and version requests failed.
 - Client — pack loading, both hands, display alignment and visual timing remain unverified.
 - Independent review — none verified.
+
+## 0.12.0 • Seven pillar circuit
+
+Seven sequential display objectives replace the single seal in rehearsal. The Energy conduit retains the three-hit vulnerability rule. Each completed objective increases future skill cooldowns for its school by half. Causality adapts to solo or group play. No permanent terrain edits or production activation.
+
+- Simulation — clean Java 21 Gradle build passed. Covered seven objectives, ranged and sneak requirements, timeouts, distinct participants, solo completion, cooldown changes, duplicate completion and new-run state.
+- Server — Paper 1.21.11 build 133 enabled 0.12.0, restored the realm, verified six landing points, accepted idle reset and stopped cleanly. External authentication key and version fetches failed.
+- Client — arrow paths, visibility, multiplayer timing and cleanup during active combat still need connected players.
+- Independent review — none verified.

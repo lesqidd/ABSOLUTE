@@ -4,7 +4,33 @@ import static dev.absolute.Mechanics.*;
 import static dev.absolute.Mechanics.Skill.*;
 public class MechanicsTest {
     static void check(boolean v){if(!v) throw new AssertionError();}
+    static void pillars(boolean solo){
+        var a=new java.util.UUID(0,1);var b=new java.util.UUID(0,2);
+        int n=solo?1:2;
+        Mechanics sim=new Mechanics();sim.awaken();
+        Pillars p=sim.pillars;
+        for(int i=0;i<440;i++)sim.advance();
+        check(p.state(1,440)==Pillars.State.IDLE&&!p.hit(439,a,n,false,false));
+        check(p.hit(440,a,n,false,false)&&!p.hit(451,a,n,false,false));
+        check(p.hit(452,a,n,false,false)&&p.hit(464,a,n,false,false));
+        check(p.disabled(0)&&p.active()==1&&p.state(0,464)==Pillars.State.DISABLED);
+        check(sim.cast(LANCE)&&sim.remaining(LANCE)==120&&sim.cast(PULL)&&sim.remaining(PULL)==160);
+        check(!p.hit(504,a,n,false,false)&&p.hit(504,a,n,true,false)&&p.hit(516,a,n,true,false));
+        check(p.hit(556,a,n,false,false)&&!p.hit(595,a,n,false,false)&&p.hit(596,a,n,false,false));
+        check(p.hit(636,a,n,false,false)&&p.seconds(636)==6&&p.advance(756)&&p.progress()==0);
+        check(p.hit(776,a,n,false,false)&&p.hit(788,a,n,false,false));
+        check(!p.hit(848,a,n,false,false)&&p.hit(868,a,n,false,false));
+        check(p.hit(908,a,n,false,false)&&p.hit(948,a,n,false,false));
+        check(!p.hit(988,a,n,false,false));
+        for(int i=0;i<3;i++)check(p.hit(988+12*i,a,n,false,true));
+        check(p.active()==6&&p.hit(1052,a,n,false,false)&&p.seconds(1052)==4);
+        if(!solo)check(!p.hit(1064,a,n,false,false));
+        check(p.hit(1064,solo?a:b,n,false,false)&&p.active()==7);
+        check(!p.hit(1200,b,n,false,false)&&new Pillars().active()==0);
+    }
     public static void main(String[] args){
+        pillars(true);pillars(false);
+        System.out.println("PASS: seven pillar objectives, timer reset, solo, group, cooldowns and completion");
         check(Axiom.state(39,100,-1)==Axiom.DORMANT && Axiom.state(40,100,-1)==Axiom.RESONATING);
         check(Axiom.state(79,100,-1)==Axiom.RESONATING && Axiom.state(80,100,-1)==Axiom.FRAGMENTED);
         check(Axiom.state(339,100,-1)==Axiom.FRAGMENTED && Axiom.state(340,100,-1)==Axiom.AWAKENED);

@@ -205,7 +205,7 @@ public final class Absolute extends JavaPlugin implements Listener {
 
     private final class Lab {
         final Player boss;
-        final Location altar,core;
+        final Location altar;
         final String id=UUID.randomUUID().toString();
         final Mechanics m=new Mechanics();
         final Map<Player,Integer> scores=new HashMap<>(),nextHit=new HashMap<>();
@@ -216,12 +216,111 @@ public final class Absolute extends JavaPlugin implements Listener {
         int school(){return boss.getInventory().getHeldItemSlot();}
         String schoolName(){return labels[school()];}
         final List<Field> fields=new ArrayList<>();
-        Interaction seal;
-        BlockDisplay crystal;
-        int lastSeal=-20;
+        final Location[] sites=new Location[7];
+        final BlockDisplay[] nodes=new BlockDisplay[7];
+        final Pillars.State[] shown=new Pillars.State[7];
+        final Map<Arrow,Location> shots=new HashMap<>();
+        int shownProgress=-1;
+        Location target(int i){
+            int step=m.pillars.active()==i?m.pillars.progress():0;
+            Location point=sites[i].clone();
+            if(i==3||i==5){
+                Vector axis=flat(altar).rotateAroundY(i*Math.PI*2/7+Math.PI/2);
+                point.add(axis.multiply((i==3?step*2-1:step-1)*2));
+            }
+            return point;
+        }
+        void raisePillars(){
+            for(int i=0;i<7;i++){
+                Location site=altar.clone().add(flat(altar).rotateAroundY(i*Math.PI*2/7).multiply(7));
+                sites[i]=site.clone().add(0,i==1?4:1.6,0);
+                BlockDisplay base=site.getWorld().spawn(site.clone().subtract(.5,0,.5),BlockDisplay.class,d->{
+                    d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());d.setPersistent(false);
+                });
+                props.add(base);
+                nodes[i]=site.getWorld().spawn(target(i).subtract(.5,.5,.5),BlockDisplay.class,d->{
+                    d.setBlock(Material.OBSIDIAN.createBlockData());d.setPersistent(false);
+                });
+                props.add(nodes[i]);
+            }
+            say(m.pillars.instruction());
+        }
+        boolean pillarLive(){
+            return m.phase()==Phase.ENERGY&&!m.finale.active()&&m.pillars.active()<7&&nodes[0]!=null;
+        }
+        void pillarTick(int t){
+            Pillars puzzle=m.pillars;
+            if(puzzle.advance(t))say("Window expired • "+puzzle.instruction());
+            int active=puzzle.active();
+            for(int i=0;i<7;i++){
+                Pillars.State state=puzzle.state(i,t);
+                if(shown[i]!=state || (i==active&&shownProgress!=puzzle.progress())){
+                    shown[i]=state;
+                    if(i==active)shownProgress=puzzle.progress();
+                    nodes[i].teleport(target(i).subtract(.5,.5,.5));
+                    nodes[i].setGlowing(state==Pillars.State.VULNERABLE);
+                    Material block=switch(state){
+                        case IDLE -> Material.OBSIDIAN;
+                        case CHARGING -> Material.GOLD_BLOCK;
+                        case VULNERABLE -> Material.AMETHYST_BLOCK;
+                        case INTERRUPTED -> Material.SEA_LANTERN;
+                        case DISABLED -> Material.CRACKED_DEEPSLATE_BRICKS;
+                    };
+                    nodes[i].setBlock(block.createBlockData());
+                }
+            }
+            if(!pillarLive())return;
+            Location point=target(active);
+            boolean open=puzzle.state(active,t)==Pillars.State.VULNERABLE;
+            if(t%4==0){
+                ring(point.clone().subtract(0,.6,0),.95,open);
+                Vector path=point.toVector().subtract(altar.toVector());
+                for(int j=1;j<=12;j++)
+                    dot(altar.clone().add(path.clone().multiply(j/12d)).add(0,.15,0),open);
+            }
+            if(t%20==0){
+                String timer=puzzle.seconds(t)>0?" • "+puzzle.seconds(t)+"s":"";
+                Component cue=Component.text(Pillars.NAMES[active]+" "+puzzle.progress()+"/"+puzzle.target()+" • "+puzzle.instruction()+timer);
+                scores.keySet().forEach(p->p.sendActionBar(cue));
+            }
+            if(active==1)trackArrows(point);
+        }
+        void trackArrows(Location point){
+            var box=org.bukkit.util.BoundingBox.of(point,.7,.7,.7);
+            var it=shots.entrySet().iterator();
+            while(it.hasNext()){
+                var shot=it.next();
+                Arrow a=shot.getKey();
+                if(!a.isValid()||a.getWorld()!=altar.getWorld()||!(a.getShooter() instanceof Player p)
+                    ||!scores.containsKey(p)||!near(p)||a.getTicksLived()>160){it.remove();continue;}
+                Location from=shot.getValue(),to=a.getLocation();
+                shot.setValue(to);
+                Vector delta=to.toVector().subtract(from.toVector());
+                double length=delta.length();
+                if(length>0 && length<=12 && box.rayTrace(from.toVector(),delta.normalize(),length)!=null){
+                    it.remove();a.remove();strikePillar(p,true);
+                    if(m.pillars.active()!=1){shots.clear();return;}
+                }else if(a.isInBlock())it.remove();
+            }
+        }
+        void strikePillar(Player p,boolean arrow){
+            if(!pillarLive())return;
+            Pillars puzzle=m.pillars;
+            int school=puzzle.active();
+            if(!puzzle.hit(m.tick(),p.getUniqueId(),scores.size(),arrow,p.isSneaking())){
+                p.sendMessage(puzzle.instruction()+" • wait for the white ring.");return;
+            }
+            sound(Sound.BLOCK_AMETHYST_BLOCK_BREAK);
+            if(school==0)m.interrupt();
+            if(puzzle.disabled(school)){
+                say(Pillars.NAMES[school]+" disabled • future skill cooldowns +50%."+
+                    (school==0?" Vessel hits now deal 25 simulated damage.":""));
+                say(puzzle.instruction());
+            }
+        }
         Lab(Player p){
             boss=p;originalSlot=school();altar=p.getLocation();
-            core=altar.clone().add(flat(altar).multiply(7)).add(0,1,0);
+
         }
         boolean near(Player p){
             return p.isOnline() && p.getWorld()==altar.getWorld() && p.getLocation().distanceSquared(altar)<=1600;
@@ -276,7 +375,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void join(Player p){
             scores.putIfAbsent(p,0);p.showBossBar(bar);
-            p.sendMessage("Strike the amethyst seal three times, then hit the vessel. Practice tracks damage taken.");
+            p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
         void leave(Player p){
             if(scores.remove(p)!=null)p.hideBossBar(bar);
@@ -284,7 +383,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
         }
-        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Seal "+m.seals()+" | "+scores.size()+" fighters";}
+        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -296,7 +395,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
-            if(seal!=null)seal.remove();
+            shots.clear();
         }
         void score(Player p,int amount){
             if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
@@ -374,14 +473,9 @@ public final class Absolute extends JavaPlugin implements Listener {
                 boss.showTitle(title);
                 scores.keySet().forEach(player->player.showTitle(title));
                 say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
-                crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
-                    d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
-                });
-                props.add(crystal);
-                seal=core.getWorld().spawn(core.clone().subtract(0,.75,0),Interaction.class,i->{
-                    i.setPersistent(false);i.setInteractionHeight(1.5f);i.setInteractionWidth(1.5f);
-                });
+                raisePillars();
             }
+            if(t>=400&&!m.finale.active())pillarTick(t);
             if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
@@ -1054,6 +1148,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!f.active())return false;
             int age=f.age(t);
             if(age==1){
+                shots.clear();
+                for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
                 say("OUTCOME REJECTED • Survive 60 seconds");
                 sound(Sound.BLOCK_END_PORTAL_SPAWN);
             }
@@ -1330,20 +1426,21 @@ public final class Absolute extends JavaPlugin implements Listener {
             e.getAnimationType()!=PlayerAnimationType.ARM_SWING)return;
         Player p=e.getPlayer();
         if(!lab.near(p) || lab.frozen.contains(p))return;
-        if(lab.strikeExit(p)||lab.seal==null||lab.m.tick()-lab.lastSeal<12)return;
+        if(lab.strikeExit(p)||!lab.pillarLive())return;
         Location eye=p.getEyeLocation();
         Vector dir=eye.getDirection();
-        var hit=lab.seal.getBoundingBox().rayTrace(eye.toVector(),dir,4);
+        var box=org.bukkit.util.BoundingBox.of(lab.target(lab.m.pillars.active()),.7,.7,.7);
+        var hit=box.rayTrace(eye.toVector(),dir,4);
         if(hit==null)return;
         double distance=eye.toVector().distance(hit.getHitPosition());
-        if(p.getWorld().rayTraceBlocks(eye,dir,distance)!=null)return;
-        lab.lastSeal=lab.m.tick();
-        lab.m.interrupt();
-        lab.sound(Sound.BLOCK_AMETHYST_BLOCK_BREAK);
-        if(lab.m.seals()==0){
-            lab.seal.remove();lab.seal=null;lab.crystal.remove();
-            lab.say("Seal broken • Boss damage increased to 25");
-        }
+        if(distance>.01&&p.getWorld().rayTraceBlocks(eye,dir,distance)!=null)return;
+        lab.strikePillar(p,false);
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void anchorShot(ProjectileLaunchEvent event){
+        if(lab!=null&&lab.pillarLive()&&lab.m.pillars.active()==1&&lab.shots.size()<128
+            &&event.getEntity() instanceof Arrow arrow&&arrow.getShooter() instanceof Player p
+            &&lab.scores.containsKey(p)&&lab.near(p))lab.shots.put(arrow,arrow.getLocation());
     }
     static Vector flat(Location l){Location level=l.clone();level.setPitch(0);return level.getDirection();}
     static void ring(Location l,double r,boolean active){

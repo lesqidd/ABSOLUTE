@@ -24,6 +24,7 @@ final class Mechanics {
     }
     final Finale finale=new Finale();
     final Stability stability=new Stability();
+    final Pillars pillars=new Pillars();
     private int barrierUntil;
     boolean barrier(){return clock<barrierUntil;}
     private Phase phase = Phase.WAITING;
@@ -49,7 +50,7 @@ final class Mechanics {
         if (phase != Phase.ENERGY || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
         if(!finale.active() && skill.cooldown>=300)stability.spend(5,clock);
         if(skill==Skill.BARRIER) barrierUntil=clock+60;
-        next.put(skill,clock+skill.cooldown);
+        next.put(skill,clock+skill.cooldown+pillars.bonus(skill.ordinal()/4,skill.cooldown));
         if(skill == Skill.REFLECTION) guardUntil=clock+40;
         return true;
     }

@@ -1,11 +1,11 @@
-# ABSOLUTE • 0.11.0 • Axiom rehearsal
+# ABSOLUTE • 0.12.0 • Seven pillars rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
 1. Set level-name=absolute_lab on the test server before generating the world. Use a flat open area with at least 40 blocks of clear ground and PvP enabled for sparring.
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
 3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
-4. Face the intended pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
+4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting 800 HP starts the finale.
@@ -134,3 +134,19 @@ The included Axiom-States.png shows the geometry from the front. Test both hands
 | 7 seconds left, at the strike | Broken |
 
 Watch the two incomplete rings turn in opposite directions from 10 seconds into awakening. The title appears at 20 seconds. The broken blade is a temporary rehearsal state. Reset should remove it and the next run starts dormant. The Gradle generateAxiom task builds the geometry, textures and preview from src/pack/java/AxiomPack.java.
+
+## Seven pillar circuit
+
+Use a flat area with overhead clearance. Seven display pillars appear seven blocks from the altar. Follow the particle trail from the altar to the active objective. The action bar shows the task and any countdown. Obsidian means idle, gold means charging, glowing amethyst with white particles means vulnerable, a sea lantern confirms a hit, and cracked bricks mark completion. Swing within four blocks with a clear view of the core. Allow at least 0.6 seconds between valid hits. The next pillar charges for two seconds.
+
+| Order | Fighter objective |
+|---|---|
+| Energy | Interrupt the conduit three times. Incoming hits against the vessel increase from 10 to 25 simulated damage. |
+| Gravity | Fire ordinary arrows through the floating core four blocks above the ground twice. Wait for it to glow before shooting. |
+| Matter | Hit the core and wait two seconds for it to rebuild before hitting again. |
+| Space | Hit the first seal, follow the core across the pedestal and hit it again within six seconds. |
+| Time | Hit during three white pulses. The core alternates one second open and one second closed. |
+| Dimensions | Sneak and strike the three successive fracture positions. |
+| Causality | Two enrolled fighters strike within four seconds. With only one fighter enrolled, that fighter can strike twice. |
+
+Each completed pillar adds 50% to future cooldowns for skills in its school. Existing timers and combination cooldowns stay unchanged. Expired windows reset only that pillar. Pillars are optional during rehearsal and stop accepting hits at the start of the finale. Check /absolute status for the completed count. Reset and restart to confirm the circuit begins at zero.

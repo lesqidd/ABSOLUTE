@@ -1,5 +1,5 @@
 name: Absolute
-version: 0.11.0-rehearsal
+version: 0.12.0-rehearsal
 main: dev.absolute.Absolute
 api-version: '1.21.11'
 commands:
