@@ -1,6 +1,22 @@
-# ABSOLUTE • 0.28.0 • Null Realm rehearsal
+# ABSOLUTE • 0.29.0 • End boss rehearsal
 
-This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
+This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and permanent locks remain disabled.
+
+## Playing the End boss
+
+Use a separate lab server with disposable inventories. Start with the lab setup below and keep all nine vessel hotbar slots empty.
+
+1. An operator runs /absolute end create. The plugin requires absolute_lab and creates its own absolute_end_stage world. It refuses an existing unmarked folder.
+2. Each player stands on solid, level lab ground and runs /absolute end enter. Move off the centre after arriving so the vessel has room. The island is centred at X 256.5, Y 81, Z 0.5.
+3. The configured vessel stands within two blocks of the centre and runs /absolute rehearsal end. Fighters use /absolute join for simulated hits. Survival fighters who want real ability damage must instead run /absolute join damage before enrolling. An already enrolled fighter must leave and re-enter to change modes.
+4. Hold Axiom and type ABSOLUTE. The vessel uses the scaled boss HP bar. Fighter hits advance the phases. At 25% boss health the party travels to the Null Realm.
+5. Use /absolute leave to withdraw, /absolute end exit to leave the stage, or /absolute rehearsal reset as an operator to return the enrolled party to its original lab blocks.
+
+Real ability hits request up to 6 HP per hit and reserve 2 HP before server damage modifiers. The score still shows the full simulated value. Other plugins can modify damage. Ordinary PvP, hunger, falls and other hazards still apply. The rehearsal does not reimburse lost health or durability. Use test gear. No real ability damage is enabled in the other rehearsal modes.
+
+The plugin cancels dragon spawn events only in its own End stage. It does not remove a dragon from an existing world, complete a vanilla dragon battle, create an exit portal or issue rewards.
+
+## Lab setup
 
 1. Set level-name=absolute_lab on the test server before generating the world. Use a flat open area with at least 40 blocks of clear ground and PvP enabled for sparring.
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
@@ -28,7 +44,7 @@ Use an empty, level field with no drops or ceilings. Only enrolled fighters are 
 | Sneak + left | Aim up to 30 blocks. After 1.6 seconds a 10-block well pulls for 2.4 seconds. Anyone within 3 blocks at collapse scores 8 simulated damage. | 28 s |
 | Sneak + right | Face an archer. For 3 seconds block arrows within 60 degrees to either side. A shot from behind should still drain simulated HP. | 18 s |
 
-Aim down toward the floor to place fields close to you. Horizontal aim uses maximum range. Practice uses real velocity with simulated ability damage. Minecraft environmental damage and normal physics still apply. Avoid walls, cliffs, lava and holes. End with /absolute rehearsal reset and retry to check cooldowns and display cleanup.
+Aim down toward the floor to place fields close to you. Horizontal aim uses maximum range. Practice uses real velocity. Ability damage is simulated unless you explicitly join the End rehearsal with damage enabled. Minecraft environmental damage and normal physics still apply. Avoid walls, cliffs, lava and holes. End with /absolute rehearsal reset and retry to check cooldowns and display cleanup.
 
 ## Matter practice
 
@@ -265,7 +281,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.28.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.29.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

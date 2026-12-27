@@ -238,3 +238,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Isolated server — Paper 1.21.11 build 133 with synthetic identities. External key and version requests failed. Awakening used tick sprint. The transfer and traversal ran at normal speed.
 - Automated clients — the vessel and three fighters received both crossing cues. A fighter walked the south bridge from Z 13.5 to 28.6. Another fell over the gap and returned to centre at 20 HP. Server queries counted 57 realm block displays, including the 14 pillar parts. After the vessel disconnected all three fighters returned to their lab blocks, the realm query found no block displays and no pending return files remained.
 - Open checks — human rendering, sound balance, low view distances, longer load tests and independent review. Production remains disabled.
+
+## 0.29.0 — Isolated End boss and opt-in damage
+
+- Added a dedicated End stage with a 48-block radius island, a central pad and a world-specific dragon spawn guard. End rehearsals preserve the initial lab checkpoint through the Phase VI transfer. The vessel uses the existing boss HP ledger. Fighters can select capped real ability damage at enrolment. Normal enrolment still simulates damage.
+- Simulation — clean Java 21 Gradle build passed 25 check groups, including damage limits and the one-heart reserve before external modifiers.
+- Server — Paper 1.21.11 build 133 on an isolated loopback lab. A summon attempt in the stage printed a success message, but entity queries immediately and four seconds later found no dragon. Authentication key and version requests failed. No vanilla dragon progression was attempted.
+- Automated clients — four synthetic clients. One Lance hit three fighters. The opted-in fighter lost 6 HP, both simulated fighters stayed at 20 HP. Melee depleted the boss ledger through the first five phases. All four arrived in the Null Realm, then reset returned each to their original lab block with no pending return files. Awakening used tick sprint.
+- Open checks — human testing, independent review, other damage plugins, authenticated identity, vanilla portal progression, persistent rewards and the production completion lock. Production remains disabled.

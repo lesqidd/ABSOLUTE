@@ -220,6 +220,9 @@ public class MechanicsTest {
             }
         }
         System.out.println("PASS: seven cast shapes, ability mapping and visual bounds");
+        check(practiceDamage(20,20)==6 && practiceDamage(5,20)==5 && practiceDamage(6,3.5)==1.5);
+        check(practiceDamage(20,2)==0 && practiceDamage(1,1)==0 && practiceDamage(-1,20)==0);
+        System.out.println("PASS: rehearsal hit cap and one-heart reserve");
         int stones=0;
         for(int t=0;t<=410;t++){
             int index=Axiom.stoneIndex(t);

@@ -80,6 +80,9 @@ final class Mechanics {
     static int awakeningPillar(int tick){
         return tick>=386 && tick<400 && tick%2==0 ? (tick-386)/2 : -1;
     }
+    static double practiceDamage(int points,double health){
+        return Math.max(0,Math.min(Math.min(6,points),health-2));
+    }
     static boolean lane(double forward, double sideways, double range) {
         return forward>=0 && forward<=range && Math.abs(sideways)<=1.15;
     }

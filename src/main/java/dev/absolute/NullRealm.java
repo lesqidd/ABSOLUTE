@@ -79,13 +79,25 @@ final class NullRealm extends ChunkGenerator {
             Space.standable(l.getY(),b.getRelative(0,-1,0).getType().name(),b.getType().isAir(),b.getRelative(0,1,0).getType().isAir());
     }
     boolean enter(Player p){
-        if(world==null || !clear(at(0,0)) || p.isInsideVehicle())return false;
+        return world!=null && enterAt(p,at(0,0));
+    }
+    Journey.Return labReturn(Player p){
+        var data=p.getPersistentDataContainer();
+        World lab=Bukkit.getWorld("absolute_lab");
+        if(lab==null || !data.has(originWorld,PersistentDataType.STRING)
+            || !lab.getUID().toString().equals(data.get(originWorld,PersistentDataType.STRING))
+            || !data.has(origin,PersistentDataType.INTEGER_ARRAY))return null;
+        int[] old=data.get(origin,PersistentDataType.INTEGER_ARRAY);
+        return old.length==3?new Journey.Return(lab.getUID(),old[0],old[1],old[2]):null;
+    }
+    boolean enterAt(Player p,Location dest){
+        if(!clear(dest)||p.isInsideVehicle()||!p.getPassengers().isEmpty())return false;
         Location from=p.getLocation().toCenterLocation().subtract(0,.5,0);
         if(!clear(from))return false;
         forget(p);
         remember(p,new Journey.Return(from.getWorld().getUID(),from.getBlockX(),from.getBlockY(),from.getBlockZ()));
-        if(p.teleport(at(0,0)) && owns(p.getWorld()))return true;
-        if(!owns(p.getWorld()))clearCheckpoint(p);
+        if(p.teleport(dest) && p.getWorld()==dest.getWorld() && p.getLocation().distanceSquared(dest)<=.25)return true;
+        if(p.getWorld()==from.getWorld())clearCheckpoint(p);
         return false;
     }
     // A player save in the realm carries a fallback even if a later exit

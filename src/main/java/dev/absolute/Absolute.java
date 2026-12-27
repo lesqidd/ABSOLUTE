@@ -24,6 +24,8 @@ public final class Absolute extends JavaPlugin implements Listener {
     private org.bukkit.block.data.BlockData risingStone;
     private volatile Lab lab;
     private NullRealm realm;
+    private final EndStage endStage=new EndStage();
+    private boolean rehearsalWorld(World w){return realm.owns(w)||endStage.owns(w);}
     private final Set<Player> moving=new HashSet<>();
 
     public void onEnable(){
@@ -33,6 +35,9 @@ public final class Absolute extends JavaPlugin implements Listener {
         risingStone=Material.CRYING_OBSIDIAN.createBlockData();
         getLogger().info(String.format(Locale.ROOT,"Prepared awakening stone in %.3f ms",(System.nanoTime()-started)/1e6));
         realm=new NullRealm(this);
+        getServer().getPluginManager().registerEvents(endStage,this);
+        if(new java.io.File(Bukkit.getWorldContainer(),EndStage.NAME+"/"+EndStage.MARKER).isFile())
+            Bukkit.getScheduler().runTask(this,()->getLogger().info("End rehearsal restore: "+endStage.prepare()));
         if(new java.io.File(Bukkit.getWorldContainer(),NullRealm.NAME+"/absolute-rehearsal-v1").isFile())
             Bukkit.getScheduler().runTask(this,()->getLogger().info("Realm restore: "+realm.prepare()));
         tag=new NamespacedKey(this,"practice");
@@ -163,6 +168,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             else s.sendMessage("Missing absolute.lab.");
             return true;
         }
+        if(action.equals("end create")){
+            if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
+            else s.sendMessage(endStage.prepare()?"End rehearsal ready. Use /absolute end enter.":"End stage unavailable. Check ownership and dragon state.");
+            return true;
+        }
         if(action.equals("realm create")){
             if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
             else s.sendMessage(realm.prepare()?"Realm ready. Six landing points verified.":"Realm unavailable. Check lab and world ownership.");
@@ -177,24 +187,31 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(!(s instanceof Player p))return false;
         if(action.equals("leave")){depart(p);return true;}
-        if(action.equals("realm exit") && (realm.owns(p.getWorld()) ||
+        if((action.equals("realm exit")||action.equals("end exit")) && (rehearsalWorld(p.getWorld()) ||
                 (realm.pending(p) && p.getWorld().getName().equals(WORLD)))){
             moving.add(p);
             boolean ok;
             try{ok=realm.exit(p);}finally{moving.remove(p);}
-            if(ok || !realm.owns(p.getWorld()))depart(p);
+            if(ok || !rehearsalWorld(p.getWorld()))depart(p);
             if(!ok)p.sendMessage("Return blocked. Check the landing and retry /absolute realm exit.");
             return true;
         }
-        if(realm.pending(p) && (action.equals("join") || action.equals("realm enter") || action.startsWith("rehearsal "))){
+        if(realm.pending(p) && (action.startsWith("join") || action.equals("end enter") || action.equals("realm enter") || action.startsWith("rehearsal "))){
             p.sendMessage("Finish your pending return with /absolute realm exit first.");return true;
+        }
+        if(action.equals("end enter") && p.getWorld().getName().equals(WORLD)){
+            if(lab!=null && (lab.boss==p || lab.scores.containsKey(p)))p.sendMessage("Leave your current rehearsal first.");
+            else if(!endStage.ready() || !realm.enterAt(p,endStage.centre()))p.sendMessage("Prepare the End stage and stand on solid lab ground.");
+            else p.sendMessage("End rehearsal. Use /absolute end exit to return. Normal join scores simulated hits.");
+            return true;
         }
         if(action.equals("realm enter") && p.getWorld().getName().equals(WORLD)){
             if(!realm.enter(p))p.sendMessage("Prepare the realm first and stand on level grass or stone.");
             return true;
         }
-        if(!realm.owns(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
-        boolean journey=action.equals("rehearsal journey");
+        if(!rehearsalWorld(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
+        boolean end=action.equals("rehearsal end");
+        boolean journey=action.equals("rehearsal journey")||end;
         if(action.equals("rehearsal start")||action.equals("rehearsal phases")||journey){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null||bench!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
@@ -204,7 +221,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(realm.owns(p.getWorld()) && p.getLocation().distanceSquared(realm.at(0,0))>4){
                 p.sendMessage("Stand within two blocks of the central pad.");return true;
             }
-            if(journey&&(!p.getWorld().getName().equals(WORLD)||!realm.prepare())){
+            if(end!=endStage.owns(p.getWorld()) || (end && (!endStage.ready() || realm.labReturn(p)==null
+                || p.getLocation().distanceSquared(endStage.centre())>4))){
+                p.sendMessage("Use /absolute end enter, stand on the central pad and use /absolute rehearsal end.");return true;
+            }
+            if(journey&&((!end&&!p.getWorld().getName().equals(WORLD))||!realm.prepare())){
                 p.sendMessage("Start journey on solid ground in absolute_lab with a valid realm.");return true;
             }
             profile.clear();
@@ -212,13 +233,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             lab.start();
             return true;
         }
-        if(action.equals("join")){
+        if(action.equals("join") || action.equals("join damage")){
+            boolean damage=action.equals("join damage");
+            if(damage && (lab==null || !lab.endTrial || p.getGameMode()!=GameMode.SURVIVAL)){
+                p.sendMessage("Real ability hits require survival in an End rehearsal.");return true;
+            }
             if(lab!=null&&lab.journey&&(lab.paused()||lab.crossedRealm||lab.scores.size()>=48)){
                 p.sendMessage("Journey registration closed.");return true;
             }
             if(lab==null || !lab.near(p) || p==lab.boss || lab.m.phase()==Phase.CLEARED)
                 p.sendMessage("Stand within 40 blocks of an active practice altar as a fighter.");
-            else lab.join(p);
+            else lab.join(p,damage);
             return true;
         }
         return false;
@@ -290,14 +315,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         if(p.getWorld().getName().equals(WORLD))realm.arrivedInLab(p);
-        if(realm.owns(p.getWorld()))Bukkit.getScheduler().runTask(this,()->{
-            if(p.isOnline() && realm.owns(p.getWorld())&&!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when spawn is clear.");
+        if(rehearsalWorld(p.getWorld()))Bukkit.getScheduler().runTask(this,()->{
+            if(p.isOnline() && rehearsalWorld(p.getWorld())&&!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when spawn is clear.");
         });
     }
     @EventHandler public void rescue(PlayerMoveEvent e){
-        if(realm.owns(e.getPlayer().getWorld()) && !(e instanceof PlayerTeleportEvent) && e.getTo().getY()<77){
+        if(rehearsalWorld(e.getPlayer().getWorld()) && !(e instanceof PlayerTeleportEvent) && e.getTo().getY()<77){
             e.getPlayer().setFallDistance(0);
-            e.setTo(realm.at(0,0));
+            e.setTo(endStage.owns(e.getPlayer().getWorld())?endStage.centre():realm.at(0,0));
         }
     }
     @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
@@ -305,7 +330,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     @EventHandler public void respawn(PlayerRespawnEvent e){
         Player p=e.getPlayer();
         Bukkit.getScheduler().runTask(this,()->{
-            if(p.isOnline()&&realm.owns(p.getWorld())&&!p.isDead()&&!realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
+            if(p.isOnline()&&rehearsalWorld(p.getWorld())&&!p.isDead()&&!realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
         });
     }
     @EventHandler public void death(PlayerDeathEvent e){
@@ -462,7 +487,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(puzzle.instruction());
             }
         }
-        final boolean journey;
+        final boolean journey,endTrial;
+        final Set<Player> realHits=new HashSet<>();
         int seamTicks,arrivalIndex;
         List<Player> party;
         final List<Location> arrivals=new ArrayList<>();
@@ -476,7 +502,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         void returnHome(Player p){
             if(!returning.remove(p))return;
             if(!p.isOnline()||p.isDead()){realm.uncache(p);return;}
-            if(!realm.owns(p.getWorld())){if(!realm.pending(p))realm.forget(p);return;}
+            if(!rehearsalWorld(p.getWorld())){if(!realm.pending(p))realm.forget(p);return;}
             moving.add(p);
             try{
                 if(!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when the lab spawn is safe.");
@@ -530,8 +556,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                         ||!NullRealm.clear(origin)||!NullRealm.clear(dest)){abortJourney();return;}
                     dest.setYaw(p.getLocation().getYaw());dest.setPitch(p.getLocation().getPitch());
                     arrivals.add(dest);
-                    positions.put(p.getUniqueId(),new Journey.Return(origin.getWorld().getUID(),
-                        origin.getBlockX(),origin.getBlockY(),origin.getBlockZ()));
+                    Journey.Return back=endTrial?realm.labReturn(p):new Journey.Return(origin.getWorld().getUID(),
+                        origin.getBlockX(),origin.getBlockY(),origin.getBlockZ());
+                    if(back==null){abortJourney();return;}
+                    positions.put(p.getUniqueId(),back);
                 }
                 returning.addAll(party);
                 saveStarted=System.nanoTime();
@@ -644,6 +672,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         Lab(Player p,boolean phases,boolean journey){
             this.journey=journey;
+            endTrial=endStage.owns(p.getWorld());
+            if(endTrial)returning.add(p);
             m=new Mechanics(phases);
             boss=p;originalSlot=school();altar=p.getLocation();
 
@@ -700,7 +730,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.showBossBar(bar);
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
-        void join(Player p){
+        void join(Player p,boolean damage){
+            if(endTrial && realm.labReturn(p)==null){p.sendMessage("Enter from the lab with /absolute end enter.");return;}
             if(p.getGameMode()==GameMode.SPECTATOR||p.isDead()){
                 p.sendMessage("Spectators can watch without joining.");return;
             }
@@ -708,18 +739,24 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(scores.size()>=48){p.sendMessage("Practice is full.");return;}
             if(m.finale.active()){p.sendMessage("Registration closed for the finale.");return;}
             if(m.progression.roster()>=0)p.sendMessage("Late entry • boss health is already fixed.");
+            if(endTrial){
+                returning.add(p);
+                if(damage)realHits.add(p);
+                p.sendMessage(damage?"Real ability damage enabled. Use /absolute leave to stop.":"Simulated ability hits only.");
+            }
             surface(p,true);
             scores.putIfAbsent(p,0);if(!m.finale.intro(m.tick()))p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
         void leave(Player p){
+            realHits.remove(p);
             if(scores.remove(p)!=null){silence(p);surface(p,false);p.hideBossBar(bar);}
             frozen.remove(p);
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
             returnHome(p);
         }
-        String summary(){return (m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+"/"+m.progression.maximum()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
+        String summary(){return (endTrial?"END REHEARSAL • "+realHits.size()+" real damage • ":"")+(m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+"/"+m.progression.maximum()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -738,7 +775,12 @@ public final class Absolute extends JavaPlugin implements Listener {
         void score(Player p,int amount){
             if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
             int n=scores.merge(p,amount,Integer::sum);
-            p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
+            if(endTrial && realHits.contains(p) && p.getGameMode()==GameMode.SURVIVAL && near(p) && !p.isDead()){
+                double before=p.getHealth();
+                double hit=practiceDamage(amount,before);
+                if(hit>0)p.damage(hit);
+                p.sendActionBar(Component.text(String.format(Locale.ROOT,"Ability hit • %.1f HP lost • Score %d",Math.max(0,before-p.getHealth()),n)));
+            }else p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
         }
         int announced;
         void phaseCue(){
