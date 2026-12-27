@@ -34,6 +34,51 @@ public final class Absolute extends JavaPlugin implements Listener {
         legacy=null;
         getLogger().severe("End trial unavailable until restart. Check rehearsal-only data. "+ex);
     }
+    private void claim(Player p){
+        if(legacy==null || !p.getWorld().getName().equals(WORLD) || p.isDead() || lab!=null || realm.pending(p)){
+            p.sendMessage("Claim after the trial ends in absolute_lab with trials enabled.");return;
+        }
+        Legacy.Grant grant=legacy.grant(p.getUniqueId());
+        if(grant==null){p.sendMessage("No trial reward assigned.");return;}
+        if(grant.delivery()==Legacy.Delivery.DELIVERED){p.sendMessage("Trial reward already delivered.");return;}
+        var key=new NamespacedKey(this,"trial_reward");
+        String serial=grant.serial().toString();
+        var inv=p.getInventory();
+        boolean found=Arrays.stream(inv.getContents()).anyMatch(item->item!=null &&
+            serial.equals(item.getPersistentDataContainer().get(key,PersistentDataType.STRING)));
+        try {
+            if(grant.delivery()==Legacy.Delivery.ISSUING){
+                if(found){
+                    p.saveData();
+                    legacy.advance(grant);
+                    p.sendMessage("Existing trial reward confirmed.");
+                } else p.sendMessage("Delivery uncertain. Ask an operator to inspect the trial record.");
+                return;
+            }
+            if(found){p.sendMessage("Unexpected reward serial. Ask an operator to inspect the trial record.");return;}
+            int slot=inv.firstEmpty();
+            if(slot<0){p.sendMessage("Free one inventory slot, then use /absolute claim again.");return;}
+            boolean broken=legacy.fallen(p.getUniqueId());
+            String name=broken?"Shattered Axiom":"Heart of Creation";
+            var item=new ItemStack(broken?Material.ECHO_SHARD:Material.PRISMARINE_CRYSTALS);
+            item.editMeta(meta->{
+                meta.itemName(Component.text(name,broken?net.kyori.adventure.text.format.NamedTextColor.GRAY:
+                    net.kyori.adventure.text.format.NamedTextColor.AQUA));
+                meta.lore(List.of(Component.text(broken?"Seven seals. No voice answers.":"One beat survived the silence."),
+                    Component.text("Rehearsal • "+p.getName())));
+                meta.getPersistentDataContainer().set(key,PersistentDataType.STRING,serial);
+                if(getConfig().getBoolean("shard-pack"))meta.setItemModel(new NamespacedKey(this,broken?"axiom_broken":"heart_of_creation"));
+            });
+            legacy.advance(grant);
+            inv.setItem(slot,item);
+            p.saveData();
+            legacy.advance(legacy.grant(p.getUniqueId()));
+            p.sendMessage("Received "+name+".");
+        } catch(Exception ex){
+            getLogger().severe("Trial claim "+serial+" requires inspection: "+ex);
+            p.sendMessage("Claim paused. Ask an operator to check the trial record.");
+        }
+    }
     private void reconcile(Player p){
         var hp=p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
         if(hp==null || fallenKey==null)return;
@@ -184,6 +229,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             bench=new Bench();
             try{bench.begin();}catch(RuntimeException ex){reset();throw ex;}
             s.sendMessage("Benchmark started. Three 12-second stages. Results in server log.");return true;
+        }
+        if(action.equals("claim")){
+            if(s instanceof Player player)claim(player);
+            else s.sendMessage("Claim in person in absolute_lab.");
+            return true;
         }
         if(action.equals("legacy status") || action.equals("legacy recover")){
             if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
@@ -431,7 +481,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
         lab.nextHit.put(p,lab.m.tick()+10);
         if(arrow && lab.m.guarding())lab.score(p,4);
-        if(!lab.absorb())lab.m.hit(arrow);
+        if(!lab.absorb()){
+            int before=lab.m.hp();
+            lab.m.hit(arrow);
+            if(lab.trialParty!=null)lab.trialParty.credit(p.getUniqueId(),before-lab.m.hp());
+        }
     }
 
     private final class Lab {
@@ -954,7 +1008,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             int age=ending.age();
             if(age==1){
                 if(trial)try {
-                    legacy.complete(boss.getUniqueId());
+                    UUID winner=trialParty.winner();
+                    legacy.complete(boss.getUniqueId(),winner);
+                    boss.sendMessage("Shattered Axiom awaits you. Use /absolute claim back in the lab.");
+                    if(winner!=null){
+                        Player recipient=Bukkit.getPlayer(winner);
+                        if(recipient!=null)say(recipient.getName()+" earned the Heart of Creation. Claim it in the lab with /absolute claim.");
+                    }
                     getLogger().info(legacy.status());
                 } catch(Exception ex){trialError(ex);say("Trial completion failed. Check console.");reset();return;}
                 if(trial)reconcile(boss);

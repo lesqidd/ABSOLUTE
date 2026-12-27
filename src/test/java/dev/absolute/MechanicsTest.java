@@ -147,9 +147,36 @@ public class MechanicsTest {
             try {retry.complete(owner);throw new AssertionError();}catch(IllegalStateException expected){}
             retry.recover();
             retry.reserve(owner);
-            retry.complete(owner);
+            var contenders=new TrialParty(java.util.List.of(owner,stranger));
+            check(contenders.winner()==null);
+            contenders.credit(world,500);
+            contenders.credit(owner,5);
+            contenders.credit(stranger,5);
+            check(contenders.winner().equals(owner.toString().compareTo(stranger.toString())<0?owner:stranger));
+            contenders.credit(owner,50);
+            check(contenders.winner().equals(owner));
+            contenders.remove(owner,true);
+            check(contenders.winner().equals(stranger));
+            check(retry.grant(owner)==null && retry.grant(stranger)==null);
+            retry.complete(owner,stranger);
+            System.out.println("PASS: survivor eligibility, tie break and contributor removal");
             System.out.println("PASS: persisted wipe, blocked completion and operator retry");
             Legacy finished=new Legacy(file,world);
+            var reward=finished.grant(stranger);
+            check(reward.delivery()==Legacy.Delivery.PENDING && finished.grant(world)==null);
+            check(!finished.grant(owner).serial().equals(reward.serial()));
+            finished.advance(reward);
+            Legacy reopened=new Legacy(file,world);
+            check(reopened.grant(stranger).delivery()==Legacy.Delivery.ISSUING);
+            check(reopened.grant(stranger).serial().equals(reward.serial()));
+            try {reopened.advance(reward);throw new AssertionError();}catch(IllegalStateException expected){}
+            reopened.advance(reopened.grant(stranger));
+            Legacy confirmed=new Legacy(file,world);
+            check(confirmed.grant(stranger).delivery()==Legacy.Delivery.DELIVERED);
+            check(confirmed.grant(owner).delivery()==Legacy.Delivery.PENDING);
+            try {confirmed.advance(confirmed.grant(stranger));throw new AssertionError();}catch(IllegalStateException expected){}
+            try {finished.advance(finished.grant(owner));throw new AssertionError();}catch(java.io.IOException expected){}
+            System.out.println("PASS: serial persistence, interrupted delivery, stale writer and repeat claims");
             finished.interrupt();
             check(finished.fallen(owner)&&!finished.fallen(stranger)&&!finished.eligible(owner));
             try {finished.recover();throw new AssertionError();}catch(IllegalStateException expected){}

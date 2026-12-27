@@ -8,6 +8,15 @@ final class TrialParty {
     private final Set<UUID> alive;
     private final int initial;
     private int deaths;
+    private final Map<UUID,Integer> damage=new HashMap<>();
+    void credit(UUID fighter,int amount){
+        if(amount>0 && alive.contains(fighter))damage.merge(fighter,amount,Integer::sum);
+    }
+    UUID winner(){
+        return alive.stream().filter(damage::containsKey)
+            .sorted(Comparator.<UUID>comparingInt(damage::get).reversed().thenComparing(UUID::toString))
+            .findFirst().orElse(null);
+    }
     TrialParty(Collection<UUID> ids){
         alive=new HashSet<>(ids);
         initial=alive.size();

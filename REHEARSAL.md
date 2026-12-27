@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.31.0 • End boss rehearsal
+# ABSOLUTE • 0.32.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -11,13 +11,24 @@ Leave `legacy-trial: false` for normal practice. To test the ending on a disposa
 3. A reset or vessel disconnect after activation interrupts the attempt. After an interruption or wipe, once idle, an operator can run `/absolute legacy recover` to let that same UUID start again from the beginning. A restart with an active record also requires recovery.
 4. The first aftermath tick locks the trial, even if an operator used the finale shortcut. Completed records cannot be recovered. The vessel loses four maximum HP in the End stage, leaving eight hearts at vanilla defaults. Other modifiers still count. Leaving the stage removes the penalty without healing lost HP.
 
-The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. This mode has no production save or rewards.
+The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. All trial records and keepsakes are confined to the test server.
 
 ### Party defeat
 
 Use `/absolute status` to check remaining fighters, deaths and withdrawals. A solo test with no fighters cannot wipe. With a party, combat continues while at least one fighter remains. Losing everyone to confirmed combat deaths records `WIPE`. The vessel returns home without a curse or completion lock. A disconnect, withdrawal or death before combat counts as a withdrawal. If the roster empties with any withdrawals, the result is `INTERRUPTED`. A failed transfer can also interrupt the trial. Both outcomes require an operator decision before retrying.
 
 Simulated hits never count as deaths. Opt-in ability damage still reserves one heart before server modifiers. Use disposable accounts and equipment for actual death tests. Keep the lab landing area clear of mobs. A player who dies on stage should return to the saved lab position after respawning.
+
+### Claiming the two keepsakes
+
+Only a completed one-use trial assigns rewards. Once the rehearsal is idle, return to `absolute_lab` and run `/absolute claim`. Keep one storage slot open. A full inventory leaves the claim pending. The claim follows your player UUID across restarts. Ordinary practice, interrupted trials and wipes issue nothing. Completed records from older builds stay locked and receive no retroactive items.
+
+- **Shattered Axiom** goes to the vessel. It cannot trigger another awakening.
+- **Heart of Creation** goes to one surviving enrolled fighter with the most actual boss HP removed by melee or arrows. Blocked hits and simulated damage taken do not count. Equal totals use the first UUID in ascending text order. If nobody qualifies, no Heart is created.
+
+Install the matching pack and enable `shard-pack` for the custom models before claiming. The fallback items are an echo shard and prismarine crystals. Both keepsakes are cosmetic, transferable and subject to ordinary item loss and crafting. Losing a claimed item does not reopen the claim.
+
+An operator can inspect owner UUIDs, serials and delivery state with `/absolute legacy status`. Back up the lab record together with player data. If delivery stops at `ISSUING`, keep the original item in the recipient's inventory and repeat the claim. The plugin checks the serial before confirming. If it cannot find that item, delivery stays paused for manual inspection. Do not delete the record to retry.
 
 ## Playing the End boss
 
@@ -31,7 +42,7 @@ Use a separate lab server with disposable inventories. Start with the lab setup 
 
 Real ability hits request up to 6 HP per hit and reserve 2 HP before server damage modifiers. The score still shows the full simulated value. Other plugins can modify damage. Ordinary PvP, hunger, falls and other hazards still apply. The rehearsal does not reimburse lost health or durability. Use test gear. No real ability damage is enabled in the other rehearsal modes.
 
-The plugin cancels dragon spawn events only in its own End stage. It does not remove a dragon from an existing world, complete a vanilla dragon battle, create an exit portal or issue rewards.
+The plugin cancels dragon spawn events only in its own End stage. It does not remove a dragon from an existing world, complete a vanilla dragon battle, create an exit portal or issue vanilla rewards.
 
 ## Lab setup
 
@@ -222,7 +233,7 @@ All fifteen effects use original procedural synthesis, without music or external
 
 ## The Fallen Absolute • eight-second ending
 
-After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. The broken blade falls at the altar and lands 3.1 seconds into the ending. The vessel sees The Fallen Absolute title and eight cosmetic hearts. Health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove the display immediately.
+After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. The broken blade falls at the altar and lands 3.1 seconds into the ending. The vessel sees The Fallen Absolute title and eight cosmetic hearts. Outside the one-use trial, health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove the display immediately.
 
 The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Use the resource pack in this release for the complete set. The default custom-sfx setting is false.
 
@@ -298,7 +309,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.31.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.32.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

@@ -179,6 +179,24 @@ public final class AxiomPack {
             g.drawString(label,cx-g.getFontMetrics().stringWidth(label)/2,553);
         }
         regalia(root);
+        // A suspended cyan core inside two mirrored, stepped gold ribs.
+        parts.clear();
+        add(0,5,5,6,4,4);
+        add(0,6,3,4,4.4,5);
+        add(0,7,1,2,4.8,7);
+        for(int sign:new int[]{-1,1}){
+            for(int j=0;j<5;j++){
+                add(sign*(j+.5),1.5+j,1.1,1.2,2,3);
+                add(sign*(j+.5),2.6+j,.95,.75,1.6,0);
+            }
+            add(sign*5,6.5,1,4,2,3);
+            add(sign*4.5,10.5,1.8,1,2,3);
+            add(sign*3,11.5,2,1,2,3);
+            add(sign*1.5,11,1,.9,2,3);
+            add(sign*3,8,.6,2,2,5);
+        }
+        add(0,12.7,1.3,1.3,1.3,7);
+        write(root,"heart_of_creation");
         g.dispose();ImageIO.write(sheet,"png",Path.of(args[1]).toFile());
     }
 }
