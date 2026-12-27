@@ -902,6 +902,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress((float)m.hp()/m.progression.maximum());}
             if(t>=280 && t%2==0)regalia(t);
+            castFrame(t);
             if(finishTick(t))return;
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
@@ -1098,6 +1099,45 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
         }
+        CastEffect effect;
+        int effectStart,lastCue=-100;
+        Location castSite;
+        boolean beginSkill(Skill skill){
+            if(!m.cast(skill))return false;
+            signal(CastEffect.of(skill));
+            return true;
+        }
+        void signal(CastEffect kind){
+            effect=kind;effectStart=m.tick();castSite=boss.getLocation();
+            // Keep a single short visual and allow at most two overlapping cast sounds.
+            if(effectStart-lastCue<11)return;
+            lastCue=effectStart;
+            Sound fallback=switch(kind){
+                case ENERGY -> Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+                case GRAVITY -> Sound.BLOCK_RESPAWN_ANCHOR_CHARGE;
+                case MATTER -> Sound.BLOCK_DEEPSLATE_BREAK;
+                case SPACE -> Sound.ENTITY_ENDERMAN_TELEPORT;
+                case TIME -> Sound.BLOCK_TRIPWIRE_CLICK_ON;
+                case DIMENSIONS -> Sound.BLOCK_BEACON_ACTIVATE;
+                case CAUSALITY -> Sound.BLOCK_CHAIN_BREAK;
+            };
+            cue(kind.key(),fallback);
+        }
+        void castFrame(int t){
+            if(effect==null)return;
+            int age=t-effectStart;
+            if(age>CastEffect.TICKS || m.finale.intro(t) || m.finale.locked(t)
+                    || castSite.getWorld()!=boss.getWorld()){effect=null;return;}
+            if(age%2!=0)return;
+            Vector f=flat(castSite),side=new Vector(f.getZ(),0,-f.getX());
+            var dust=new Particle.DustOptions(Color.fromRGB(palette[effect.ordinal()]),1.1f);
+            for(int i=0;i<CastEffect.POINTS;i++){
+                var point=effect.point(i,age);
+                Location at=castSite.clone().add(side.clone().multiply(point.side()))
+                    .add(f.clone().multiply(point.forward())).add(0,point.height(),0);
+                particles++;at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,dust);
+            }
+        }
         void cue(String key,Sound fallback){
             float volume=(float)Math.clamp(getConfig().getDouble("cue-volume",.7),0d,1d);
             if(volume<=0)return;
@@ -1112,6 +1152,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void silence(Player player){
             if(!player.isOnline()||!getConfig().getBoolean("custom-sfx",false))return;
+            for(CastEffect kind:CastEffect.values())player.stopSound("absolute:"+kind.key(),SoundCategory.PLAYERS);
             for(String name:List.of("heartbeat","pulse","refusal","converge","zero","relic"))
                 player.stopSound("absolute:"+name,SoundCategory.PLAYERS);
         }
@@ -1195,11 +1236,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location o=boss.getLocation();
             Vector f=flat(o);
             if(right && !boss.isSneaking()){
-                if(m.cast(Skill.SEVER))attacks.add(new Attack(o,f,m.tick()+28,35));
+                if(beginSkill(Skill.SEVER))attacks.add(new Attack(o,f,m.tick()+28,35));
                 return;
             }
             if(!right && boss.isSneaking()){
-                if(!m.cast(Skill.FOLD))return;
+                if(!beginSkill(Skill.FOLD))return;
                 Vector side=new Vector(f.getZ(),0,-f.getX());
                 entry=o.clone().add(f.clone().multiply(4));
                 exit=o.clone().add(f.clone().multiply(12)).add(side.clone().multiply(8));
@@ -1216,14 +1257,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(!(target instanceof Player p) || !visible(p)){
                     boss.sendMessage("Aim at a grounded, enrolled fighter within 20 blocks.");return;
                 }
-                if(!m.cast(Skill.EXCHANGE))return;
+                if(!beginSkill(Skill.EXCHANGE))return;
                 linked=p;transit=m.tick()+30;
                 p.sendMessage("Exchange in 1.5s • Break line of sight or leave range.");
             }else{
                 Location end=o.clone().add(f.clone().multiply(16));
                 end.setX(end.getBlockX()+.5);end.setZ(end.getBlockZ()+.5);
                 if(!safe(end)){boss.sendMessage("Unsafe landing. Face open ground.");return;}
-                if(!m.cast(Skill.STEP))return;
+                if(!beginSkill(Skill.STEP))return;
                 landing=end;transit=m.tick()+12;
             }
         }
@@ -1312,7 +1353,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(boss.isSneaking()){
                 if(right){
                     var speed=boss.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
-                    if(speed==null||!m.cast(Skill.HASTE))return;
+                    if(speed==null||!beginSkill(Skill.HASTE))return;
                     speed.addTransientModifier(new org.bukkit.attribute.AttributeModifier(speedKey,.40,
                         org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
                     fastUntil=t+80;
@@ -1320,7 +1361,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(memory==null||t-memory.fire>200||boss.getLocation().distanceSquared(memory.origin)>625){
                         boss.sendMessage("Use a lane or pulse nearby within the last ten seconds.");return;
                     }
-                    if(!m.cast(Skill.ECHO))return;
+                    if(!beginSkill(Skill.ECHO))return;
                     Attack echo=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),
                         t+30,Math.min(25,memory.range));
                     echo.echo=true;
@@ -1332,16 +1373,15 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(frame==null||landing!=null||linked!=null){
                     boss.sendMessage("No clear position from 3–5 seconds ago, or transit pending.");return;
                 }
-                if(!m.cast(Skill.REWIND))return;
+                if(!beginSkill(Skill.REWIND))return;
                 rewind=frame;
                 rewindAt=t+16;
             }else{
-                if(!m.cast(Skill.SUSPEND))return;
+                if(!beginSkill(Skill.SUSPEND))return;
                 timeline.suspend(t);
                 bubble=boss.getLocation();
                 say("Suspension • leave the 15-block ring within one second.");
             }
-            sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
         }
         void tickTime(int t){
             if(t%4==0)timeline.sample(t,grounded(boss)?boss.getLocation():null,m.hp());
@@ -1396,28 +1436,27 @@ public final class Absolute extends JavaPlugin implements Listener {
                         boss.sendMessage("Aim at an enrolled fighter on solid ground.");return;
                     }
                     Location target=realm.at(30,-4);
-                    if(!NullRealm.clear(target)||!m.cast(Skill.EXILE))return;
+                    if(!NullRealm.clear(target)||!beginSkill(Skill.EXILE))return;
                     returnPad=p.getLocation();
                     if(p.teleport(target)){
                         exiled=p;exileEnd=m.tick()+160;
                         p.sendMessage("Exile • reach the glowing ring to return early.");
                     }
                 }else{
-                    if(!realm.verify()||!m.cast(Skill.RIFT))return;
+                    if(!realm.verify()||!beginSkill(Skill.RIFT))return;
                     riftA=realm.at(0,0);riftB=realm.at(0,-30);riftEnd=m.tick()+120;
                     crossed.clear();
                     say("Crouch inside either gate to cross once.");
                 }
             }else if(right){
-                if(!grounded(boss)||!m.cast(Skill.SANCTUARY))return;
+                if(!grounded(boss)||!beginSkill(Skill.SANCTUARY))return;
                 shelter=boss.getLocation();shield=3;shelterEnd=m.tick()+100;
                 say("Sanctuary • land three hits to shatter the ward.");
             }else{
-                if(!m.cast(Skill.FRACTURE))return;
+                if(!beginSkill(Skill.FRACTURE))return;
                 fracture=boss.getLocation();axis=flat(fracture);fractureAt=m.tick();
                 say("Fracture • leave the marked lanes before each flash.");
             }
-            sound(Sound.BLOCK_BEACON_ACTIVATE);
         }
         void returnExile(){
             Player p=exiled;
@@ -1737,24 +1776,24 @@ public final class Absolute extends JavaPlugin implements Listener {
                     say(memory.direction==null?"Paradox • jump the returning pulse.":"Paradox • leave the original lane.");
                 }
             }
-            sound(Sound.BLOCK_BEACON_ACTIVATE);
+            signal(CastEffect.values()[school()]);
         }
         void causality(boolean right){
             int t=m.tick();
             if(!boss.isSneaking()){
                 if(!right){boss.sendMessage("Outcome Rejected activates automatically at zero HP.");return;}
-                if(m.finale.active() || !m.cast(Skill.DEFER))return;
+                if(m.finale.active() || !beginSkill(Skill.DEFER))return;
                 m.finale.defer(t);charge=boss.getLocation();
                 say("Deferred Consequence • incoming hits charge the marked counter.");
             }else if(right){
-                if(!m.cast(Skill.VERDICT))return;
+                if(!beginSkill(Skill.VERDICT))return;
                 Location eye=boss.getEyeLocation();
                 var ray=eye.getWorld().rayTraceBlocks(eye,eye.getDirection(),32);
                 verdict=ray==null?boss.getLocation().add(flat(eye).multiply(12)):ray.getHitPosition().toLocation(eye.getWorld());
                 verdictAt=t+50;
             }else{
                 if(memory==null||t-memory.fire>200){boss.sendMessage("Fire a lane or pulse first.");return;}
-                if(!m.cast(Skill.CAUSAL))return;
+                if(!beginSkill(Skill.CAUSAL))return;
                 Attack a=new Attack(boss.getLocation(),memory.direction==null?null:flat(boss.getLocation()),t+24,Math.min(20,memory.range));
                 a.echo=true;attacks.add(a);
             }
@@ -1856,13 +1895,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 matterCast(boss.isSneaking()?(right?Skill.BASTION:Skill.RECALL):(right?Skill.ARSENAL:Skill.DISASSEMBLE));
                 return;
             }
-            if(!m.cast(skill))return;
+            if(!beginSkill(skill))return;
             if(school==1){
-                sound(Sound.BLOCK_RESPAWN_ANCHOR_CHARGE);
                 if(skill!=Skill.BARRIER)fields.add(new Field(skill));
                 return;
             }
-            sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
             Location origin=boss.getLocation();
             if(skill==Skill.REFLECTION)return;
             if(skill==Skill.PULSE)attacks.add(new Attack(origin,null,m.tick()+16,12));
@@ -1945,7 +1982,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 boss.sendMessage("Matter • "+matter.form+" | "+skill+" cooldown "+(m.remaining(skill)+19)/20+"s");
                 return;
             }
-            sound(Sound.BLOCK_DEEPSLATE_BREAK);
+            signal(CastEffect.of(skill));
             if(skill==Skill.DISASSEMBLE){
                 Location center=boss.getLocation().add(flat(boss.getLocation()).multiply(4));
                 for(int i=0;i<9;i++){

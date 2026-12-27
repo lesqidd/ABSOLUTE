@@ -201,6 +201,15 @@ public class MechanicsTest {
         for(int i=0;i<9;i++)for(int t=0;t<500;t++)
             check(Math.abs(Regalia.ripple(i,t,t*.013))<=.18);
         System.out.println("PASS: crown clearance, armour assembly, aura limits and finale collapse");
+        check(CastEffect.of(LANCE)==CastEffect.ENERGY && CastEffect.of(STEP)==CastEffect.SPACE);
+        check(CastEffect.of(VERDICT)==CastEffect.CAUSALITY && CastEffect.of(SANCTUARY)==CastEffect.DIMENSIONS);
+        for(CastEffect fx:CastEffect.values())for(int age=1;age<=CastEffect.TICKS;age++){
+            for(int i=0;i<CastEffect.POINTS;i++){
+                var point=fx.point(i,age);
+                check(Math.hypot(point.side(),point.forward())<=1.66 && point.height()>0 && point.height()<2.3);
+            }
+        }
+        System.out.println("PASS: seven cast shapes, ability mapping and visual bounds");
         int stones=0;
         for(int t=0;t<=410;t++){
             int index=Axiom.stoneIndex(t);

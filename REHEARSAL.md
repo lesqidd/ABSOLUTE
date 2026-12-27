@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.26.0 • The Absolute Form rehearsal
+# ABSOLUTE • 0.27.0 • Authority effects rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -181,17 +181,17 @@ Test a full run, a reset after arrival, a disconnect and a blocked pad separatel
 
 ## Outcome Rejected • effects and timing
 
-Replace the previous Absolute-Shards.zip on every participating client. For the original sound effects, set custom-sfx: true in plugins/Absolute/config.yml and restart. Keep shard-pack: true for the custom sword models. The flags are independent. Leaving custom-sfx off uses vanilla cues. Set cue-volume between 0 and 1 for the six finale cues. Existing configs default to 0.7. The Players audio slider affects these cues.
+Replace the previous Absolute-Shards.zip on every participating client. For the original sound effects, set custom-sfx: true in plugins/Absolute/config.yml and restart. Keep shard-pack: true for the custom sword models. The flags are independent. Leaving custom-sfx off uses vanilla cues. Set cue-volume between 0 and 1 for the seven cast and six finale cues. Existing configs default to 0.7. The Players audio slider affects these cues.
 
 At zero simulated HP, the health bar hides and pending hazards clear. Two heartbeat cues play at 0.75 and 1.9 seconds. The seven shards spread and return. At three seconds the refusal title appears and the full 60-second survival timer begins. At 25 seconds remaining, input locks except for the warning cue. The shards spiral upward and align into one blade at 15 seconds remaining. The impact at seven seconds remaining is automatic. Reset during the introduction or countdown to test audio and display cleanup.
 
-The six effects use original procedural synthesis, without music or external samples. Editable source is in src/pack/audio/render.py. Gradle decodes the included Base64 Vorbis files without requiring Python or FFmpeg. Regeneration uses Python, NumPy, SciPy and FFmpeg with libvorbis.
+All thirteen effects use original procedural synthesis, without music or external samples. Editable source is in src/pack/audio/render.py. Gradle decodes the included Base64 Vorbis files without requiring Python or FFmpeg. Regeneration uses Python, NumPy, SciPy and FFmpeg with libvorbis.
 
 ## The Fallen Absolute • eight-second ending
 
 After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. The broken blade falls at the altar and lands 3.1 seconds into the ending. The vessel sees The Fallen Absolute title and eight cosmetic hearts. Health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove the display immediately.
 
-The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Reinstall the 0.16.0 resource pack even if 0.15.0 is already installed. The old pack lacks the second heartbeat and relic landing. The default custom-sfx setting is false.
+The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Use the resource pack in this release for the complete set. The default custom-sfx setting is false.
 
 ## Performance controls
 
@@ -262,3 +262,19 @@ Watch seconds 14–17. Seven crown points spiral into place, followed by the two
 Cycle slots 1–7 during combat. Energy pulses, Gravity stretches, Matter steps, Space folds, Time ticks, Dimensions sways and Causality ripples. The two halo rings rotate in opposite directions. As boss health falls, the ring develops gaps and the crown wobbles. Outcome Rejected switches the ornaments to fractured models and the halo to white. During Absolute Zero, the crown contracts and the armour fades before the strike.
 
 Check first-person visibility, quick turns, crouching, movement and the view from a nearby fighter. Reset during reconstruction to check that only the temporary displays disappear.
+
+## Authority effects
+
+Install the 0.27.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+
+| Slot | Authority | Sound | Shape at the cast position |
+|---|---|---|---|
+| 1 | Energy | Electrical snap and sparks | Gold ring focusing ahead |
+| 2 | Gravity | Inward pressure and double impact | Purple circle drawing inward |
+| 3 | Matter | Breaking stone and loose chips | Green rising columns |
+| 4 | Space | Air tearing | Two blue edges pulling apart |
+| 5 | Time | Brass escapement | Yellow dial stepping backwards |
+| 6 | Dimensions | Receding bursts of air | Violet twin spirals |
+| 7 | Causality | Reversed impact and metal strike | Red crossing lines |
+
+The effect marks an accepted cast. An interrupted ability can still fail after that cue. Damage warnings and safe areas retain their original timing and colours. A new cast replaces the previous shape. Sounds are spaced at least 11 ticks apart. For a full test use free practice in the Null Realm, where Dimensions is available. Regenerate only these effects with python3 src/pack/audio/render.py --casts-only.

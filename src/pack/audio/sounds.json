@@ -28,5 +28,40 @@
     "sounds": [
       "absolute:relic"
     ]
+  },
+  "energy": {
+    "sounds": [
+      "absolute:energy"
+    ]
+  },
+  "gravity": {
+    "sounds": [
+      "absolute:gravity"
+    ]
+  },
+  "matter": {
+    "sounds": [
+      "absolute:matter"
+    ]
+  },
+  "space": {
+    "sounds": [
+      "absolute:space"
+    ]
+  },
+  "time": {
+    "sounds": [
+      "absolute:time"
+    ]
+  },
+  "dimensions": {
+    "sounds": [
+      "absolute:dimensions"
+    ]
+  },
+  "causality": {
+    "sounds": [
+      "absolute:causality"
+    ]
   }
 }

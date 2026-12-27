@@ -70,3 +70,7 @@ One normal-speed rehearsal using four Mineflayer clients and Paper 1.21.11 build
 ## 0.26.0 • The Absolute Form
 
 One normal-speed awakening and combat start with three fighters and one vessel on loopback Paper 1.21.11 build 133. The custom item model flag was enabled. Across 458 ticks the server p95 and maximum were 14.353 and 48.981 ms. Scheduled update p95 and maximum were 2.500 and 38.254 ms. The sample peaked at 40 tracked displays and 139 particle emissions. Client rendering was not measured. The finale used tick sprint outside the sample.
+
+## 0.27.0 • authority casts
+
+One vessel, two enrolled fighters and one bystander on loopback Paper 1.21.11 build 133. After an accelerated awakening, the normal-speed sample covered 216 ticks and averaged 20.01 TPS. Server p95 and maximum were 4.089 and 7.617 ms. Scheduled update p95 and maximum were 1.553 and 5.320 ms. The peak was 247 particle emissions and 42 displays. The sample covered one accepted cast per authority plus one rejected repeat. Client sound mixing and rendering were not measured.

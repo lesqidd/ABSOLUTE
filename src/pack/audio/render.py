@@ -94,11 +94,72 @@ def render(name,duration,peak,seed):
             dust(at,140,650,.001,.044,.79*g)
         dust(.37,560,3900,.021,.087,.09)
         out=chamber(out,1.7,.25)
+    elif name=='energy':
+        # A short ionising arc followed by a spray of tiny sparks.
+        dust(.004,500,6200,.0006,.023,.78)
+        dust(.009,110,405,.003,.066,.95)
+        for at in rng.uniform(.02,.32,33):
+            dust(at,1800,8500,.0002,.003,.33*np.exp(-at*5))
+        dust(.025,650,1950,.017,.086,.37)
+        out=chamber(out,.48,.17)
+    elif name=='gravity':
+        # Inward pressure, silence at the catch, then a low double impact.
+        t=clock(.21)
+        place(0,grains(.21,80,490)*(t/.21)**2*np.clip((.21-t)/.012,0,1),.62)
+        for at,g in [(.242,1),(.321,.46)]:
+            dust(at,45,106,.005,.125,g*1.25)
+            dust(at,97,285,.001,.065,g)
+            dust(at,320,1520,.001,.024,g*.35)
+        out=chamber(out,.79,.18)
+    elif name=='matter':
+        for at,g in [(.003,1),(.052,.8),(.149,.55),(.26,.29)]:
+            chip(at,rng.uniform(190,305),g*.3,.026)
+            dust(at,90,700,.001,.046,g)
+            dust(at+.007,500,5000,.004,.036,g*.52)
+        for at in rng.uniform(.06,.47,22):
+            chip(at,rng.uniform(380,2170),.15*np.exp(-at*3),.013)
+        out=chamber(out,.51,.14)
+    elif name=='space':
+        # Air drawn through a narrowing slit and a cloth-like tear.
+        for i in range(9):
+            dust(i*.014,230+i*i*24,700+i*i*59,.009,.024,.15+i*.036)
+        for at in rng.uniform(.126,.177,11):
+            dust(at,620,7400,.00025,.007,.45)
+        dust(.153,105,485,.003,.077,.86)
+        dust(.17,820,3800,.012,.071,.28)
+        out=chamber(out,.61,.22)
+    elif name=='time':
+        # Brass escapement and a reversed reflection.
+        for at,f,g in [(.004,1210,.46),(.041,670,.29),(.31,935,.52),(.333,1910,.19)]:
+            chip(at,f,g,.026)
+            dust(at,160,680,.0007,.019,g*1.5)
+        t=clock(.238)
+        place(.07,grains(.238,490,1970)*np.exp((t-.238)*15)*np.clip((.238-t)/.005,0,1),.32)
+        out=chamber(out,.38,.12)
+    elif name=='dimensions':
+        dust(.004,57,202,.004,.162,.93)
+        for i,at in enumerate([.012,.065,.148,.277,.445]):
+            dust(at,185,1180,.013,.064,.77*.76**i)
+            dust(at+.01,1370,4950,.006,.048,.43*.78**i)
+        out=chamber(out,.95,.37)
+    elif name=='causality':
+        # A single strike with its own precursor, cut short on impact.
+        chip(.247,418,.38,.065)
+        dust(.245,97,427,.0006,.102,1)
+        dust(.245,740,5200,.0007,.036,.83)
+        place(.013,out[round(.245*sr):round(.455*sr)][::-1].copy(),.59)
+        chip(.371,1450,.16,.037)
+        out=chamber(out,.73,.19)
     t=clock(duration)
     out=band(out,32,12800)*np.clip((duration-t)/.17,0,1)
     pcm=(unit(np.tanh(unit(out)*1.5))*peak*32767).astype('<i2')
     data=subprocess.run(['ffmpeg','-v','error','-f','s16le','-ar',str(sr),'-ac','1','-i','-','-c:a','libvorbis','-q:a','4','-f','ogg','-'],input=pcm.tobytes(),capture_output=True,check=True).stdout
     (root/(name+'.b64')).write_bytes(base64.encodebytes(data))
 cues={'heartbeat':(.77,.55),'pulse':(.84,.63),'refusal':(2.05,.71),'converge':(2.52,.66),'zero':(3.45,.77),'relic':(2.1,.51)}
-for i,(key,args) in enumerate(cues.items()):render(key,*args,710+i)
+casts={'energy':(.56,.51),'gravity':(.94,.61),'matter':(.68,.52),'space':(.66,.49),
+       'time':(.61,.47),'dimensions':(1.06,.57),'causality':(.85,.54)}
+cues.update(casts)
+import sys
+for i,(key,args) in enumerate(cues.items()):
+    if '--casts-only' not in sys.argv or key in casts:render(key,*args,710+i)
 (root/'sounds.json').write_text(json.dumps({k:{'sounds':['absolute:'+k]} for k in cues},indent=2))

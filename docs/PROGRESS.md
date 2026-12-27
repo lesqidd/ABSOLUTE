@@ -222,3 +222,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated clients — four Mineflayer clients. An observer tracked 13 item displays mid-assembly, 19 in combat, seven after collapse and zero after reset. The vessel cycled through all seven powers. After a move and turn, the server counted seven item displays within 0.55 blocks of the crown centre. An iron chestplate stayed equipped through cleanup. Finale timing was accelerated.
 - Journey — all four clients crossed into the Null Realm. The server and observer each counted 19 item displays after transfer. Disconnecting the boss returned the three fighters to the lab and a realm query found no remaining item displays.
 - The model sheet is a geometry preview. Human client rendering, camera clearance, visual alignment with armour and independent review are unverified. Production remains disabled.
+
+## 0.27.0 — Seven authority effects
+
+- Each authority has a distinct 12-tick particle animation and a short original procedural sound. A single visual is active at a time. The sound interval limits overlapping cues. Custom effects are opt-in with vanilla fallbacks. The existing six finale recordings are unchanged.
+- Simulation — Java 21 clean Gradle build passed all 23 check groups. Checked cast mapping and particle bounds. All 13 packed Vorbis files decoded, matched the included sources and had measured peaks below full scale.
+- Server — isolated Paper 1.21.11 build 133, synthetic identities and loopback only. External authentication key and version requests failed. Awakening was accelerated. Cast timing was normal.
+- Automated clients — seven powers cast in the Null Realm. Verified 21 sound packets, one per authority to each of the vessel and two enrolled fighters. The bystander received none of those cues. A second Lance on cooldown produced no additional cue.
+- Human listening, in-game rendering, remote latency and independent review remain open. Production remains disabled.

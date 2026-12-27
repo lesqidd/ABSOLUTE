@@ -1,6 +1,6 @@
 import java.util.Base64
 plugins { java }
-version = "0.26.0-rehearsal"
+version = "0.27.0-rehearsal"
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 repositories {
     mavenCentral()
@@ -35,7 +35,7 @@ val decodeCues = tasks.register("decodeCues") {
         val dest = audioDir.get().asFile
         val sounds = dest.resolve("sounds").apply { mkdirs() }
         file("src/pack/audio/sounds.json").copyTo(dest.resolve("sounds.json"), overwrite = true)
-        for (cue in listOf("heartbeat", "pulse", "refusal", "converge", "zero", "relic")) {
+        for (cue in listOf("heartbeat", "pulse", "refusal", "converge", "zero", "relic", "energy", "gravity", "matter", "space", "time", "dimensions", "causality")) {
             val bytes = Base64.getMimeDecoder().decode(file("src/pack/audio/$cue.b64").readText())
             check(String(bytes, 0, 4) == "OggS")
             sounds.resolve("$cue.ogg").writeBytes(bytes)
