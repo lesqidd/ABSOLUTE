@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.30.0 • End boss rehearsal
+# ABSOLUTE • 0.31.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -7,11 +7,17 @@ This is a practice prototype. Use a separate Paper 1.21.11 test server running J
 Leave `legacy-trial: false` for normal practice. To test the ending on a disposable server, set `legacy-trial: true` in `plugins/Absolute/config.yml` and restart with `absolute_lab` as the primary world. The setting affects the completed vessel on every visit to the dedicated End stage, including ordinary End practice.
 
 1. Follow the End instructions below. In step 3 use `/absolute rehearsal legacy` in place of `/absolute rehearsal end`. Only the configured vessel with `absolute.lab` can start.
-2. Typing `ABSOLUTE` with Axiom ready reserves the attempt. An operator can check `/absolute legacy status`. Resetting before the trigger leaves it unused.
-3. A reset or vessel disconnect after activation interrupts the attempt. Once idle, an operator can run `/absolute legacy recover` to let that same UUID start again from the beginning. A restart with an active record also requires recovery.
+2. Enrol all fighters first. Typing `ABSOLUTE` with Axiom ready reserves the attempt and closes trial registration. An operator can check `/absolute legacy status`. Resetting before the trigger leaves it unused.
+3. A reset or vessel disconnect after activation interrupts the attempt. After an interruption or wipe, once idle, an operator can run `/absolute legacy recover` to let that same UUID start again from the beginning. A restart with an active record also requires recovery.
 4. The first aftermath tick locks the trial, even if an operator used the finale shortcut. Completed records cannot be recovered. The vessel loses four maximum HP in the End stage, leaving eight hearts at vanilla defaults. Other modifiers still count. Leaving the stage removes the penalty without healing lost HP.
 
-The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. This mode has no production save, wipe detection or rewards.
+The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. This mode has no production save or rewards.
+
+### Party defeat
+
+Use `/absolute status` to check remaining fighters, deaths and withdrawals. A solo test with no fighters cannot wipe. With a party, combat continues while at least one fighter remains. Losing everyone to confirmed combat deaths records `WIPE`. The vessel returns home without a curse or completion lock. A disconnect, withdrawal or death before combat counts as a withdrawal. If the roster empties with any withdrawals, the result is `INTERRUPTED`. A failed transfer can also interrupt the trial. Both outcomes require an operator decision before retrying.
+
+Simulated hits never count as deaths. Opt-in ability damage still reserves one heart before server modifiers. Use disposable accounts and equipment for actual death tests. Keep the lab landing area clear of mobs. A player who dies on stage should return to the saved lab position after respawning.
 
 ## Playing the End boss
 
@@ -228,9 +234,9 @@ Run /absolute profile bench while practice is idle. This prepares the Null Realm
 
 ## Group scaling
 
-Combat locks the roster when the 20-second awakening ends. Only enrolled, living non-spectator fighters count. The vessel is excluded. Bring up to 48 fighters. Practice uses 800 HP for 0–5 fighters, adds 120 per fighter above five and caps at 3,800 for 30 or more. All health gates use the same percentages. A six-fighter group starts at 920 HP and unlocks Gravity at 782 HP.
+Combat locks maximum HP when the 20-second awakening ends. Only enrolled, living non-spectator fighters count. The vessel is excluded. Bring up to 48 fighters. Practice uses 800 HP for 0–5 fighters, adds 120 per fighter above five and caps at 3,800 for 30 or more. All health gates use the same percentages. A six-fighter group starts at 920 HP and unlocks Gravity at 782 HP.
 
-Late fighters can join before the finale, except once the journey transfer starts. Adding or losing a fighter never changes the locked maximum. Rewind cannot exceed that maximum. Spectators may watch but do not participate. Use /absolute status to inspect current and maximum HP, and /absolute profile to see the recent peak fighter count.
+Outside the one-use trial, late fighters can join before the finale, except once the journey transfer starts. Adding or losing a fighter never changes the locked maximum. Rewind cannot exceed that maximum. Spectators may watch but do not participate. Use /absolute status to inspect current and maximum HP, and /absolute profile to see the recent peak fighter count.
 
 ### Testing interrupted transfers
 
@@ -292,7 +298,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.30.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.31.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

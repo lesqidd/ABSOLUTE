@@ -9,7 +9,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** One disposable trial per lab. Called serially by the server thread. */
 final class Legacy {
-    enum State { UNUSED, ACTIVE, INTERRUPTED, RETRY, COMPLETE }
+    enum State { UNUSED, ACTIVE, INTERRUPTED, WIPE, RETRY, COMPLETE }
     private final Path file;
     private final UUID lab;
     private UUID vessel;
@@ -46,8 +46,13 @@ final class Legacy {
     void interrupt() throws IOException {
         if(state==State.ACTIVE)save(vessel,attempt,State.INTERRUPTED);
     }
+    void wipe() throws IOException {
+        if(state!=State.ACTIVE)throw new IllegalStateException();
+        save(vessel,attempt,State.WIPE);
+    }
+    boolean recoverable(){return state==State.INTERRUPTED || state==State.WIPE;}
     void recover() throws IOException {
-        if(state!=State.INTERRUPTED)throw new IllegalStateException();
+        if(!recoverable())throw new IllegalStateException();
         save(vessel,attempt,State.RETRY);
     }
     void complete(UUID id) throws IOException {

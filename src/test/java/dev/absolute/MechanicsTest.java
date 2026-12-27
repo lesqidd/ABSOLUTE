@@ -115,6 +115,20 @@ public class MechanicsTest {
         var owner=java.util.UUID.randomUUID();
         var stranger=java.util.UUID.randomUUID();
         try {
+            var party=new TrialParty(java.util.List.of(owner,stranger));
+            party.remove(owner,true);
+            party.remove(owner,true);
+            party.remove(world,true);
+            check(party.outcome()==TrialParty.Outcome.CONTINUE);
+            party.remove(stranger,true);
+            check(party.outcome()==TrialParty.Outcome.WIPE);
+            var mixed=new TrialParty(java.util.List.of(owner,stranger));
+            mixed.remove(owner,false);
+            mixed.remove(owner,true);
+            mixed.remove(stranger,true);
+            check(mixed.outcome()==TrialParty.Outcome.INTERRUPTED);
+            check(new TrialParty(java.util.List.of()).outcome()==TrialParty.Outcome.CONTINUE);
+            System.out.println("PASS: survivor, duplicate death, observer, wipe, withdrawal and solo trial");
             Legacy first=new Legacy(file,world);
             Legacy other=new Legacy(file,world);
             check(first.eligible(owner)&&java.nio.file.Files.notExists(file));
@@ -127,7 +141,14 @@ public class MechanicsTest {
             check(!retry.eligible(stranger)&&retry.eligible(owner));
             retry.reserve(owner);
             try {retry.complete(stranger);throw new AssertionError();}catch(IllegalStateException expected){}
+            retry.wipe();
+            retry=new Legacy(file,world);
+            check(retry.state()==Legacy.State.WIPE && retry.recoverable() && !retry.eligible(owner) && !retry.fallen(owner));
+            try {retry.complete(owner);throw new AssertionError();}catch(IllegalStateException expected){}
+            retry.recover();
+            retry.reserve(owner);
             retry.complete(owner);
+            System.out.println("PASS: persisted wipe, blocked completion and operator retry");
             Legacy finished=new Legacy(file,world);
             finished.interrupt();
             check(finished.fallen(owner)&&!finished.fallen(stranger)&&!finished.eligible(owner));

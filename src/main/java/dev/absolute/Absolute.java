@@ -189,7 +189,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
             else if(legacy==null)s.sendMessage("End trial disabled or unavailable.");
             else if(action.equals("legacy status"))s.sendMessage(legacy.status());
-            else if(lab!=null || legacy.state()!=Legacy.State.INTERRUPTED)s.sendMessage("Only an idle interrupted trial can be recovered.");
+            else if(lab!=null || !legacy.recoverable())s.sendMessage("Recovery requires an idle trial with an interruption or party wipe.");
             else try {
                 legacy.recover();
                 getLogger().info(s.getName()+" recovered "+legacy.status());
@@ -275,7 +275,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             profile.clear();
             lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
             lab.trial=trial;
-            if(trial)p.sendMessage("One-use End trial • typing ABSOLUTE reserves this attempt.");
+            if(trial)p.sendMessage("One-use End trial • enrol fighters before ABSOLUTE locks the roster.");
             lab.start();
             return true;
         }
@@ -306,6 +306,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(current.ready()){
                 if(current.trial)try {
                     legacy.reserve(current.boss.getUniqueId());
+                    current.trialParty=new TrialParty(current.scores.keySet().stream().map(Player::getUniqueId).toList());
+                    current.say("Trial roster locked • "+current.trialParty.summary());
                     getLogger().info(legacy.status());
                 } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
                 if(!current.m.awaken()){reset();return;}
@@ -384,11 +386,18 @@ public final class Absolute extends JavaPlugin implements Listener {
         Player p=e.getPlayer();
         Bukkit.getScheduler().runTask(this,()->{
             if(p.isOnline())reconcile(p);
-            if(p.isOnline()&&rehearsalWorld(p.getWorld())&&!p.isDead()&&!realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
+            if(p.isOnline()&&!p.isDead() && (rehearsalWorld(p.getWorld()) ||
+                (p.getWorld().getName().equals(WORLD) && realm.labReturn(p)!=null)) && !realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
         });
     }
-    @EventHandler public void death(PlayerDeathEvent e){
-        e.getDrops().removeIf(this::marked);depart(e.getEntity());
+    @EventHandler(ignoreCancelled=true) public void death(PlayerDeathEvent e){
+        e.getDrops().removeIf(this::marked);
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void confirmedDeath(PlayerDeathEvent e){
+        Player p=e.getEntity();
+        if(lab!=null && lab.scores.containsKey(p))lab.leave(p,true);
+        else depart(p);
     }
     @EventHandler(ignoreCancelled=true)
     public void freeze(PlayerMoveEvent event){
@@ -542,6 +551,21 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         boolean trial;
+        TrialParty trialParty;
+        boolean finishDefeat(){
+            if(trialParty==null || m.phase()==Phase.CLEARED)return false;
+            var outcome=trialParty.outcome();
+            if(outcome==TrialParty.Outcome.CONTINUE)return false;
+            if(outcome==TrialParty.Outcome.WIPE){
+                try {
+                    legacy.wipe();
+                    getLogger().info(legacy.status());
+                    say("Party wiped • no curse applied. An operator can recover the trial.");
+                } catch(Exception ex){trialError(ex);say("Wipe record failed. Check console.");}
+            } else say("Trial interrupted • no fighters remain.");
+            reset();
+            return true;
+        }
         final boolean journey,endTrial;
         final Set<Player> realHits=new HashSet<>();
         int seamTicks,arrivalIndex;
@@ -786,6 +810,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
         void join(Player p,boolean damage){
+            if(trialParty!=null){p.sendMessage("Trial roster locked. Watch until the next attempt.");return;}
             if(endTrial && realm.labReturn(p)==null){p.sendMessage("Enter from the lab with /absolute end enter.");return;}
             if(p.getGameMode()==GameMode.SPECTATOR||p.isDead()){
                 p.sendMessage("Spectators can watch without joining.");return;
@@ -803,7 +828,12 @@ public final class Absolute extends JavaPlugin implements Listener {
             scores.putIfAbsent(p,0);if(!m.finale.intro(m.tick()))p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
-        void leave(Player p){
+        void leave(Player p){leave(p,false);}
+        void leave(Player p,boolean died){
+            if(trialParty!=null && lab==this && scores.containsKey(p) && m.phase()!=Phase.CLEARED){
+                trialParty.remove(p.getUniqueId(),died && m.phase()==Phase.ENERGY);
+                say("Trial • "+trialParty.summary());
+            }
             realHits.remove(p);
             if(scores.remove(p)!=null){silence(p);surface(p,false);p.hideBossBar(bar);}
             frozen.remove(p);
@@ -811,7 +841,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(exiled==p)returnExile();
             returnHome(p);
         }
-        String summary(){return (endTrial?"END REHEARSAL • "+realHits.size()+" real damage • ":"")+(m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+"/"+m.progression.maximum()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
+        String summary(){return (trialParty!=null?"TRIAL • "+trialParty.summary()+" • ":"")+(endTrial?"END REHEARSAL • "+realHits.size()+" real damage • ":"")+(m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+"/"+m.progression.maximum()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -1049,6 +1079,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         final Location[] stoneBases=new Location[7];
         void update(){
+            if(finishDefeat())return;
             if(staging()){
                 if(!authorized(boss)||boss.isDead()||!boss.isOnline()||party.size()!=scores.size()+1){abortJourney();return;}
                 if(arrivalIndex==party.size()){
@@ -1059,6 +1090,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p)||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)leave(p);
+            if(finishDefeat())return;
             if(paused()){journeyTick();return;}
             m.advance(scores.size());transition();phaseCue();drift(m.tick());
             if(m.phase()==Phase.CLEARED){aftermath();return;}
