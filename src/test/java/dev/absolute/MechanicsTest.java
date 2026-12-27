@@ -109,6 +109,39 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        {
+            var bursts=new Impact();
+            var viewer=new java.util.UUID(0,48);
+            for(int i=1;i<=48;i++)bursts.add(new Impact.Hit(new java.util.UUID(0,i),CastEffect.ENERGY,50,1,0,0));
+            var nearby=bursts.visible(viewer,0,0,0,50);
+            check(nearby.size()==3 && nearby.getFirst().target().equals(viewer));
+            check(bursts.visible(viewer,0,0,0,51).isEmpty());
+            check(bursts.visible(viewer,18,0,0,52).isEmpty());
+            check(bursts.visible(viewer,17,0,0,56).size()==3);
+            bursts.add(new Impact.Hit(viewer,CastEffect.MATTER,52,0,0,0));
+            check(bursts.visible(viewer,0,0,0,52).getFirst().school()==CastEffect.MATTER);
+            bursts.expire(57);
+            check(bursts.visible(viewer,0,0,0,58).size()==1);
+            bursts.expire(59);
+            check(bursts.empty());
+            System.out.println("PASS: 48 concurrent hits, viewer priority, distance, replacement and expiry");
+            var silhouettes=new java.util.HashSet<java.util.List<Impact.Offset>>();
+            for(CastEffect source:CastEffect.values()){
+                var offsets=new java.util.ArrayList<Impact.Offset>();
+                for(int age=0;age<=6;age+=2)for(int i=0;i<7;i++){
+                    var point=Impact.point(source,age,i);
+                    check(Math.hypot(point.x(),point.z())<=1.1 && point.y()>=0 && point.y()<1.2);
+                    offsets.add(point);
+                }
+                check(silhouettes.add(offsets));
+            }
+            check(Impact.ringSamples(.95)==12 && Impact.ringSamples(3)==36);
+            for(int i=0;i<=100;i++){
+                int samples=Impact.ringSamples(i/10d);
+                check(samples>=12 && samples<=48 && samples%4==0 && (i<40 || samples==48));
+            }
+            System.out.println("PASS: seven distinct impact paths, height bounds and ring density");
+        }
         var dir=java.nio.file.Files.createTempDirectory("legacy-test");
         var file=dir.resolve("trial");
         var world=java.util.UUID.randomUUID();

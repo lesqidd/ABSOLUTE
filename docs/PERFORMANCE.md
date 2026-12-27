@@ -82,3 +82,16 @@ Four automated clients crossed on loopback Paper 1.21.11 build 133. The return s
 ## 0.34.0 • normal-speed awakening
 
 One vessel and three automated fighters on the loopback Paper 1.21.11 build 133 server, three active processors, 1400 MiB heap, view and simulation distance 3. The run used fallback items and default flight checks. At 466 sampled ticks over 23.2 seconds the server reported p95 16.451 ms and max 66.709 ms. Scheduled encounter updates measured p95 6.193 ms and max 45.131 ms. Peaks were 162 particles and 40 displays. The highest server tick exceeded 50 ms. This single sample does not identify the cause or predict client FPS. Repeat with a warmed server, larger groups and human clients.
+
+## 0.35.0 • Lance and Pulse
+
+Six synthetic clients on isolated Paper 1.21.11 build 133. Java 21, three active processors, 1400 MiB heap, view and simulation distances of three. Following normal awakening, the vessel fired Lance and then Pulse 1.8 seconds later. Clients counted world particle packets for six seconds from the first swing. The profiler covered 128 ticks including a brief lead-in. The second final run followed cooldown recovery in the same session.
+
+| Build | Six-client particle packets | Simulated hits | Server p95 / max ms | Encounter update p95 / max ms |
+|---|---:|---:|---:|---:|
+| 0.34.0 | 27,664 | 8 | 9.214 / 12.947 | 2.044 / 6.826 |
+| 0.35.0 preliminary | 18,740 | 8 | 16.645 / 103.708 | 2.568 / 32.846 |
+| 0.35.0 final | 18,740 | 8 | 5.662 / 21.831 | 1.937 / 8.774 |
+| 0.35.0 final repeat | 18,740 | 8 | 6.850 / 9.807 | 1.881 / 3.260 |
+
+The vessel and fighters at 4, 8, 12, 21 and 29 blocks received 3,178, 3,210, 3,242, 3,250, 3,174 and 2,686 packets respectively on both final samples. The three closest fighters registered two hits each, the others one. The 32.3% drop includes 868 individual impact sends in each new run. The peak particle counter now mixes world calls with individual impact sends, so compare client packet totals instead. The preliminary build also had a 50.855 ms scheduled update at combat entry. The spikes were absent in the two short final combat samples. Causes remain unverified. These results do not measure client frame rates, bandwidth in bytes or large-party performance.

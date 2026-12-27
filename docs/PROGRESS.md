@@ -290,3 +290,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated clients — one vessel and three fighters completed the revised awakening at normal speed. The vessel reached Y -55 from Y -59, landed and reached combat with all three fighters. All four clients received particle packets. On a second run a reset near Y -55.04 returned the vessel to Y -59. Both resets left zero item and block displays.
 - Preview — a silent 400-frame motion study uses the same timing and local curves. The artwork, camera, projection and lighting are illustrative. No human client rendering was verified.
 - Open checks — left-handed client playback, attached pack, movement plugins, larger groups, independent review and a server peak of 66.709 ms in the first full run. See PERFORMANCE.md. Production remains disabled.
+
+## 0.35.0 — Seven impact effects
+
+- Added seven coloured hit effects for scored abilities, separate from attack warnings. Impacts retain the originating authority across delayed attacks and clear on reset or transfer. A viewer receives up to three nearby bursts per tick, prioritising their own. Reduced particle density on small rings and alternated combat halo points.
+- Simulation — clean Java 21 Gradle wrapper build passed 36 groups. Checks include 48 simultaneous targets, distance boundaries, priority, expiry, seven distinct shapes and minimum ring density.
+- Server — Paper 1.21.11 build 133 on loopback. Auth key and version checks failed. Normal-speed awakening and six-second combat samples used a vessel and five automated fighters. The final tested plugin JAR matched the packaged JAR by SHA-256.
+- Automated clients — both final runs recorded eight simulated hits and 18,740 particle packets across all six clients, down from 27,664 in 0.34.0. The final reset cleared all item and block displays. See PERFORMANCE.md for timings, including an earlier 103.708 ms server spike.
+- Preview — silent slow-motion visualisation of the seven computed paths. The glow and framing are illustrative. Human testing, independent review, full client playback of the six non-Energy impact types, larger groups and long profiling runs remain open. Production remains disabled.

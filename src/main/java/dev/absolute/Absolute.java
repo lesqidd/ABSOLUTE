@@ -247,9 +247,9 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(action.equals("profile")||action.equals("profile clear")||action.equals("profile bench")){
             if(!s.hasPermission("absolute.lab")){s.sendMessage("Missing absolute.lab.");return true;}
-            if(action.equals("profile")){s.sendMessage(profile.report());return true;}
+            if(action.equals("profile")){s.sendMessage(profile.report()+(lab==null?"":" | impact packets since clear "+lab.impactPackets));return true;}
             if(bench!=null){s.sendMessage("Benchmark already active.");return true;}
-            if(action.equals("profile clear")){profile.clear();s.sendMessage("Profile cleared.");return true;}
+            if(action.equals("profile clear")){profile.clear();if(lab!=null)lab.impactPackets=0;s.sendMessage("Profile cleared.");return true;}
             if(lab!=null||!realm.prepare()||!realm.at(0,0).getWorld().getPlayers().isEmpty()){
                 s.sendMessage("Requires an idle rehearsal and empty, verified Null Realm.");return true;
             }
@@ -509,7 +509,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(lab.nextHit.getOrDefault(p,0)>lab.m.tick())return;
         lab.nextHit.put(p,lab.m.tick()+10);
-        if(arrow && lab.m.guarding())lab.score(p,4);
+        if(arrow && lab.m.guarding())lab.score(p,4,CastEffect.ENERGY);
         if(!lab.absorb()){
             int before=lab.m.hp();
             lab.m.hit(arrow);
@@ -679,6 +679,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void journeyTick(){
             if(seamTicks++==0){
+                impacts.clear();
                 release();endSpeed();clearStones();clearRubble();
                 matter.form=Matter.Form.EMPTY;landing=entry=exit=null;linked=null;
                 verdict=charge=null;rewind=null;memory=null;timeline=new Timeline<>();
@@ -920,6 +921,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void leave(Player p){leave(p,false);}
         void leave(Player p,boolean died){
+            impacts.forget(p.getUniqueId());
             if(trialParty!=null && lab==this && scores.containsKey(p) && m.phase()!=Phase.CLEARED){
                 trialParty.remove(p.getUniqueId(),died && m.phase()==Phase.ENERGY);
                 say("Trial • "+trialParty.summary());
@@ -949,10 +951,34 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.getPersistentDataContainer().remove(previousSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
-            shots.clear();returnHome(boss);
+            impacts.clear();shots.clear();returnHome(boss);
         }
-        void score(Player p,int amount){
+        final Impact impacts=new Impact();
+        int impactPackets;
+        void showHits(int t){
+            if(impacts.empty())return;
+            impacts.expire(t);
+            if(impacts.empty())return;
+            for(Player viewer:audience()){
+                Location here=viewer.getLocation();
+                if(here.getWorld()!=altar.getWorld())continue;
+                for(var hit:impacts.visible(viewer.getUniqueId(),here.getX(),here.getY(),here.getZ(),t)){
+                    for(int j=0;j<Impact.POINTS;j++){
+                        var offset=Impact.point(hit.school(),t-hit.tick(),j);
+                        viewer.spawnParticle(Particle.DUST,hit.x()+offset.x(),hit.y()+offset.y(),hit.z()+offset.z(),
+                            1,0,0,0,0,ink[hit.school().ordinal()]);
+                        particles++;impactPackets++;
+                    }
+                }
+            }
+        }
+        void score(Player p,int amount){score(p,amount,null);}
+        void score(Player p,int amount,CastEffect source){
             if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
+            if(source!=null && amount>0){
+                Location at=p.getLocation();
+                impacts.add(new Impact.Hit(p.getUniqueId(),source,m.tick(),at.getX(),at.getY(),at.getZ()));
+            }
             int n=scores.merge(p,amount,Integer::sum);
             if(endTrial && realHits.contains(p) && p.getGameMode()==GameMode.SURVIVAL && near(p) && !p.isDead()){
                 double before=p.getHealth();
@@ -1294,6 +1320,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             updateStones(t);
             updateSpace(t);
             fields.removeIf(field->field.step(t));
+            showHits(t);
             if(m.barrier() && t%2==0){
                 Location loc=boss.getLocation();
                 for(int i=-12;i<=12;i++){
@@ -1371,6 +1398,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location center=feet.clone().subtract(forward.clone().multiply(.8)).add(0,1.62-crouch,0);
             for(int layer=0;layer<2;layer++)for(int j=0;j<14;j++){
                 if(j%7==0 || (strain>.65 && j%4==0))continue;
+                if(t>=400 && !cracked && (j+t/4)%2==0)continue;
                 double a=j*Math.PI/7+(layer==0?1:-1)*t*.034;
                 double r=1.08+layer*.24+Regalia.ripple(slot,t,a)+strain*.16*Math.sin(3*a+t*.18);
                 Location point=center.clone().add(side.clone().multiply(r*Math.cos(a))).add(0,r*Math.sin(a),0);
@@ -1563,7 +1591,10 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location o=boss.getLocation();
             Vector f=flat(o);
             if(right && !boss.isSneaking()){
-                if(beginSkill(Skill.SEVER))attacks.add(new Attack(o,f,m.tick()+28,35));
+                if(beginSkill(Skill.SEVER)){
+                    Attack cut=new Attack(o,f,m.tick()+28,35);
+                    cut.source=CastEffect.SPACE;attacks.add(cut);
+                }
                 return;
             }
             if(!right && boss.isSneaking()){
@@ -1612,7 +1643,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     Attack incoming=new Attack(o,f,m.tick()+22,d);
                     incoming.gateDistance=d;
                     Attack outgoing=new Attack(exit,exitDirection,m.tick()+30,24);
-                    outgoing.incoming=incoming;
+                    outgoing.source=CastEffect.SPACE;outgoing.incoming=incoming;
                     attacks.add(incoming);
                     attacks.add(outgoing);
                     entry=null;exit=null;return;
@@ -1691,7 +1722,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(!beginSkill(Skill.ECHO))return;
                     Attack echo=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),
                         t+30,Math.min(25,memory.range));
-                    echo.echo=true;
+                    echo.source=CastEffect.TIME;echo.echo=true;
                     attacks.add(echo);
                     say("Echo • the previous attack repeats at its original position.");
                 }
@@ -1837,7 +1868,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(flash)for(Player p:scores.keySet()){
                     Vector v=p.getLocation().subtract(fracture).toVector();
                     if(p!=exiled && Math.abs(v.getY())<2 && v.dot(axis)>=0 && v.dot(axis)<=22 &&
-                        RealmLayout.hazardous(v.dot(side),wave))score(p,5);
+                        RealmLayout.hazardous(v.dot(side),wave))score(p,5,CastEffect.DIMENSIONS);
                 }
             }
             if(age>=71)fracture=null;
@@ -1968,7 +1999,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Location loc=p.getLocation();
                 Vector d=loc.toVector().subtract(structure.toVector());
                 if(!refuge.captures(t,d.dot(structureAxis),d.getX()*structureAxis.getZ()-d.getZ()*structureAxis.getX(),d.getY()))continue;
-                if(left==1)score(p,8);
+                if(left==1)score(p,8,CastEffect.GRAVITY);
                 if(p.isSneaking()||p.isFlying()||p.isInsideVehicle()||!p.isOnGround()||frozen.contains(p))continue;
                 d.setY(0);
                 if(d.lengthSquared()<1)continue;
@@ -2012,12 +2043,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Location loc=p.getLocation();
                 if(seamStart!=null){
                     Vector d=loc.toVector().subtract(seamStart.toVector());
-                    if(Hazards.seam(d.dot(seamAxis),d.getX()*seamAxis.getZ()-d.getZ()*seamAxis.getX(),d.getY()))score(p,8);
+                    if(Hazards.seam(d.dot(seamAxis),d.getX()*seamAxis.getZ()-d.getZ()*seamAxis.getX(),d.getY()))score(p,8,CastEffect.MATTER);
                 }
                 for(Location point:marks){
                     Vector d=loc.toVector().subtract(point.toVector());
                     if(Hazards.zone(d.getX(),d.getY(),d.getZ(),orbStart==null?3:5)){
-                        score(p,orbStart==null?7:10);break;
+                        score(p,orbStart==null?7:10,orbStart==null?CastEffect.TIME:CastEffect.GRAVITY);break;
                     }
                 }
             }
@@ -2075,7 +2106,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 case HORIZON -> {
                     for(int i=2;i<12;i++){
                         Attack spoke=new Attack(origin,aim.clone().rotateAroundY(i*Math.PI/6),now+36,16);
-                        spoke.hit=shared;spoke.comboCast=true;attacks.add(spoke);
+                        spoke.source=CastEffect.GRAVITY;spoke.hit=shared;spoke.comboCast=true;attacks.add(spoke);
                     }
                     say("Event Horizon • move between the marked spokes.");
                 }
@@ -2083,7 +2114,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     Location far=origin.clone().add(aim.clone().multiply(12)).add(side.clone().multiply(5));
                     Attack first=new Attack(origin,aim,now+32,8);
                     Attack last=new Attack(far,aim,now+48,22);
-                    first.portal=last.portal=first.comboCast=last.comboCast=true;
+                    first.source=last.source=CastEffect.SPACE;first.portal=last.portal=first.comboCast=last.comboCast=true;
                     first.hit=last.hit=shared;
                     attacks.add(first);attacks.add(last);
                     say("Reality Severance • leave both linked lanes.");
@@ -2092,14 +2123,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                     for(int i=0;i<3;i++){
                         Location start=origin.clone().add(side.clone().multiply(5*(i-1)));
                         Attack beam=new Attack(start,aim,now+32+i*14,26);
-                        beam.portal=beam.comboCast=true;
+                        beam.source=CastEffect.DIMENSIONS;beam.portal=beam.comboCast=true;
                         attacks.add(beam);
                     }
                     say("Astral Rupture • three beams, one after another. Watch the white gates.");
                 }
                 case PARADOX -> {
                     Attack replay=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),now+40,memory.range);
-                    replay.comboCast=true;replay.echo=true;attacks.add(replay);
+                    replay.source=CastEffect.TIME;replay.comboCast=true;replay.echo=true;attacks.add(replay);
                     say(memory.direction==null?"Paradox • jump the returning pulse.":"Paradox • leave the original lane.");
                 }
             }
@@ -2122,14 +2153,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(memory==null||t-memory.fire>200){boss.sendMessage("Fire a lane or pulse first.");return;}
                 if(!beginSkill(Skill.CAUSAL))return;
                 Attack a=new Attack(boss.getLocation(),memory.direction==null?null:flat(boss.getLocation()),t+24,Math.min(20,memory.range));
-                a.echo=true;attacks.add(a);
+                a.source=CastEffect.CAUSALITY;a.echo=true;attacks.add(a);
             }
         }
         void fateTick(int t){
             if(verdict!=null){
                 if(t%2==0)ring(verdict,3,true);
                 if(t>=verdictAt){
-                    for(Player p:scores.keySet())if(p.getLocation().distanceSquared(verdict)<=10)score(p,9);
+                    for(Player p:scores.keySet())if(p.getLocation().distanceSquared(verdict)<=10)score(p,9,CastEffect.CAUSALITY);
                     verdict=null;
                 }
             }
@@ -2140,7 +2171,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(amount>=0){
                     if(amount>0){
                         Attack a=new Attack(charge,flat(charge),t+24,24);
-                        a.damage=amount;attacks.add(a);
+                        a.source=CastEffect.CAUSALITY;a.damage=amount;attacks.add(a);
                     }
                     charge=null;
                 }
@@ -2150,7 +2181,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Finale f=m.finale;
             if(!f.active())return false;
             int age=f.age(t);
-            if(f.intro(t)){refusalTick(f.elapsed(t));return true;}
+            if(f.intro(t)){impacts.clear();refusalTick(f.elapsed(t));return true;}
             if(f.elapsed(t)==Finale.INTRO){
                 for(Player p:audience())p.showBossBar(bar);
                 var refusal=net.kyori.adventure.title.Title.title(Component.text("OUTCOME REJECTED"),Component.text("The Absolute refuses to die."));
@@ -2281,7 +2312,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                             p.setVelocity(new Vector(0,.56,0));
                         continue;
                     }
-                    if(last && skill==Skill.SINGULARITY && distance<=3)score(p,8);
+                    if(last && skill==Skill.SINGULARITY && distance<=3)score(p,8,CastEffect.GRAVITY);
                     double speed=force(distance,radius);
                     if(speed==0 || p.isSneaking())continue;
                     Vector movement=delta.normalize().multiply(speed);
@@ -2388,7 +2419,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                             Vector start=dest.toVector().subtract(dir);
                             for(Player p:scores.keySet()){
                                 if(!struck.contains(p) && p.getBoundingBox().expand(.5).rayTrace(start,dir,1)!=null){
-                                    struck.add(p);score(p,7);
+                                    struck.add(p);score(p,7,CastEffect.MATTER);
                                 }
                             }
                         }
@@ -2418,6 +2449,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Attack incoming;
             boolean blocked;
             int damage=6;
+            CastEffect source=CastEffect.ENERGY;
             boolean echo,portal,comboCast;
             Attack(Location o,Vector d,int t,double r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
@@ -2459,7 +2491,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                         double length=v.length();
                         if(length>.001 && clearDistance(origin,v.clone().normalize(),length)<length)continue;
                     }
-                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage));
+                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage),source);
                 }
                 return !pulse || radius>=range;
             }
@@ -2488,12 +2520,17 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     static Vector flat(Location l){Location level=l.clone();level.setPitch(0);return level.getDirection();}
     void ring(Location l,double r,boolean active){
-        for(int i=0;i<48;i++){
-            double a=i*Math.PI/24;
-            dot(l.clone().add(r*Math.cos(a),.15,r*Math.sin(a)),active);
+        int samples=Impact.ringSamples(r);
+        Location point=l.clone();
+        for(int i=0;i<samples;i++){
+            double a=i*2*Math.PI/samples;
+            point.set(l.getX()+r*Math.cos(a),l.getY()+.15,l.getZ()+r*Math.sin(a));
+            dot(point,active);
         }
     }
+    private final Particle.DustOptions whiteDust=new Particle.DustOptions(Color.WHITE,1.5f);
+    private final Particle.DustOptions violetDust=new Particle.DustOptions(Color.fromRGB(201,174,255),1f);
     void dot(Location l,boolean active){
-        particles++;l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,new Particle.DustOptions(active?Color.WHITE:Color.fromRGB(201,174,255),active?1.5f:1f));
+        particles++;l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,active?whiteDust:violetDust);
     }
 }

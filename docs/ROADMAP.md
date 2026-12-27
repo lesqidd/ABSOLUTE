@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.34.0
+# ABSOLUTE release tracker • rehearsal 0.35.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -14,7 +14,7 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 8 | Environment and pillars | Seven objectives, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |
 | 9 | Null Realm and finale | Floating ruins, eclipse, staged crossing, rollback and return tests | Test live cancellation, reconnects, escape routes and actual survival outcomes |
 | 10 | Assets and audio | Axiom pack, seven cast, two crossing and six finale effects and previews | Verify cue balance, wearable art and pack delivery, verify on clean clients |
-| 11 | Visual polish and profiling | Rolling profiler, synthetic benchmark and two connected samples | Repeat transfer tests at scale, investigate activation spikes and measure client frames |
+| 11 | Visual polish and profiling | Rolling profiler, bounded hit visuals and connected particle measurements | Repeat transfer tests at scale, investigate activation spikes and measure client frames |
 | 12 | Multiplayer balancing and candidate | Frozen HP scaling, single-survivor checks and eight automated clients | Compare group sizes, accessibility, counterplay, server load and frame times |
 | 13 | Verified release | Trial relics, history, honours and sanctuary displays | Validate End progression, permanent curse, one-time completion, rewards, recovery and distribution |
 
