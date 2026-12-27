@@ -67,6 +67,15 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        TickProfile stats=new TickProfile();
+        check(stats.size()==0&&stats.p95()==0);
+        for(int i=1;i<=100;i++)stats.sample(1,i,7,8,9,i*50000000L);
+        check(stats.p95()==95&&stats.seconds()==4.95);
+        for(int i=101;i<=1300;i++)stats.sample(2,i,0,0,0,i*50000000L);
+        check(stats.size()==1200&&stats.p95()==1240&&stats.seconds()==59.95);
+        check(stats.report().contains("peak particles 0")&&stats.report().contains("20.00 TPS"));
+        stats.clear();check(stats.size()==0&&stats.seconds()==0);
+        System.out.println("PASS: p95 rank, rolling window, TPS and cleared samples");
         Aftermath scene=new Aftermath();
         int pillarsOut=0,landings=0,completions=0;
         for(int i=1;i<=200;i++){

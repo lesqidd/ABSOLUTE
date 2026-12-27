@@ -32,17 +32,87 @@ public final class Absolute extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTask(this,()->getLogger().info("Realm restore: "+realm.prepare()));
         tag=new NamespacedKey(this,"practice");
         getServer().getPluginManager().registerEvents(this,this);
-        getServer().getScheduler().runTaskTimer(this,()->{
-            if(lab==null)return;
-            try { lab.update(); }
-            catch(RuntimeException e){
-                getLogger().log(java.util.logging.Level.SEVERE,"Practice interrupted",e);
-                reset();
+        getServer().getScheduler().runTaskTimer(this,this::runFrame,1,1);
+    }
+    final TickProfile profile=new TickProfile();
+    private Bench bench;
+    private long taskTime;
+    private int particles,displayCount,fighterCount;
+    private boolean sampled;
+    void runFrame(){
+        sampled=false;
+        if(lab==null && bench==null)return;
+        particles=displayCount=fighterCount=0;
+        long start=System.nanoTime();
+        try{
+            if(bench!=null)bench.frame();
+            else{
+                Lab current=lab;
+                current.update();
+                fighterCount=current.scores.size();
+                for(Display d:current.props)if(d.isValid())displayCount++;
+                displayCount+=current.stones.size()+current.rubble.size();
             }
-        },1,1);
+            sampled=true;
+        }catch(RuntimeException e){
+            getLogger().log(java.util.logging.Level.SEVERE,"Practice interrupted",e);
+            reset();
+        }finally{taskTime=System.nanoTime()-start;}
+    }
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void tickEnd(com.destroystokyo.paper.event.server.ServerTickEndEvent event){
+        if(!sampled)return;
+        sampled=false;
+        if(bench!=null&&bench.frame<=40)return;
+        profile.sample(Math.round(event.getTickDuration()*1e6),taskTime,particles,displayCount,fighterCount,System.nanoTime());
+        if(bench!=null&&bench.frame==240)bench.finishStage();
+    }
+    final class Bench {
+        final String[] stages={"idle","orbit","overlap"};
+        int frame,stage;
+        final List<BlockDisplay> pieces=new ArrayList<>();
+        final Location anchor=realm.at(0,0);
+        final List<Chunk> tickets=new ArrayList<>();
+        void begin(){
+            for(int x=-1;x<=0;x++)for(int z=-1;z<=0;z++){
+                Chunk c=anchor.getWorld().getChunkAt(x,z);
+                if(c.addPluginChunkTicket(Absolute.this))tickets.add(c);
+            }
+            profile.clear();
+        }
+        void frame(){
+            if(!anchor.getWorld().getPlayers().isEmpty()){reset();return;}
+            frame++;
+            int n=stage==0?0:stage==1?7:31;
+            while(pieces.size()<n){
+                pieces.add(anchor.getWorld().spawn(anchor,BlockDisplay.class,d->{
+                    d.setPersistent(false);d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setTeleportDuration(2);
+                }));
+            }
+            displayCount=pieces.size();
+            if(stage==0||frame%2!=0)return;
+            for(int i=0;i<n;i++){
+                double a=frame*.04+i*2*Math.PI/n;
+                double radius=i<7?2:6;
+                pieces.get(i).teleport(anchor.clone().add(radius*Math.cos(a),2+Math.sin(a*2),radius*Math.sin(a)));
+            }
+            ring(anchor,3,true);
+            if(stage==2)for(int i=0;i<6;i++)ring(anchor,4+i,false);
+        }
+        void finishStage(){
+            getLogger().info("Profile "+stages[stage]+" • "+profile.report());
+            if(++stage==stages.length){close();bench=null;}
+            else{frame=0;profile.clear();}
+        }
+        void close(){
+            for(BlockDisplay piece:pieces)piece.remove();
+            for(Chunk c:tickets)c.removePluginChunkTicket(Absolute.this);
+            getLogger().info("Profile cleanup • valid displays "+pieces.stream().filter(Entity::isValid).count());
+        }
     }
     public void onDisable(){reset();}
     private void reset(){
+        if(bench!=null){bench.close();bench=null;}
         Lab old=lab;
         lab=null;
         if(old!=null) old.close();
@@ -60,7 +130,20 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     public boolean onCommand(CommandSender s,Command c,String l,String[] args){
         String action=String.join(" ",args).toLowerCase(Locale.ROOT);
+        if(action.equals("profile")||action.equals("profile clear")||action.equals("profile bench")){
+            if(!s.hasPermission("absolute.lab")){s.sendMessage("Missing absolute.lab.");return true;}
+            if(action.equals("profile")){s.sendMessage(profile.report());return true;}
+            if(bench!=null){s.sendMessage("Benchmark already active.");return true;}
+            if(action.equals("profile clear")){profile.clear();s.sendMessage("Profile cleared.");return true;}
+            if(lab!=null||!realm.prepare()||!realm.at(0,0).getWorld().getPlayers().isEmpty()){
+                s.sendMessage("Requires an idle rehearsal and empty, verified Null Realm.");return true;
+            }
+            bench=new Bench();
+            try{bench.begin();}catch(RuntimeException ex){reset();throw ex;}
+            s.sendMessage("Benchmark started. Three 12-second stages. Results in server log.");return true;
+        }
         if(action.equals("status")){
+            if(bench!=null){s.sendMessage("Benchmark • "+bench.stages[bench.stage]);return true;}
             s.sendMessage(lab==null?"Practice idle. Production disabled.":lab.summary());return true;
         }
         if(action.equals("rehearsal reset") || action.equals("rehearsal stop")){
@@ -94,7 +177,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         boolean journey=action.equals("rehearsal journey");
         if(action.equals("rehearsal start")||action.equals("rehearsal phases")||journey){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
-            if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
+            if(lab!=null||bench!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
             for(int i=0;i<9;i++)if(p.getInventory().getItem(i)!=null){
                 p.sendMessage("Empty all nine hotbar slots.");return true;
             }
@@ -104,6 +187,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(journey&&(!p.getWorld().getName().equals(WORLD)||!realm.prepare())){
                 p.sendMessage("Start journey on solid ground in absolute_lab with a valid realm.");return true;
             }
+            profile.clear();
             lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
             lab.start();
             return true;
@@ -760,7 +844,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(t<400 || t%4==0){
                     if(drift>=3&&(i+t/8)%3==0)continue;
                     int tint=drift>=3?0xff2845:palette[t<400?i:school()];
-                    loc.getWorld().spawnParticle(Particle.DUST,loc,1,0,0,0,0,
+                    particles++;loc.getWorld().spawnParticle(Particle.DUST,loc,1,0,0,0,0,
                         new Particle.DustOptions(Color.fromRGB(tint),1.2f));
                 }
             }
@@ -825,7 +909,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 shard.teleport(at);
                 if(age>=900&&i!=3)shard.setViewRange(0);
                 int tint=age<870?palette[i]:0xfffaf0;
-                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,new Particle.DustOptions(Color.fromRGB(tint),1.35f));
+                particles++;at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,new Particle.DustOptions(Color.fromRGB(tint),1.35f));
             }
             if(age==900){
                 ItemDisplay blade=(ItemDisplay)props.get(3);
@@ -1760,13 +1844,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             &&lab.scores.containsKey(p)&&lab.near(p))lab.shots.put(arrow,arrow.getLocation());
     }
     static Vector flat(Location l){Location level=l.clone();level.setPitch(0);return level.getDirection();}
-    static void ring(Location l,double r,boolean active){
+    void ring(Location l,double r,boolean active){
         for(int i=0;i<48;i++){
             double a=i*Math.PI/24;
             dot(l.clone().add(r*Math.cos(a),.15,r*Math.sin(a)),active);
         }
     }
-    static void dot(Location l,boolean active){
-        l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,new Particle.DustOptions(active?Color.WHITE:Color.fromRGB(201,174,255),active?1.5f:1f));
+    void dot(Location l,boolean active){
+        particles++;l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,new Particle.DustOptions(active?Color.WHITE:Color.fromRGB(201,174,255),active?1.5f:1f));
     }
 }

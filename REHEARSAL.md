@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.16.0 • The Fallen Absolute rehearsal
+# ABSOLUTE • 0.17.0 • Performance rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -192,3 +192,9 @@ The six effects use original procedural synthesis, without music or external sam
 After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. The broken blade falls at the altar and lands 3.1 seconds into the ending. The vessel sees The Fallen Absolute title and eight cosmetic hearts. Health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove the display immediately.
 
 The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Reinstall the 0.16.0 resource pack even if 0.15.0 is already installed. The old pack lacks the second heartbeat and relic landing. The default custom-sfx setting is false.
+
+## Performance controls
+
+Use an account with absolute.lab or the server console. Run /absolute profile during rehearsal or after reset for the most recent 1,200 scheduled updates. /absolute profile clear starts a fresh sample. Starting a new rehearsal clears previous data. This measures the scheduled update, excluding separate event handlers. Server time comes from Paper's end-of-tick event. TPS uses the wall time between the first and last completed sample. Particles count emissions, not received packets. Heap usage is for the whole JVM at report time.
+
+Run /absolute profile bench while practice is idle. This prepares the Null Realm if needed. The test needs an empty realm and cancels if anyone enters it. /absolute rehearsal reset also cancels. Each stage warms up for 40 ticks, then samples 200 ticks. Look in the server log for idle, orbit and overlap results plus the cleanup count. The orbit stage moves seven block displays and draws one ring every other tick. Overlap uses 31 displays and seven rings. All three stages keep the same four chunks loaded. Use a separate playtest with actual clients to measure combat, network load and rendering.

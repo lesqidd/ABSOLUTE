@@ -132,3 +132,12 @@ Six original effects synthesized at 44.1 kHz. Separate heartbeats, inharmonic im
 - Server — isolated Paper 1.21.11 build 133 enabled the plugin, restored the realm and accepted idle reset. External auth key and version fetches failed.
 - Client — audio quality, spatial alignment, in-game playback and mid-scene reset remain unverified. Standalone previews use the decoded resource pack effects.
 - Independent review — none verified.
+
+## 0.17.0 • Profiling and release tracking
+
+Added /absolute profile, profile clear and profile bench. See ROADMAP.md and PERFORMANCE.md for scope and results. Milestone 11 is in progress. All 13 milestones still require sign-off.
+
+- Simulation — clean Gradle build passed on Java 21. Tested rolling window, percentile rank, rate calculation, peak expiry and reset.
+- Server — Paper 1.21.11 build 133 completed all three stages. Confirmed no valid benchmark displays remained. Clearing samples and manually cancelling another run worked. Production remained disabled. External auth key and version requests failed.
+- Client — no players connected. Multiplayer and client profiling remain open.
+- Independent review — none verified.
