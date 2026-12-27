@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.24.0 • Awakening rehearsal
+# ABSOLUTE • 0.25.0 • Vessel ascension rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -6,7 +6,7 @@ This is a practice prototype. Use a separate Paper 1.21.11 test server running J
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
 3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
-5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
+5. Type ABSOLUTE in chat. Stand still on level ground for the 20-second intro. Leave six blocks of air above the floor. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
@@ -244,3 +244,11 @@ At startup the plugin removes unfinished temporary files named pending followed 
 Use a fresh server process for each comparison. Run a normal-speed awakening with the same number of fighters each time. The server log reports how long it took to prepare the stone block state during enable. After tick 199 it reports the slowest scheduled update across ticks 113–199, its tick number and the duration of tick 140. Run /absolute profile just after combat starts to check the whole sequence.
 
 Watch from the side and behind. Look for shards accelerating in sequence, seven rising stones and a smooth change of orbit speed at combat start. To test cleanup, disconnect the vessel about six seconds after typing ABSOLUTE. The partially assembled ring and shards should disappear.
+
+## Vessel ascension
+
+Stand within half a block of the altar where you started practice. Use a flat, solid floor such as stone or grass blocks. Keep six blocks of air clear from your feet upwards across the entire width of your character. Stay on the ground, dismount and turn off flight.
+
+At seven seconds the stones begin to move and seven coloured trails spiral in from the glyphs. The vessel rises four blocks over three seconds, holds for six ticks, then descends as the halo forms. The vessel is back on the ground at thirteen seconds. Combat begins at twenty seconds.
+
+A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.

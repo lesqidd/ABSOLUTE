@@ -204,3 +204,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — three normal-speed runs with separate Paper 1.21.11 build 133 processes on loopback. Initial measurement reproduced a 206.139 ms update at tick 140. Staging alone moved it to tick 113. With the prepared state the maximum scheduled update was 23.757 ms across 455 ticks. See PERFORMANCE.md for startup cost and limits. External authentication and version checks failed.
 - Automated clients — four synthetic clients. Combat began with three fighters at 800 HP. During a second awakening, a fighter and then the vessel disconnected with four stone displays and seven shard displays assembled. Server queries found neither type afterward. Practice returned to idle and the server stopped.
 - Human playback, frame timing and independent review are pending. Production remains disabled.
+
+## 0.25.0 — Vessel ascension
+
+- The vessel rises four blocks from tick 140 to 200, holds for six ticks and descends by tick 260. Seven colour-coded trails spiral from the floor glyphs as the halo forms. The plugin checks the floor and overhead space, preserves camera direction on each lift step and does not change gravity or grant flight.
+- Simulation — Java 21 clean Gradle build passed all 21 check groups, including bounds, speed, monotonic ascent and descent, and trail radius.
+- Isolated server — Paper 1.21.11 build 133 on loopback. Four synthetic clients at normal speed. The server recorded a maximum tick of 50.960 ms. See PERFORMANCE.md. External authentication and version requests failed.
+- Automated clients — the first vessel rose from Y -59 to -55 and returned to -59 with 20 HP. A low ceiling kept the vessel at -59. Reset at the peak returned the vessel to the starting block with full health. All three resets restored slot 5 and left no practice controls in the hotbar.
+- Additional interruption tests — placing a block overhead at Y -54 when the vessel reached -57 returned it to -59 with 20 HP. Disconnecting at -57 and reconnecting restored the starting position, full health, slot 5 and empty hotbar. Practice was idle.
+- Open checks — human camera comfort and visibility, latency, flight checks on other servers, rejected landings, a missing floor and independent review. Production remains disabled.

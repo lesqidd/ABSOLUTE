@@ -181,6 +181,15 @@ public class MechanicsTest {
         check(Axiom.state(500,26,-1)==Axiom.AWAKENED && Axiom.state(500,25,-1)==Axiom.UNSTABLE);
         check(Axiom.state(1300,1,699)==Axiom.UNSTABLE && Axiom.state(1301,1,700)==Axiom.ABSOLUTE);
         check(Axiom.state(1800,1,1059)==Axiom.ABSOLUTE && Axiom.state(1801,0,1060)==Axiom.BROKEN);
+        check(Axiom.vesselHeight(140)==0 && Axiom.vesselHeight(200)==4);
+        check(Axiom.vesselHeight(206)==4 && Axiom.vesselHeight(260)==0);
+        for(int t=1;t<=400;t++){
+            double h=Axiom.vesselHeight(t),delta=h-Axiom.vesselHeight(t-1);
+            check(h>=0 && h<=4 && Math.abs(delta)<.112);
+            check(t<=200?delta>=0:delta<=0);
+        }
+        check(Axiom.threadRadius(0)==3 && Math.abs(Axiom.threadRadius(1)-.7)<1e-9);
+        System.out.println("PASS: vessel height, lift speed, descent and spiral bounds");
         int stones=0;
         for(int t=0;t<=410;t++){
             int index=Axiom.stoneIndex(t);

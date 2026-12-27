@@ -666,6 +666,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             scores.keySet().forEach(p->p.sendMessage(msg));
         }
         void close(){
+            landVessel();
             clearRubble();silence(boss);boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
@@ -823,6 +824,64 @@ public final class Absolute extends JavaPlugin implements Listener {
                 "Awakening ticks 113–199 • scheduled update peak %.3f ms at tick %d, tick 140 %.3f ms",
                 liftPeak/1e6,liftPeakTick,cueTime/1e6));
         }
+        Location liftBase;
+        boolean clearColumn(Location base){
+            if(!safe(base) || base.getBlockY()+6>base.getWorld().getMaxHeight())return false;
+            for(double x:new double[]{-.31,.31})for(double z:new double[]{-.31,.31}){
+                var feet=base.clone().add(x,0,z).getBlock();
+                for(int dy=2;dy<6;dy++)if(!feet.getRelative(0,dy,0).getType().isAir())return false;
+            }
+            return true;
+        }
+        boolean inColumn(Location base){
+            Location here=boss.getLocation();
+            return here.getWorld()==base.getWorld() && Math.abs(here.getX()-base.getX())<.5
+                && Math.abs(here.getZ()-base.getZ())<.5 && Math.abs(here.getY()-base.getY())<4.6;
+        }
+        void landVessel(){
+            Location base=liftBase;
+            liftBase=null;
+            if(base==null || !boss.isOnline() || boss.isDead() || boss.isInsideVehicle() || !inColumn(base))return;
+            boss.setFallDistance(0);
+            if(safe(base))boss.teleport(base.clone().setDirection(boss.getLocation().getDirection()));
+        }
+        void ascend(int t){
+            if(t==140){
+                Location here=boss.getLocation();
+                if(here.distanceSquared(altar)>.25 || !grounded(boss) || !boss.getPassengers().isEmpty()
+                    || !clearColumn(here)){
+                    boss.sendMessage("Grounded awakening • stand at the altar with six clear blocks to rise.");
+                    return;
+                }
+                liftBase=here;
+            }
+            if(liftBase==null)return;
+            if(t>=260 || !inColumn(liftBase) || !clearColumn(liftBase) || boss.isInsideVehicle()
+                || !boss.getPassengers().isEmpty() || boss.isFlying()){
+                landVessel();return;
+            }
+            if(t>140){
+                Location target=liftBase.clone().add(0,Axiom.vesselHeight(t),0);
+                target.setYaw(boss.getYaw());target.setPitch(boss.getPitch());
+                boss.setFallDistance(0);
+                if(!boss.teleport(target) || lab!=this || liftBase==null || !inColumn(liftBase)){
+                    landVessel();return;
+                }
+            }
+        }
+        void weave(int t){
+            Location top=boss.getLocation();
+            double height=top.getY()-altar.getY()+1.3;
+            for(int i=0;i<7;i++){
+                double u=((t-140+5*i)%36)/36d;
+                double a=i*2*Math.PI/7+u*u*Math.PI;
+                double r=Axiom.threadRadius(u);
+                Location at=altar.clone().add(r*Math.cos(a),.1+height*u,r*Math.sin(a));
+                particles++;
+                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
+                    new Particle.DustOptions(Color.fromRGB(palette[i]),1.15f));
+            }
+        }
         final Location[] stoneBases=new Location[7];
         void update(){
             if(staging()){
@@ -859,6 +918,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==80){
                 sound(Sound.BLOCK_GLASS_BREAK);
                 spawnShards();
+            }
+            if(t>=140 && t<=260){
+                ascend(t);
+                if(lab!=this)return;
+                if(t%2==0)weave(t);
             }
             if(t>=80 && t%2==0)orbit(t);
             int stone=Axiom.stoneIndex(t);

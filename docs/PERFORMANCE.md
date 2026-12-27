@@ -62,3 +62,7 @@ Three fresh Paper 1.21.11 build 133 processes, Java 21, three active processors,
 | 0.24.0, staged with prepared block state | 2.227 | 23.757 | 7.567 / 33.808 | 1.800 |
 
 Staging alone shifted the peak to the first stone at tick 113. In the final build, preparing the reusable block state took 302.173 ms during plugin enable. The largest scheduled update in ticks 113–199 was 5.315 ms at tick 170. All three windows contained 455 ticks with peaks of 28 displays, 139 particles and three fighters. The final sample stayed under the 50 ms tick budget. One run per variant cannot establish a worst case. The gain was in the largest outlier, with similar server p95. Startup preparation time is outside the rehearsal measurement. Client frame times remain unknown.
+
+## 0.25.0 • four-block lift
+
+One normal-speed rehearsal using four Mineflayer clients and Paper 1.21.11 build 133 on loopback, Java 21, three processors and a 1,400 MiB maximum heap. Across 445 ticks, server p95 and maximum were 7.432 and 50.960 ms. Scheduled update p95 and maximum were 2.433 and 29.011 ms. The lift window from tick 113 through 199 peaked at 4.827 ms. Tick 140 took 1.564 ms. The maximum server tick exceeded the 50 ms budget. These measurements do not capture camera motion, client rendering or network latency on a remote connection.
