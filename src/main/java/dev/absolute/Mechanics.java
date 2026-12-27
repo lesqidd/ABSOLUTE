@@ -77,6 +77,9 @@ final class Mechanics {
         progression.observe(hp);
         if(hp==0)finale.begin(clock);
     }
+    static int awakeningPillar(int tick){
+        return tick>=386 && tick<400 && tick%2==0 ? (tick-386)/2 : -1;
+    }
     static boolean lane(double forward, double sideways, double range) {
         return forward>=0 && forward<=range && Math.abs(sideways)<=1.15;
     }

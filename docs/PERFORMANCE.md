@@ -35,3 +35,14 @@ Same isolated host, JVM settings and synthetic client setup as the 0.18.0 experi
 In the first 0.19.0 run the slowest individual teleport took 15.50 ms. Waiting for the asynchronous save took 36.1 ms of elapsed time including the tick interval. The plugin checks readiness on later ticks. It does not wait on the server thread. The observed maximum fell while the 95th percentile rose. Short runs with different cache and JVM conditions cannot establish a general speedup or prove the earlier spike is eliminated. The boss activation spike requires separate testing.
 
 A separate warm run moved all eight clients. Over 236 ticks in 11.7 seconds, the server averaged 20.00 TPS. Server tick p95 and maximum were 4.726 and 10.695 ms. Scheduled update p95 and maximum were 2.949 and 9.203 ms. The slowest teleport took 9.06 ms. The save wait took 41.0 ms including scheduling.
+
+## 0.20.0 • awakening with seven fighters and one vessel
+
+Two consecutive normal-speed runs on a loopback Paper 1.21.11 build 133 server with Java 21, three active processors, 1,400 MiB maximum heap and view and simulation distances of three. Eight automated clients connected. Each sample started just before the activation phrase and ended before the first Lance. Both peaked at 139 particle emissions and 28 simultaneous displays.
+
+| Run | Ticks | Server p95 / max ms | Scheduled update p95 / max ms |
+|---|---:|---:|---:|
+| First | 422 | 10.375 / 72.470 | 3.027 / 30.316 |
+| Repeat | 422 | 4.552 / 78.643 | 0.963 / 8.791 |
+
+Both averaged about 20 TPS. The scheduled update stayed below 50 ms in these samples. Whole-server ticks still exceeded that budget in both runs. The older 0.18.0 sample included a late join and used a different time window. These results cannot establish the cause of the old spike or guarantee smooth playback.

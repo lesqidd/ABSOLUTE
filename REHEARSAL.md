@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.19.0 • Staged transfer rehearsal
+# ABSOLUTE • 0.20.0 • Awakening and cover rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -7,7 +7,7 @@ This is a practice prototype. Use a separate Paper 1.21.11 test server running J
 3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
-6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar.
+6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
@@ -208,3 +208,13 @@ Late fighters can join before the finale, except once the journey transfer start
 ### Testing interrupted transfers
 
 Use /absolute profile clear just before reaching Phase VI, then /absolute profile after the transfer. The server log reports the number of arrivals, elapsed wait for the return records (including tick scheduling) and slowest individual teleport. During a separate rehearsal, reset after the first fighter crosses. Check the lab, original selected slot and return records after the background queue drains. A failed save or unsafe landing should end the rehearsal without starting combat in the destination. The seam has a 260-tick timeout, including its opening animation.
+
+## Testing cover in 0.20.0
+
+Use the disposable flat lab. Face south from the middle of a block. Place one fighter three blocks ahead and a second nine blocks ahead. Build a three-block-high stone wall across the lane six blocks ahead. Keep both fighters still. Look up 45 degrees so the close fighter does not intercept the left-click. Lance follows your horizontal facing.
+
+1. Cast Lance and check each fighter's action bar. Only the closer fighter should see +6.
+2. Remove the wall, wait for Lance to recharge and repeat. Both should see +6.
+3. Shift the distant fighter one block east. Restore only the eastern half of the wall, leaving the centre lane clear. Repeat both shots to test the edge of the lane.
+
+The seven pillars appear in sequence over the last 14 ticks of awakening. They become interactive on tick 400. If an awakening update takes at least 50 ms, the server log records its tick and elapsed update time. The log excludes client rendering and other server tasks.

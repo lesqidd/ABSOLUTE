@@ -160,3 +160,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Reset after four of seven participants crossed returned all four. The boss regained slot 5 and an empty hotbar.
 - All eight crossed in a separate run. One left with /absolute leave and the others reset. Everyone returned to their lab coordinates with no pending return files. Only awakening was accelerated for these tests. Profiling ran at normal speed.
 - External authentication and version checks failed. The server was stopped after testing. Human play, visuals, independent review, activation spikes and full crash recovery remain open.
+
+## 0.20.0 — Awakening and cover
+
+- Staggered the seven pillar pairs over ticks 386 through 398. Combat still starts on tick 400. Added slow awakening logging and block collision checks for straight lanes, including a separate check to each target. A blocked incoming Lance cancels its gate follow-up. Radial Pulse is unchanged.
+- Simulation — Java 21 Gradle clean build passed, including pillar scheduling and clipped lane boundaries.
+- Server — isolated Paper 1.21.11 build 133 on loopback. Two normal-speed awakening windows averaged about 20 TPS. Server spikes remain above 50 ms. See PERFORMANCE.md. External authentication key and version requests failed.
+- Automated clients — eight Mineflayer clients, including a synthetic vessel. Initial horizontal swings at a nearby fighter gave no confirmed damage. Looking up to click air triggered Lance. With the same horizontal facing, four shots tested side cover, an open lane, a full wall and an open lane again. Action bars showed +6 on all four for the near fighter and only the two open shots for the distant fighter. Awakening was accelerated in this collision test. Reset emptied the hotbar.
+- Human play, visuals, gate interruption and independent review remain unverified. Production stays disabled.

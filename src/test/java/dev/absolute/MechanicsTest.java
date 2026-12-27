@@ -269,6 +269,13 @@ public class MechanicsTest {
         for(int i=0;i<10;i++)check(f.reduce(11,10)==5);
         check(f.reduce(12,10)==10 && f.discharge(69)==-1 && f.discharge(70)==10 && f.discharge(71)==-1);
         check(m.phase()==Phase.CLEARED && m.hp()==0 && !m.cast(DOMINION));
+        int raised=0;
+        for(int t=0;t<=410;t++){
+            int index=awakeningPillar(t);
+            if(index>=0)check(t>=386 && t<400 && index==raised++);
+        }
+        check(raised==7);
+        check(lane(4.998,1.15,4.999) && !lane(5,0,4.999));
         check(lane(40,1,40) && !lane(-1,0,40) && !lane(41,0,40) && !lane(10,-1.2,40));
         check(pulse(3,0,3) && !pulse(3,1,3) && !pulse(1,0,3));
         check(smooth(-1)==0 && smooth(0.5)==0.5 && smooth(2)==1);

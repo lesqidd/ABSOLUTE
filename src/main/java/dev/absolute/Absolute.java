@@ -57,7 +57,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         }catch(RuntimeException e){
             getLogger().log(java.util.logging.Level.SEVERE,"Practice interrupted",e);
             reset();
-        }finally{taskTime=System.nanoTime()-start;}
+        }finally{
+            taskTime=System.nanoTime()-start;
+            if(lab!=null && taskTime>=50_000_000L && lab.m.tick()<=400)
+                getLogger().warning("Slow awakening update at tick "+lab.m.tick()+" ("+taskTime/1e6+" ms)");
+        }
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void tickEnd(com.destroystokyo.paper.event.server.ServerTickEndEvent event){
@@ -330,7 +334,10 @@ public final class Absolute extends JavaPlugin implements Listener {
             return point;
         }
         void raisePillars(){
-            for(int i=0;i<7;i++){
+            for(int i=0;i<7;i++)raisePillar(i);
+            say(m.pillars.instruction());
+        }
+        void raisePillar(int i){
                 Location site=altar.clone().add(flat(altar).rotateAroundY(i*Math.PI*2/7).multiply(7));
                 sites[i]=site.clone().add(0,i==1?4:1.6,0);
                 BlockDisplay base=site.getWorld().spawn(site.clone().subtract(.5,0,.5),BlockDisplay.class,d->{
@@ -341,8 +348,6 @@ public final class Absolute extends JavaPlugin implements Listener {
                     d.setBlock(Material.OBSIDIAN.createBlockData());d.setPersistent(false);
                 });
                 props.add(nodes[i]);
-            }
-            say(m.pillars.instruction());
         }
         boolean pillarLive(){
             return !paused()&&m.phase()==Phase.ENERGY&&!m.finale.active()&&m.pillars.active()<7&&nodes[0]!=null;
@@ -818,6 +823,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             if(t>=200&&t<400&&t%3==0)alignment(t);
             if(t==280)say("Commencing reconstruction.");
+            int pillar=awakeningPillar(t);
+            if(pillar>=0)raisePillar(pillar);
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
@@ -833,7 +840,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say("Combat begins • "+m.progression.roster()+" fighters • "+m.hp()+" HP locked.");
                 if(m.progression.phased)say("Phase 1 • Energy unlocked. Reach "+m.progression.threshold(1)+" HP to unlock Gravity.");
                 else say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
-                raisePillars();
+                say(m.pillars.instruction());
             }
             if(t>=400&&!m.finale.active())pillarTick(t);
             if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
@@ -1045,8 +1052,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Vector v=entry.toVector().subtract(o.toVector());
                 double d=v.dot(f);
                 if(Space.gateHit(d,v.getY(),v.getX()*f.getZ()-v.getZ()*f.getX())){
-                    attacks.add(new Attack(o,f,m.tick()+22,(int)Math.floor(d)));
-                    attacks.add(new Attack(exit,exitDirection,m.tick()+30,24));
+                    Attack incoming=new Attack(o,f,m.tick()+22,(int)Math.floor(d));
+                    incoming.gateDistance=d;
+                    Attack outgoing=new Attack(exit,exitDirection,m.tick()+30,24);
+                    outgoing.incoming=incoming;
+                    attacks.add(incoming);
+                    attacks.add(outgoing);
                     entry=null;exit=null;return;
                 }
             }
@@ -1830,11 +1841,21 @@ public final class Absolute extends JavaPlugin implements Listener {
                 b.teleport(pos.subtract(.5,.5,.5));
             }
         }
+        // Trace from one block above the cast position, along the visible beam.
+        double clearDistance(Location origin,Vector direction,double range){
+            if(range<=0)return 0;
+            Location start=origin.clone().add(0,1,0);
+            var hit=start.getWorld().rayTraceBlocks(start,direction,range,FluidCollisionMode.NEVER,true);
+            return hit==null?range:Math.max(0,hit.getHitPosition().distance(start.toVector())-.001);
+        }
         final class Attack {
             final Location origin;
             final Vector direction;
             final int fire,range;
             Set<Player> hit=new HashSet<>();
+            double gateDistance;
+            Attack incoming;
+            boolean blocked;
             int damage=6;
             boolean echo,portal,comboCast;
             Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
@@ -1845,11 +1866,18 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(fire-t<=12)ring(origin,1.6,true);
                 }
                 if(echo && t<fire)ring(origin,.6,true);
+                if(incoming!=null && incoming.blocked)return true;
                 boolean pulse=direction==null;
+                double reach=range;
+                if(!pulse && (t%3==0 || t>=fire)){
+                    double clear=clearDistance(origin,direction,Math.max(range,gateDistance));
+                    if(t==fire)blocked=clear<gateDistance;
+                    reach=Math.min(range,clear);
+                }
                 double radius=Math.min(range,Math.max(0,(t-fire)*.5));
                 if(t%3==0||t>=fire){
                     if(pulse)ring(origin,t<fire?range:radius,t>=fire);
-                    else for(int i=0;i<=range;i++){
+                    else for(int i=0;i<=reach;i++){
                         Location line=origin.clone().add(direction.clone().multiply(i));
                         if(range==35){
                             dot(line.clone().add(0,.1,0),t>=fire);
@@ -1862,7 +1890,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                     Vector v=p.getLocation().subtract(origin).toVector();
                     double dist=Math.hypot(v.getX(),v.getZ());
                     boolean inside=pulse?Mechanics.pulse(dist,v.getY(),radius):
-                        Math.abs(v.getY())<1.6 && lane(direction.dot(v),v.getX()*direction.getZ()-v.getZ()*direction.getX(),range);
+                        Math.abs(v.getY())<1.6 && lane(direction.dot(v),v.getX()*direction.getZ()-v.getZ()*direction.getX(),reach);
+                    if(inside && !pulse){
+                        double length=v.length();
+                        if(length>.001 && clearDistance(origin,v.clone().normalize(),length)<length)continue;
+                    }
                     if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage));
                 }
                 return !pulse || radius>=range;
