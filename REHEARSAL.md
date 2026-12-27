@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.22.0 • Recovery rehearsal
+# ABSOLUTE • 0.23.0 • Return recovery rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -230,3 +230,11 @@ For the gate test, face south with the vessel standing at the centre of a block.
 Start with all nine hotbar slots empty as usual. The rehearsal records which slot you selected before receiving Axiom. After a restart, reconnect to remove tagged practice swords and restore that selection. The encounter stays idle. The plugin does not copy or roll back ordinary inventory items. Use disposable inventories because death, world damage and other plugins can still affect them.
 
 Realm entry records the lab world ID and return block with your player data. Phase VI keeps its separate return files as well. If the original block is unsafe or belongs to a different world, the plugin looks for safe ground near lab spawn. If no landing is possible, clear the obstruction and use /absolute realm exit. Keep the lab, realm, player data and plugin data together when restoring backups.
+
+## Cancelled and redirected returns
+
+If a Phase VI transfer fails, practice stops and the plugin attempts to return each player who crossed. A cancelled return or a landing more than half a block from the requested point leaves a pending checkpoint. This also applies if a second plugin redirected you to another part of the lab.
+
+When the landing is safe and the server permits the move, run /absolute realm exit from the Null Realm or the lab. A pending return must be resolved before you can enter another rehearsal. The command uses the normal teleport event and respects cancellations. An unsafe original position can lead to a safe fallback near lab spawn.
+
+At startup the plugin removes unfinished temporary files named pending followed by digits and .tmp from its returns folder. Keep unrelated files out of that folder. Committed UUID records use .txt. Normal shutdown gives the background writer up to two seconds to finish.

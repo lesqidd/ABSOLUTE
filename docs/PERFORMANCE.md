@@ -46,3 +46,7 @@ Two consecutive normal-speed runs on a loopback Paper 1.21.11 build 133 server w
 | Repeat | 422 | 4.552 / 78.643 | 0.963 / 8.791 |
 
 Both averaged about 20 TPS. The scheduled update stayed below 50 ms in these samples. Whole-server ticks still exceeded that budget in both runs. The older 0.18.0 sample included a late join and used a different time window. These results cannot establish the cause of the old spike or guarantee smooth playback.
+
+## 0.23.0 • recovery test observation
+
+A four-client fault test recorded a 117.510 ms scheduled update at awakening tick 140 while tick sprint was enabled. That tick introduces the seven rising block displays. This is a lead for normal-speed profiling, not a measurement of the individual spawn calls or a comparison with earlier normal-speed samples.

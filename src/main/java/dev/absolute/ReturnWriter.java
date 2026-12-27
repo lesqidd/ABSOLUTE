@@ -28,5 +28,10 @@ final class ReturnWriter implements AutoCloseable {
             try{journal.clear(id);}catch(IOException e){throw new CompletionException(e);}
         },io);
     }
-    public void close(){io.shutdown();}
+    boolean drain(){
+        io.shutdown();
+        try{return io.awaitTermination(2,TimeUnit.SECONDS);}
+        catch(InterruptedException ex){Thread.currentThread().interrupt();return false;}
+    }
+    public void close(){drain();}
 }

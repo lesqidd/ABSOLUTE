@@ -10,7 +10,7 @@ import java.io.File;
 
 final class NullRealm extends ChunkGenerator {
     static final String NAME="absolute_null_realm";
-    private final NamespacedKey origin,originWorld;
+    private final NamespacedKey origin,originWorld,pending;
     private World world;
     private final Journey journal;
     private final ReturnWriter writer;
@@ -18,12 +18,19 @@ final class NullRealm extends ChunkGenerator {
     private final java.util.logging.Logger log;
     NullRealm(Absolute plugin){
         journal=new Journey(plugin.getDataFolder().toPath().resolve("returns"));
+        pending=new NamespacedKey(plugin,"return_pending");
+        try{
+            int count=journal.discardInterrupted();
+            if(count>0)plugin.getLogger().info("Discarded "+count+" interrupted return writes.");
+        }catch(java.io.IOException ex){plugin.getLogger().warning("Return cleanup failed: "+ex);}
         writer=new ReturnWriter(journal);
         origin=new NamespacedKey(plugin,"lab_origin");
         originWorld=new NamespacedKey(plugin,"lab_origin_world");
         log=plugin.getLogger();
     }
-    void shutdown(){writer.close();}
+    void shutdown(){
+        if(!writer.drain())log.warning("Return writer still busy after shutdown wait. Keep return files for recovery.");
+    }
     CompletableFuture<Void> preload(){
         List<CompletableFuture<Chunk>> chunks=new ArrayList<>();
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
@@ -95,8 +102,11 @@ final class NullRealm extends ChunkGenerator {
         var data=p.getPersistentDataContainer();
         data.remove(origin);
         data.remove(originWorld);
+        data.remove(pending);
     }
+    boolean pending(Player p){return p.getPersistentDataContainer().has(pending);}
     void arrivedInLab(Player p){
+        if(pending(p)){p.sendMessage("Return pending. Retry with /absolute realm exit.");return;}
         if(p.getPersistentDataContainer().has(origin))forget(p);
     }
     CompletableFuture<Void> store(Map<UUID,Journey.Return> positions){
@@ -134,7 +144,13 @@ final class NullRealm extends ChunkGenerator {
                 if(clear(test)){dest=test;break;}
             }
         }
-        if(dest==null||!p.teleport(dest)||p.getWorld()!=lab)return false;
+        data.set(pending,PersistentDataType.BYTE,(byte)1);
+        if(dest==null)return false;
+        Location expected=dest.clone();
+        if(!p.teleport(dest) || p.getWorld()!=lab || p.getLocation().distanceSquared(expected)>.25){
+            log.warning("Return cancelled or redirected for "+p.getUniqueId()+". Checkpoint retained.");
+            return false;
+        }
         forget(p);
         p.setFallDistance(0);
         return true;

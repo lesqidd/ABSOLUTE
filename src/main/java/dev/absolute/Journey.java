@@ -24,6 +24,18 @@ final class Journey {
     private final Path folder;
     Journey(Path folder){this.folder=folder;}
     private Path file(UUID player){return folder.resolve(player+".txt");}
+    // Only run before accepting saves. Unpublished writes never replace a committed record.
+    int discardInterrupted()throws IOException{
+        if(!Files.isDirectory(folder))return 0;
+        int removed=0;
+        try(var files=Files.newDirectoryStream(folder,"pending*.tmp")){
+            for(Path path:files){
+                if(path.getFileName().toString().matches("pending[0-9]+[.]tmp")
+                    && Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS) && Files.deleteIfExists(path))removed++;
+            }
+        }
+        return removed;
+    }
     void save(UUID player,Return r)throws IOException{
         Files.createDirectories(folder);
         Path tmp=Files.createTempFile(folder,"pending",".tmp");

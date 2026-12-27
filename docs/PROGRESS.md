@@ -187,3 +187,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated client — the vessel started on slot 6 and switched to slot 3 with all nine controls present. After restart, login returned the vessel to lab (6.5, -59, 8.5) with slot 6 selected, empty hotbar, seven diamonds intact in the main inventory and idle practice. A disconnect during another awakening restored slot 8 with the same items intact.
 - Multiplayer — three automated fighters reached Phase VI by melee. All four clients crossed. The vessel disconnected and all three fighters returned to their individual lab positions. The vessel rejoined at the original lab block with slot 5, empty hotbar and seven diamonds intact. No return files remained. Awakening was accelerated.
 - Open checks — termination during a write, rejected return teleports, human clients, independent review and production recovery. The saved restart test covers a completed player save only.
+
+## 0.23.0 — Interrupted saves and rejected teleports
+
+- The return path verifies the destination within half a block. Failed returns retain the checkpoint, prevent re-entry and permit an explicit /absolute realm exit retry from the lab or realm. Shutdown waits up to two seconds for queued writes.
+- Simulation — Java 21 clean Gradle build passed. Tests cover cleanup of incomplete files, preservation of a committed record and an unrelated file, repeated cleanup and writer shutdown.
+- Interruption — a separate JVM repeatedly ran the compiled Journey.save method in a disposable folder. Stopped it after a temporary file appeared, then terminated it before publication. A new JVM removed one unfinished file and read the previous committed position successfully.
+- Isolated Paper 1.21.11 build 133 — a separate test-only listener rejected the third arrival, cancelled one return and redirected the other into the lab. It is excluded from the release. External authentication key and version requests failed. See PERFORMANCE.md for the accelerated awakening spike.
+- Automated clients — four synthetic loopback players. The boss returned to slot 5 with empty hotbar. Both failed returns retained files and refused enrolment until retry. Each fighter used /absolute realm exit. All four positions matched their starting blocks and the returns folder was empty.
+- Remaining checks — authenticated multiplayer, a whole-server interruption during party transfer, human testing and independent review. Production disabled.

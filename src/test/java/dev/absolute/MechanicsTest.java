@@ -62,7 +62,19 @@ public class MechanicsTest {
         Journey j=new Journey(dir);
         try{
             check(j.read(id)==null);j.save(id,pos);
-            check(new Journey(dir).read(id).equals(pos));
+            var partial=java.nio.file.Files.createTempFile(dir,"pending",".tmp");
+            java.nio.file.Files.writeString(partial,"partial");
+            var unrelated=java.nio.file.Files.createFile(dir.resolve("pending-notes.tmp"));
+            Journey reopened=new Journey(dir);
+            check(reopened.discardInterrupted()==1 && reopened.discardInterrupted()==0);
+            check(java.nio.file.Files.exists(unrelated) && !java.nio.file.Files.exists(partial));
+            java.nio.file.Files.delete(unrelated);
+            check(reopened.read(id).equals(pos));
+            try(ReturnWriter closing=new ReturnWriter(reopened)){
+                var write=closing.save(java.util.Map.of(id,pos));
+                check(closing.drain() && write.isDone() && !write.isCompletedExceptionally());
+            }
+            System.out.println("PASS: interrupted return cleanup, committed position and shutdown drain");
             j.save(id,pos);j.clear(id);check(j.read(id)==null);
             try(ReturnWriter writer=new ReturnWriter(j)){
                 var batch=new java.util.HashMap<java.util.UUID,Journey.Return>();

@@ -170,9 +170,17 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(!(s instanceof Player p))return false;
         if(action.equals("leave")){depart(p);return true;}
-        if(action.equals("realm exit") && realm.owns(p.getWorld())){
-            if(!realm.exit(p))p.sendMessage("Return failed. Check lab spawn.");
+        if(action.equals("realm exit") && (realm.owns(p.getWorld()) ||
+                (realm.pending(p) && p.getWorld().getName().equals(WORLD)))){
+            moving.add(p);
+            boolean ok;
+            try{ok=realm.exit(p);}finally{moving.remove(p);}
+            if(ok || !realm.owns(p.getWorld()))depart(p);
+            if(!ok)p.sendMessage("Return blocked. Check the landing and retry /absolute realm exit.");
             return true;
+        }
+        if(realm.pending(p) && (action.equals("join") || action.equals("realm enter") || action.startsWith("rehearsal "))){
+            p.sendMessage("Finish your pending return with /absolute realm exit first.");return true;
         }
         if(action.equals("realm enter") && p.getWorld().getName().equals(WORLD)){
             if(!realm.enter(p))p.sendMessage("Prepare the realm first and stand on level grass or stone.");
@@ -461,7 +469,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         void returnHome(Player p){
             if(!returning.remove(p))return;
             if(!p.isOnline()||p.isDead()){realm.uncache(p);return;}
-            if(!realm.owns(p.getWorld())){realm.forget(p);return;}
+            if(!realm.owns(p.getWorld())){if(!realm.pending(p))realm.forget(p);return;}
             moving.add(p);
             try{
                 if(!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when the lab spawn is safe.");
@@ -514,7 +522,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 return;
             }
             if(!savedReturns.isDone())return;
-            if(savedReturns.isCompletedExceptionally()||party.size()!=scores.size()+1){abortJourney();return;}
+            if(savedReturns.isCompletedExceptionally()){
+                getLogger().warning("Return save failed. No transfers started.");
+                abortJourney();return;
+            }
+            if(party.size()!=scores.size()+1){abortJourney();return;}
             if(arrivalIndex==0)waitNanos=System.nanoTime()-saveStarted;
             for(int i=0;i<arrivalIndex;i++){
                 Player arrived=party.get(i);
@@ -533,7 +545,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(ok)p.setFallDistance(0);
             }finally{moving.remove(p);}
             if(lab!=this)return;
-            if(!ok){abortJourney();return;}
+            if(!ok){
+                getLogger().warning("Transfer rejected after "+arrivalIndex+" arrivals. Rolling back.");
+                abortJourney();return;
+            }
             slowestMove=Math.max(slowestMove,System.nanoTime()-started);
             arrivalIndex++;
         }
