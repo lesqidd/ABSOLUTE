@@ -28,8 +28,34 @@ public final class Absolute extends JavaPlugin implements Listener {
     private boolean rehearsalWorld(World w){return realm.owns(w)||endStage.owns(w);}
     private final Set<Player> moving=new HashSet<>();
 
+    private Legacy legacy;
+    private NamespacedKey fallenKey;
+    private void trialError(Exception ex){
+        legacy=null;
+        getLogger().severe("End trial unavailable until restart. Check rehearsal-only data. "+ex);
+    }
+    private void reconcile(Player p){
+        var hp=p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        if(hp==null || fallenKey==null)return;
+        boolean fallen=legacy!=null && legacy.fallen(p.getUniqueId()) && endStage.owns(p.getWorld());
+        if(!fallen){hp.removeModifier(fallenKey);return;}
+        if(hp.getModifier(fallenKey)==null){
+            hp.addTransientModifier(new org.bukkit.attribute.AttributeModifier(fallenKey,-4,
+                org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
+            if(!p.isDead() && p.getHealth()>hp.getValue())p.setHealth(hp.getValue());
+            p.sendMessage("The Fallen Absolute • two hearts lost inside the End trial.");
+        }
+    }
     public void onEnable(){
         saveDefaultConfig();
+        fallenKey=new NamespacedKey(this,"fallen_absolute_trial");
+        if(getConfig().getBoolean("legacy-trial") && Bukkit.getWorlds().getFirst().getName().equals(WORLD)){
+            try {
+                legacy=new Legacy(getDataFolder().toPath().resolve("rehearsal-only/end-trial.txt"),
+                    Bukkit.getWorlds().getFirst().getUID());
+                getLogger().info(legacy.status());
+            } catch(Exception ex){trialError(ex);}
+        }
         // Prepare the reusable block state before any player starts awakening.
         long started=System.nanoTime();
         risingStone=Material.CRYING_OBSIDIAN.createBlockData();
@@ -127,7 +153,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             getLogger().info("Profile cleanup • valid displays "+pieces.stream().filter(Entity::isValid).count());
         }
     }
-    public void onDisable(){reset();if(realm!=null)realm.shutdown();}
+    public void onDisable(){reset();legacy=null;Bukkit.getOnlinePlayers().forEach(this::reconcile);if(realm!=null)realm.shutdown();}
     private void reset(){
         if(bench!=null){bench.close();bench=null;}
         Lab old=lab;
@@ -158,6 +184,18 @@ public final class Absolute extends JavaPlugin implements Listener {
             bench=new Bench();
             try{bench.begin();}catch(RuntimeException ex){reset();throw ex;}
             s.sendMessage("Benchmark started. Three 12-second stages. Results in server log.");return true;
+        }
+        if(action.equals("legacy status") || action.equals("legacy recover")){
+            if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
+            else if(legacy==null)s.sendMessage("End trial disabled or unavailable.");
+            else if(action.equals("legacy status"))s.sendMessage(legacy.status());
+            else if(lab!=null || legacy.state()!=Legacy.State.INTERRUPTED)s.sendMessage("Only an idle interrupted trial can be recovered.");
+            else try {
+                legacy.recover();
+                getLogger().info(s.getName()+" recovered "+legacy.status());
+                s.sendMessage(legacy.status());
+            } catch(Exception ex){trialError(ex);s.sendMessage("Recovery failed. Check console.");}
+            return true;
         }
         if(action.equals("status")){
             if(bench!=null){s.sendMessage("Benchmark • "+bench.stages[bench.stage]);return true;}
@@ -210,11 +248,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         if(!rehearsalWorld(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
-        boolean end=action.equals("rehearsal end");
+        boolean trial=action.equals("rehearsal legacy");
+        boolean end=trial||action.equals("rehearsal end");
         boolean journey=action.equals("rehearsal journey")||end;
         if(action.equals("rehearsal start")||action.equals("rehearsal phases")||journey){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null||bench!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
+            if(trial && (legacy==null || !legacy.eligible(p.getUniqueId()))){
+                p.sendMessage(legacy==null?"End trial disabled or unavailable.":
+                    legacy.fallen(p.getUniqueId())?"You have already paid the price.":legacy.status());
+                return true;
+            }
             for(int i=0;i<9;i++)if(p.getInventory().getItem(i)!=null){
                 p.sendMessage("Empty all nine hotbar slots.");return true;
             }
@@ -230,6 +274,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             profile.clear();
             lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
+            lab.trial=trial;
+            if(trial)p.sendMessage("One-use End trial • typing ABSOLUTE reserves this attempt.");
             lab.start();
             return true;
         }
@@ -256,7 +302,13 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(!current.waiting)return;
         e.setCancelled(true);
         getServer().getScheduler().runTask(this,()->{
-            if(lab==current && current.ready() && current.m.awaken()){
+            if(lab!=current || !current.waiting)return;
+            if(current.ready()){
+                if(current.trial)try {
+                    legacy.reserve(current.boss.getUniqueId());
+                    getLogger().info(legacy.status());
+                } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
+                if(!current.m.awaken()){reset();return;}
                 current.waiting=false;
                 current.say("Seven seals answer Axiom.");
             } else if(lab==current)current.boss.sendMessage("Hold your practice Axiom at the altar.");
@@ -304,6 +356,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     @EventHandler public void login(PlayerJoinEvent e){
         Player p=e.getPlayer();
+        reconcile(p);
         strip(p);
         var data=p.getPersistentDataContainer();
         if(data.has(previousSlot,PersistentDataType.INTEGER)){
@@ -326,10 +379,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
     }
     @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
-    @EventHandler public void world(PlayerChangedWorldEvent e){if(!moving.contains(e.getPlayer()))depart(e.getPlayer());}
+    @EventHandler public void world(PlayerChangedWorldEvent e){reconcile(e.getPlayer());if(!moving.contains(e.getPlayer()))depart(e.getPlayer());}
     @EventHandler public void respawn(PlayerRespawnEvent e){
         Player p=e.getPlayer();
         Bukkit.getScheduler().runTask(this,()->{
+            if(p.isOnline())reconcile(p);
             if(p.isOnline()&&rehearsalWorld(p.getWorld())&&!p.isDead()&&!realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
         });
     }
@@ -487,6 +541,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(puzzle.instruction());
             }
         }
+        boolean trial;
         final boolean journey,endTrial;
         final Set<Player> realHits=new HashSet<>();
         int seamTicks,arrivalIndex;
@@ -762,6 +817,10 @@ public final class Absolute extends JavaPlugin implements Listener {
             scores.keySet().forEach(p->p.sendMessage(msg));
         }
         void close(){
+            if(trial && legacy!=null && legacy.state()==Legacy.State.ACTIVE)try {
+                legacy.interrupt();
+                getLogger().info(legacy.status());
+            } catch(Exception ex){trialError(ex);}
             landVessel();
             clearRubble();silence(boss);boss.hideBossBar(bar);
             release();endSpeed();
@@ -864,6 +923,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             Aftermath.Beat beat=ending.advance();
             int age=ending.age();
             if(age==1){
+                if(trial)try {
+                    legacy.complete(boss.getUniqueId());
+                    getLogger().info(legacy.status());
+                } catch(Exception ex){trialError(ex);say("Trial completion failed. Check console.");reset();return;}
+                if(trial)reconcile(boss);
                 for(Player p:audience())p.hideBossBar(bar);
                 boss.getInventory().setHeldItemSlot(8);
                 bladeTick(m.tick());

@@ -109,6 +109,37 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("legacy-test");
+        var file=dir.resolve("trial");
+        var world=java.util.UUID.randomUUID();
+        var owner=java.util.UUID.randomUUID();
+        var stranger=java.util.UUID.randomUUID();
+        try {
+            Legacy first=new Legacy(file,world);
+            Legacy other=new Legacy(file,world);
+            check(first.eligible(owner)&&java.nio.file.Files.notExists(file));
+            first.reserve(owner);
+            try {other.reserve(stranger);throw new AssertionError();}catch(java.nio.file.FileAlreadyExistsException expected){}
+            Legacy interrupted=new Legacy(file,world);
+            check(interrupted.state()==Legacy.State.INTERRUPTED&&!interrupted.eligible(owner));
+            interrupted.recover();
+            Legacy retry=new Legacy(file,world);
+            check(!retry.eligible(stranger)&&retry.eligible(owner));
+            retry.reserve(owner);
+            try {retry.complete(stranger);throw new AssertionError();}catch(IllegalStateException expected){}
+            retry.complete(owner);
+            Legacy finished=new Legacy(file,world);
+            finished.interrupt();
+            check(finished.fallen(owner)&&!finished.fallen(stranger)&&!finished.eligible(owner));
+            try {finished.recover();throw new AssertionError();}catch(IllegalStateException expected){}
+            try {new Legacy(file,stranger);throw new AssertionError();}catch(java.io.IOException expected){}
+            java.nio.file.Files.writeString(file,"partial");
+            try {new Legacy(file,world);throw new AssertionError();}catch(java.io.IOException expected){}
+            System.out.println("PASS: trial reservation, restart, recovery, owner lock and invalid records");
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
         check(!Journey.validSlot(-1) && Journey.validSlot(0) && Journey.validSlot(8) && !Journey.validSlot(9));
         for(int players=0;players<=48;players++){
             Mechanics scaled=new Mechanics(true);

@@ -1,11 +1,11 @@
-# ABSOLUTE release tracker • rehearsal 0.29.0
+# ABSOLUTE release tracker • rehearsal 0.30.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
 | # | Milestone | Evidence so far | Next verification or implementation |
 |---|---|---|---|
 | 1 | Research and architecture | Paper and Java build path, master specification | Record compatibility decisions and independent architecture review |
-| 2 | Lifecycle and recovery | Reset, persisted slot and player return checkpoints | Test authenticated identity and multi-player crashes during transfer |
+| 2 | Lifecycle and recovery | Reset, persisted slot, player return checkpoints and an opt-in trial lock | Test authenticated identity and multi-player crashes during transfer |
 | 3 | Arena and rehearsal | Dedicated End stage, dragon spawn cancellation, phases and journey | Test full player sessions, cleanup, late joins and repeated resets |
 | 4 | Axiom and transformation | Vessel lift, staggered armour and crown assembly, animated halo and collapse | Check both hands and all viewing angles, refine ascension and fragment movement |
 | 5 | Combat, Energy and Gravity | Simulated scoring and opt-in capped real damage | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |

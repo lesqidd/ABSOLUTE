@@ -3,3 +3,4 @@ shard-pack: false
 # Enable only when all rehearsal clients have the updated pack.
 custom-sfx: false
 cue-volume: 0.7
+legacy-trial: false

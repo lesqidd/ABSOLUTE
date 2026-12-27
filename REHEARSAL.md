@@ -1,6 +1,17 @@
-# ABSOLUTE • 0.29.0 • End boss rehearsal
+# ABSOLUTE • 0.30.0 • End boss rehearsal
 
-This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and permanent locks remain disabled.
+This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
+
+## One-use End trial
+
+Leave `legacy-trial: false` for normal practice. To test the ending on a disposable server, set `legacy-trial: true` in `plugins/Absolute/config.yml` and restart with `absolute_lab` as the primary world. The setting affects the completed vessel on every visit to the dedicated End stage, including ordinary End practice.
+
+1. Follow the End instructions below. In step 3 use `/absolute rehearsal legacy` in place of `/absolute rehearsal end`. Only the configured vessel with `absolute.lab` can start.
+2. Typing `ABSOLUTE` with Axiom ready reserves the attempt. An operator can check `/absolute legacy status`. Resetting before the trigger leaves it unused.
+3. A reset or vessel disconnect after activation interrupts the attempt. Once idle, an operator can run `/absolute legacy recover` to let that same UUID start again from the beginning. A restart with an active record also requires recovery.
+4. The first aftermath tick locks the trial, even if an operator used the finale shortcut. Completed records cannot be recovered. The vessel loses four maximum HP in the End stage, leaving eight hearts at vanilla defaults. Other modifiers still count. Leaving the stage removes the penalty without healing lost HP.
+
+The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. This mode has no production save, wipe detection or rewards.
 
 ## Playing the End boss
 
@@ -281,7 +292,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.29.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.30.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
