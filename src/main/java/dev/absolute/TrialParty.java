@@ -12,6 +12,11 @@ final class TrialParty {
     void credit(UUID fighter,int amount){
         if(amount>0 && alive.contains(fighter))damage.merge(fighter,amount,Integer::sum);
     }
+    List<Chronicle.Fighter> snapshot(Map<UUID,String> names,Set<UUID> sheltered){
+        return names.entrySet().stream().sorted(Map.Entry.comparingByValue()).map(e->
+            new Chronicle.Fighter(e.getKey(),e.getValue(),damage.getOrDefault(e.getKey(),0),
+                alive.contains(e.getKey()),sheltered.contains(e.getKey()))).toList();
+    }
     UUID winner(){
         return alive.stream().filter(damage::containsKey)
             .sorted(Comparator.<UUID>comparingInt(damage::get).reversed().thenComparing(UUID::toString))

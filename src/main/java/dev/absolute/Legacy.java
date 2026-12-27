@@ -20,6 +20,9 @@ final class Legacy {
         }
     }
     private List<Grant> grants=List.of();
+    private List<Chronicle> history=List.of();
+    List<Chronicle> history(){return history;}
+    int attempt(){return attempt;}
     private final Path file;
     private final UUID lab;
     private UUID vessel;
@@ -31,7 +34,8 @@ final class Legacy {
         this.lab=lab;
         if(Files.notExists(file))return;
         String raw=Files.readString(file);
-        String[] parts=raw.split(" ");
+        String[] lines=raw.split("\n");
+        String[] parts=lines[0].split(" ");
         try {
             if(parts.length<5 || parts.length>7)throw new IllegalArgumentException();
             vessel=UUID.fromString(parts[2]);
@@ -44,17 +48,26 @@ final class Legacy {
                     || grants.stream().map(Grant::serial).distinct().count()!=grants.size())
                     throw new IllegalArgumentException();
             }
+            history=Arrays.stream(lines,1,lines.length).map(Chronicle::parse).toList();
+            int previous=0;
+            for(var entry:history){
+                if(entry.attempt()<=previous || entry.attempt()>attempt || history.size()>10 ||
+                    (entry.result()==State.COMPLETE && (state!=State.COMPLETE || entry.attempt()!=attempt)))
+                    throw new IllegalArgumentException();
+                previous=entry.attempt();
+            }
             if(attempt<1 || state==State.UNUSED || !raw.equals(record(vessel,attempt,state)))
                 throw new IllegalArgumentException();
         } catch(IllegalArgumentException ex){throw new IOException("Invalid or foreign trial",ex);}
         if(state==State.ACTIVE)interrupt();
     }
     private String record(UUID id,int n,State next){
-        return record(id,n,next,grants);
+        return record(id,n,next,grants,history);
     }
-    private String record(UUID id,int n,State next,List<Grant> awards){
+    private String record(UUID id,int n,State next,List<Grant> awards,List<Chronicle> entries){
         String raw="trial-v1 "+lab+" "+id+" "+n+" "+next;
         for(Grant grant:awards)raw+=" "+grant.encode();
+        for(var entry:entries)raw+="\n"+entry.encode();
         return raw;
     }
     State state(){return state;}
@@ -65,12 +78,14 @@ final class Legacy {
         if(!eligible(id))throw new IllegalStateException();
         save(id,Math.incrementExact(attempt),State.ACTIVE);
     }
-    void interrupt() throws IOException {
-        if(state==State.ACTIVE)save(vessel,attempt,State.INTERRUPTED);
+    void interrupt() throws IOException {interrupt(null);}
+    void interrupt(Chronicle entry) throws IOException {
+        if(state==State.ACTIVE)save(vessel,attempt,State.INTERRUPTED,grants,entry);
     }
-    void wipe() throws IOException {
+    void wipe() throws IOException {wipe(null);}
+    void wipe(Chronicle entry) throws IOException {
         if(state!=State.ACTIVE)throw new IllegalStateException();
-        save(vessel,attempt,State.WIPE);
+        save(vessel,attempt,State.WIPE,grants,entry);
     }
     boolean recoverable(){return state==State.INTERRUPTED || state==State.WIPE;}
     void recover() throws IOException {
@@ -89,22 +104,34 @@ final class Legacy {
         save(vessel,attempt,state,List.copyOf(updated));
     }
     void complete(UUID id) throws IOException {complete(id,null);}
-    void complete(UUID id,UUID winner) throws IOException {
+    void complete(UUID id,UUID winner) throws IOException {complete(id,winner,null);}
+    void complete(UUID id,UUID winner,Chronicle entry) throws IOException {
         if(state!=State.ACTIVE || !vessel.equals(id))throw new IllegalStateException();
         if(id.equals(winner))throw new IllegalArgumentException();
         var relic=new Grant(id,UUID.randomUUID(),Delivery.PENDING);
         save(id,attempt,State.COMPLETE,winner==null?List.of(relic):
-            List.of(relic,new Grant(winner,UUID.randomUUID(),Delivery.PENDING)));
+            List.of(relic,new Grant(winner,UUID.randomUUID(),Delivery.PENDING)),entry);
     }
     private void save(UUID id,int n,State next) throws IOException {
         save(id,n,next,grants);
     }
     private void save(UUID id,int n,State next,List<Grant> awards) throws IOException {
+        save(id,n,next,awards,null);
+    }
+    private void save(UUID id,int n,State next,List<Grant> awards,Chronicle entry) throws IOException {
+        List<Chronicle> entries=history;
+        if(entry!=null){
+            if(entry.attempt()!=n || entry.result()!=next)throw new IllegalArgumentException();
+            var list=new ArrayList<>(history);
+            list.add(entry);
+            if(list.size()>10)list.removeFirst();
+            entries=List.copyOf(list);
+        }
         Files.createDirectories(file.getParent());
         Path temp=Files.createTempFile(file.getParent(),"trial-", ".tmp");
         try {
             try(var ch=FileChannel.open(temp,StandardOpenOption.WRITE)){
-                var data=ByteBuffer.wrap(record(id,n,next,awards).getBytes(UTF_8));
+                var data=ByteBuffer.wrap(record(id,n,next,awards,entries).getBytes(UTF_8));
                 while(data.hasRemaining())ch.write(data);
                 ch.force(true);
             }
@@ -114,6 +141,7 @@ final class Legacy {
                 if(!Files.readString(file).equals(record(vessel,attempt,state)))throw new IOException("Trial changed");
                 Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             }
+            history=entries;
             grants=awards;
             state=next;
             attempt=n;

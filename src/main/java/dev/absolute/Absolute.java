@@ -28,6 +28,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     private boolean rehearsalWorld(World w){return realm.owns(w)||endStage.owns(w);}
     private final Set<Player> moving=new HashSet<>();
 
+    private final Monument monument=new Monument();
     private Legacy legacy;
     private NamespacedKey fallenKey;
     private void trialError(Exception ex){
@@ -200,6 +201,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     public void onDisable(){reset();legacy=null;Bukkit.getOnlinePlayers().forEach(this::reconcile);if(realm!=null)realm.shutdown();}
     private void reset(){
+        monument.clear();
         if(bench!=null){bench.close();bench=null;}
         Lab old=lab;
         lab=null;
@@ -218,6 +220,31 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     public boolean onCommand(CommandSender s,Command c,String l,String[] args){
         String action=String.join(" ",args).toLowerCase(Locale.ROOT);
+        if(action.equals("history") || action.equals("achievements") || action.equals("monument")){
+            if(legacy==null || legacy.history().isEmpty()){s.sendMessage("No trial history recorded.");return true;}
+            if(s instanceof Player viewer && !viewer.getWorld().getName().equals(WORLD)){
+                s.sendMessage("View the archive in absolute_lab.");return true;
+            }
+            Chronicle entry=legacy.history().getLast();
+            if(action.equals("history")){
+                for(var result:legacy.history().reversed()){
+                    s.sendMessage(result.summary());
+                    s.sendMessage(result.stats());
+                    s.sendMessage("Fighters • "+result.names(false)+" | Remaining • "+result.names(true));
+                }
+            } else if(!(s instanceof Player viewer))s.sendMessage("Use this in the lab as a player.");
+            else if(action.equals("achievements")){
+                var titles=entry.honours(viewer.getUniqueId(),legacy.fallen(viewer.getUniqueId()));
+                viewer.sendMessage(titles.isEmpty()?"No trial achievements yet.":"Trial achievements • "+String.join(" • ",titles));
+            } else if(!viewer.hasPermission("absolute.lab"))viewer.sendMessage("Missing absolute.lab.");
+            else if(lab!=null || bench!=null || entry.result()!=Legacy.State.COMPLETE)
+                viewer.sendMessage("The monument requires an idle lab and a completed trial.");
+            else {
+                monument.show(this,viewer,entry);
+                viewer.sendMessage("Sanctuary monument • step back to read it. Fades after 60 seconds.");
+            }
+            return true;
+        }
         if(action.equals("profile")||action.equals("profile clear")||action.equals("profile bench")){
             if(!s.hasPermission("absolute.lab")){s.sendMessage("Missing absolute.lab.");return true;}
             if(action.equals("profile")){s.sendMessage(profile.report());return true;}
@@ -323,6 +350,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 p.sendMessage("Start journey on solid ground in absolute_lab with a valid realm.");return true;
             }
             profile.clear();
+            monument.clear();
             lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
             lab.trial=trial;
             if(trial)p.sendMessage("One-use End trial • enrol fighters before ABSOLUTE locks the roster.");
@@ -357,6 +385,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(current.trial)try {
                     legacy.reserve(current.boss.getUniqueId());
                     current.trialParty=new TrialParty(current.scores.keySet().stream().map(Player::getUniqueId).toList());
+                    current.scores.keySet().forEach(member->current.rosterNames.put(member.getUniqueId(),member.getName()));
                     current.say("Trial roster locked • "+current.trialParty.summary());
                     getLogger().info(legacy.status());
                 } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
@@ -606,13 +635,20 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         boolean trial;
         TrialParty trialParty;
+        final Map<UUID,String> rosterNames=new HashMap<>();
+        final Set<UUID> zeroSurvivors=new HashSet<>();
+        Chronicle result(Legacy.State outcome){
+            return new Chronicle(legacy.attempt(),outcome,System.currentTimeMillis(),boss.getName(),m.tick(),
+                m.pillars.active(),m.tick()<400?0:m.progression.highest()+1,crossedRealm,
+                trialParty.snapshot(rosterNames,zeroSurvivors));
+        }
         boolean finishDefeat(){
             if(trialParty==null || m.phase()==Phase.CLEARED)return false;
             var outcome=trialParty.outcome();
             if(outcome==TrialParty.Outcome.CONTINUE)return false;
             if(outcome==TrialParty.Outcome.WIPE){
                 try {
-                    legacy.wipe();
+                    legacy.wipe(result(Legacy.State.WIPE));
                     getLogger().info(legacy.status());
                     say("Party wiped • no curse applied. An operator can recover the trial.");
                 } catch(Exception ex){trialError(ex);say("Wipe record failed. Check console.");}
@@ -902,7 +938,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void close(){
             if(trial && legacy!=null && legacy.state()==Legacy.State.ACTIVE)try {
-                legacy.interrupt();
+                legacy.interrupt(trialParty==null?null:result(Legacy.State.INTERRUPTED));
                 getLogger().info(legacy.status());
             } catch(Exception ex){trialError(ex);}
             landVessel();
@@ -1009,7 +1045,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(age==1){
                 if(trial)try {
                     UUID winner=trialParty.winner();
-                    legacy.complete(boss.getUniqueId(),winner);
+                    Chronicle archive=result(Legacy.State.COMPLETE);
+                    legacy.complete(boss.getUniqueId(),winner,archive);
+                    for(Player player:audience()){
+                        var earned=archive.honours(player.getUniqueId(),player==boss);
+                        if(!earned.isEmpty())player.sendMessage("Achievements • "+String.join(" • ",earned));
+                    }
+                    say("The sanctuary remembers. Use /absolute history in the lab.");
                     boss.sendMessage("Shattered Axiom awaits you. Use /absolute claim back in the lab.");
                     if(winner!=null){
                         Player recipient=Bukkit.getPlayer(winner);
@@ -2116,7 +2158,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                 for(Player p:scores.keySet()){
                     Vector v=p.getLocation().subtract(altar).toVector();
                     if(Math.hypot(v.getX(),v.getZ())>radius || !resolved.add(p.getUniqueId()))continue;
-                    if((realm.owns(altar.getWorld())?Journey.protectedAt(v.getX(),v.getY(),v.getZ()):Finale.protectedAt(v.getX(),v.getY(),v.getZ())))p.sendMessage("Sheltered • Absolute Zero survived");
+                    if((realm.owns(altar.getWorld())?Journey.protectedAt(v.getX(),v.getY(),v.getZ()):Finale.protectedAt(v.getX(),v.getY(),v.getZ()))){
+                        zeroSurvivors.add(p.getUniqueId());
+                        p.sendMessage("Sheltered • Absolute Zero survived");
+                    }
                     else score(p,20);
                 }
             }

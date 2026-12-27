@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.32.0 • End boss rehearsal
+# ABSOLUTE • 0.33.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -18,6 +18,24 @@ The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it
 Use `/absolute status` to check remaining fighters, deaths and withdrawals. A solo test with no fighters cannot wipe. With a party, combat continues while at least one fighter remains. Losing everyone to confirmed combat deaths records `WIPE`. The vessel returns home without a curse or completion lock. A disconnect, withdrawal or death before combat counts as a withdrawal. If the roster empties with any withdrawals, the result is `INTERRUPTED`. A failed transfer can also interrupt the trial. Both outcomes require an operator decision before retrying.
 
 Simulated hits never count as deaths. Opt-in ability damage still reserves one heart before server modifiers. Use disposable accounts and equipment for actual death tests. Keep the lab landing area clear of mobs. A player who dies on stage should return to the saved lab position after respawning.
+
+### Sanctuary and encounter history
+
+After a one-use trial, return to `absolute_lab`. Run `/absolute history` to see up to ten recent results, newest first. This includes normal interruptions and wipes. The date uses UTC. Duration counts encounter ticks at 20 ticks per second and excludes paused transfers. Damage sums actual boss HP removed. Remaining fighters exclude deaths and withdrawals. Older saves and abrupt process failures have no reconstructed statistics.
+
+After victory an operator with `absolute.lab` can stand at the centre of a clear nine-block-wide space and run `/absolute monument`. Step back to see the suspended light, seven pillars and inscription. Each disabled pillar has an obsidian cap. The rest have amethyst caps. Repeating the command moves the monument. It fades after 60 seconds of server time. Resetting clears it immediately. The record persists and the command can rebuild the display after restart.
+
+Use `/absolute achievements` for personal honours. These are plugin titles shown in chat. They are recorded only on trial completion, including runs using the operator finale shortcut. They confer no permissions or abilities.
+
+| Honour | Requirement |
+|---|---|
+| Witness to Creation | Be the vessel or on the roster at awakening |
+| The Seven Seals | Remain enrolled at victory after the group disabled all seven pillars |
+| Defier of Gravity | Remain enrolled, deal boss HP damage and reach Gravity or later as a party |
+| Beyond the End | Remain enrolled after the party completed the Null Realm crossing |
+| Outcome Accepted | Finish as a surviving fighter |
+| Survivor of Absolute Zero | Survive as an enrolled fighter and be inside a shelter when the strike reaches you |
+| The Fall of Divinity | Be the vessel at completion |
 
 ### Claiming the two keepsakes
 
@@ -309,7 +327,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.32.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.33.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

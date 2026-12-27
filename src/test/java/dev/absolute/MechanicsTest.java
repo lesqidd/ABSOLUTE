@@ -116,6 +116,34 @@ public class MechanicsTest {
         var stranger=java.util.UUID.randomUUID();
         try {
             var party=new TrialParty(java.util.List.of(owner,stranger));
+            var archiveFile=dir.resolve("archive");
+            try {
+                Legacy archive=new Legacy(archiveFile,world);
+                var players=java.util.List.of(new Chronicle.Fighter(stranger,"Scribe",75,true,true));
+                for(int i=1;i<=11;i++){
+                    archive.reserve(owner);
+                    var stopped=new Chronicle(i,Legacy.State.INTERRUPTED,1L,"Vessel",450,1,1,false,players);
+                    archive.interrupt(stopped);
+                    check(stopped.honours(stranger,false).isEmpty());
+                    archive.recover();
+                }
+                archive.reserve(owner);
+                var victory=new Chronicle(12,Legacy.State.COMPLETE,2L,"Vessel",18000,7,7,true,players);
+                archive.complete(owner,stranger,victory);
+                var loaded=new Legacy(archiveFile,world);
+                check(loaded.history().size()==10 && loaded.history().getFirst().attempt()==3);
+                check(loaded.history().getLast().equals(victory));
+                var all=new java.util.HashSet<>(victory.honours(stranger,false));
+                all.addAll(victory.honours(owner,true));
+                check(all.size()==7 && victory.honours(world,false).isEmpty());
+                var left=new Chronicle(12,Legacy.State.COMPLETE,2L,"Vessel",18000,7,7,true,
+                    java.util.List.of(new Chronicle.Fighter(stranger,"Scribe",75,false,true)));
+                check(left.honours(stranger,false).equals(java.util.List.of("Witness to Creation")));
+                System.out.println("PASS: seven honours, failed runs, withdrawn fighters and observer exclusion");
+                loaded.advance(loaded.grant(owner));
+                check(new Legacy(archiveFile,world).history().equals(archive.history()));
+                System.out.println("PASS: history retention, restart and reward settlement preservation");
+            } finally {java.nio.file.Files.deleteIfExists(archiveFile);}
             party.remove(owner,true);
             party.remove(owner,true);
             party.remove(world,true);
