@@ -67,6 +67,26 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        for(int players=0;players<=48;players++){
+            Mechanics scaled=new Mechanics(true);
+            scaled.awaken();
+            for(int tick=1;tick<400;tick++)scaled.advance(48);
+            check(scaled.progression.roster()==-1);
+            scaled.advance(players);
+            int cap=players<=5?800:players>=30?3800:200+120*players;
+            check(scaled.hp()==cap&&scaled.progression.roster()==players);
+            scaled.advance(0);scaled.advance(48);
+            check(scaled.hp()==cap&&scaled.progression.maximum()==cap);
+            scaled.hit(false);scaled.restoreHp(5000);check(scaled.hp()==cap);
+            int[] steps={100,85,70,55,40,25,10};
+            for(int i=1;i<7;i++){
+                int boundary=cap*steps[i]/100;
+                check(scaled.progression.threshold(i)==boundary);
+                scaled.progression.observe(boundary+1);check(!scaled.unlocked(i));
+                scaled.progression.observe(boundary);check(scaled.unlocked(i));
+            }
+        }
+        System.out.println("PASS: 49 roster sizes, fixed scaling, healing cap and phase percentages");
         TickProfile stats=new TickProfile();
         check(stats.size()==0&&stats.p95()==0);
         for(int i=1;i<=100;i++)stats.sample(1,i,7,8,9,i*50000000L);

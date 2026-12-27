@@ -141,3 +141,12 @@ Added /absolute profile, profile clear and profile bench. See ROADMAP.md and PER
 - Server — Paper 1.21.11 build 133 completed all three stages. Confirmed no valid benchmark displays remained. Clearing samples and manually cancelling another run worked. Production remained disabled. External auth key and version requests failed.
 - Client — no players connected. Multiplayer and client profiling remain open.
 - Independent review — none verified.
+
+## 0.18.0 • Group scaling and connected tests
+
+Boss HP freezes at tick 400 using enrolled fighters. Thresholds and rewind caps scale with that maximum. Living non-spectators may join late before the finale, subject to journey registration and the 48-fighter cap. Production disabled.
+
+- Simulation — clean Gradle build passed with roster sizes 0–48, frozen scaling, healing limits and each percentage boundary.
+- Server — isolated Paper build 133, localhost only, disposable flat world and synthetic account names. First elevated fixture failed and players fell. Retested on flat ground. The server stopped cleanly. External auth key and version requests failed. See PERFORMANCE.md for spikes.
+- Automated clients — eight Mineflayer connections. Unauthorised start rejected. Six initial fighters locked 920 HP, a seventh joined and disconnected, and a hit reduced health to 910 without changing the maximum. Reset restored an empty hotbar and original slot. A separate six-fighter journey reached Phase VI by melee, moved all seven participants, rejected a second finale trigger, and returned everyone after an accelerated finale. No pending return files remained. Boss disconnect during another awakening returned the lab to idle with no item or block displays detected in the lab.
+- Human clients and independent review — none. Visuals, authenticated identity, full-duration combat and human balance remain open.

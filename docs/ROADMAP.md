@@ -1,6 +1,6 @@
-# ABSOLUTE release tracker • rehearsal 0.17.0
+# ABSOLUTE release tracker • rehearsal 0.18.0
 
-The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has reached milestone 11. Its version number counts development iterations. No production launch is enabled.
+The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
 | # | Milestone | Evidence so far | Next verification or implementation |
 |---|---|---|---|
@@ -12,10 +12,10 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 6 | Matter, Space, Time and Dimensions | Rehearsal powers and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
 | 7 | Causality and combinations | Ten pair previews, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
 | 8 | Environment and pillars | Seven objectives, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |
-| 9 | Null Realm and finale | Journey, landing checks, five shelters and survival timer | Test live cancellation, reconnects, escape routes and actual survival outcomes |
+| 9 | Null Realm and finale | Seven automated clients transferred and returned after accelerated finale | Test live cancellation, reconnects, escape routes and actual survival outcomes |
 | 10 | Assets and audio | Axiom pack, six finale effects and generated previews | Finish ability sounds, wearable art and pack delivery, verify on clean clients |
-| 11 | Visual polish and profiling | Rolling profiler and synthetic server benchmark | Measure actual encounters with connected players and adjust visual budgets |
-| 12 | Multiplayer balancing and candidate | Pending | Compare group sizes, accessibility, counterplay, server load and frame times |
+| 11 | Visual polish and profiling | Rolling profiler, synthetic benchmark and two connected samples | Investigate activation and transfer spikes, measure client frames |
+| 12 | Multiplayer balancing and candidate | Frozen HP scaling and eight automated clients | Compare group sizes, accessibility, counterplay, server load and frame times |
 | 13 | Verified release | Pending | Validate End progression, permanent curse, one-time completion, rewards, recovery and distribution |
 
 Before release, run the separate checklist in section 41 of MASTER_SPEC.md. Production prerequisites include the dragon replacement, exit portal, one-time event record, curse and unique rewards. These features cannot be signed off from simulated damage or a successful server startup.

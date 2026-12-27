@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.17.0 • Performance rehearsal
+# ABSOLUTE • 0.18.0 • Group scaling rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -8,7 +8,7 @@ This is a practice prototype. Use a separate Paper 1.21.11 test server running J
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar.
-7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting 800 HP starts the finale.
+7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
 Practice counts simulated boss HP and attack scores. Ordinary hazards, unrelated PvP, inventory consumption and other game events still apply. Use only enrolled fighters in the test area. This prototype has no crash journal. The vessel inventory is locked during practice. No swords, health or items are awarded on completion.
@@ -155,7 +155,7 @@ Each completed pillar adds 50% to future cooldowns for skills in its school. Exi
 
 Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold Axiom and type ABSOLUTE as usual. Standard practice still unlocks all seven authorities immediately. In phased practice each unlock stays available after healing. Locked attempts spend no stability or cooldown. Combinations require both schools. The finale unlocks all schools until its existing input lock. Pillars remain independently available. To practise Dimensions inside the Null Realm, enter the realm before starting. In phases mode Phase VI does not move players automatically. Use journey mode for automatic transfer.
 
-| Phase | Vessel HP on first entry | New power |
+| Phase | Vessel HP for 0–5 fighters | New power |
 |---|---|---|
 | I | 800 | Energy |
 | II | 680 or below | Gravity |
@@ -173,7 +173,7 @@ Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass block
 
 Start in absolute_lab with /absolute rehearsal journey instead of /absolute rehearsal start. This prepares the realm and enables health-based progression. Enrol with /absolute join before the transition. Maximum party size is one vessel and 48 fighters. Hold Axiom and type ABSOLUTE.
 
-At 200 simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin writes per-player return files to plugins/Absolute/returns before teleporting. A failed check or teleport ends practice and attempts to return anyone who moved.
+At 25% simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin writes per-player return files to plugins/Absolute/returns before teleporting. A failed check or teleport ends practice and attempts to return anyone who moved.
 
 HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north for a particle eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
 
@@ -198,3 +198,9 @@ The six new effects use distinct heartbeat transients, a metal catch, seven appr
 Use an account with absolute.lab or the server console. Run /absolute profile during rehearsal or after reset for the most recent 1,200 scheduled updates. /absolute profile clear starts a fresh sample. Starting a new rehearsal clears previous data. This measures the scheduled update, excluding separate event handlers. Server time comes from Paper's end-of-tick event. TPS uses the wall time between the first and last completed sample. Particles count emissions, not received packets. Heap usage is for the whole JVM at report time.
 
 Run /absolute profile bench while practice is idle. This prepares the Null Realm if needed. The test needs an empty realm and cancels if anyone enters it. /absolute rehearsal reset also cancels. Each stage warms up for 40 ticks, then samples 200 ticks. Look in the server log for idle, orbit and overlap results plus the cleanup count. The orbit stage moves seven block displays and draws one ring every other tick. Overlap uses 31 displays and seven rings. All three stages keep the same four chunks loaded. Use a separate playtest with actual clients to measure combat, network load and rendering.
+
+## Group scaling
+
+Combat locks the roster when the 20-second awakening ends. Only enrolled, living non-spectator fighters count. The vessel is excluded. Bring up to 48 fighters. Practice uses 800 HP for 0–5 fighters, adds 120 per fighter above five and caps at 3,800 for 30 or more. All health gates use the same percentages. A six-fighter group starts at 920 HP and unlocks Gravity at 782 HP.
+
+Late fighters can join before the finale, except once the journey transfer starts. Adding or losing a fighter never changes the locked maximum. Rewind cannot exceed that maximum. Spectators may watch but do not participate. Use /absolute status to inspect current and maximum HP, and /absolute profile to see the recent peak fighter count.

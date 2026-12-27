@@ -557,6 +557,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
         void join(Player p){
+            if(p.getGameMode()==GameMode.SPECTATOR||p.isDead()){
+                p.sendMessage("Spectators can watch without joining.");return;
+            }
+            if(scores.containsKey(p)){p.sendMessage("Already enrolled.");return;}
+            if(scores.size()>=48){p.sendMessage("Practice is full.");return;}
+            if(m.finale.active()){p.sendMessage("Registration closed for the finale.");return;}
+            if(m.progression.roster()>=0)p.sendMessage("Late entry • boss health is already fixed.");
             surface(p,true);
             scores.putIfAbsent(p,0);if(!m.finale.intro(m.tick()))p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
@@ -568,7 +575,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(exiled==p)returnExile();
             returnHome(p);
         }
-        String summary(){return (m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
+        String summary(){return (m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+"/"+m.progression.maximum()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -723,14 +730,14 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void update(){
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
-            for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
+            for(Player p:List.copyOf(scores.keySet()))if(!near(p)||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)leave(p);
             if(paused()){journeyTick();return;}
-            m.advance();transition();phaseCue();drift(m.tick());
+            m.advance(scores.size());transition();phaseCue();drift(m.tick());
             if(m.phase()==Phase.CLEARED){aftermath();return;}
             eclipse(m.tick());
             int t=m.tick();
             if(t!=400)bladeTick(t);
-            if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
+            if(t%5==0){bar.name(Component.text(summary()));bar.progress((float)m.hp()/m.progression.maximum());}
             if(finishTick(t))return;
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
@@ -784,7 +791,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 var title=net.kyori.adventure.title.Title.title(Component.text("ABSOLUTE"),Component.text("The Final Authority"));
                 boss.showTitle(title);
                 scores.keySet().forEach(player->player.showTitle(title));
-                if(m.progression.phased)say("Phase 1 • Energy unlocked. Reach 680 HP to unlock Gravity.");
+                say("Combat begins • "+m.progression.roster()+" fighters • "+m.hp()+" HP locked.");
+                if(m.progression.phased)say("Phase 1 • Energy unlocked. Reach "+m.progression.threshold(1)+" HP to unlock Gravity.");
                 else say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
                 raisePillars();
             }

@@ -43,9 +43,14 @@ final class Mechanics {
         phase = Phase.AWAKENING;
         return true;
     }
-    void advance() {
+    void advance(){advance(0);}
+    void advance(int fighters) {
         if (phase == Phase.WAITING || phase == Phase.CLEARED) return;
-        if (++clock == 400) phase = Phase.ENERGY;
+        if (++clock == 400){
+            progression.freeze(fighters);
+            hp=progression.maximum();
+            phase=Phase.ENERGY;
+        }
         stability.tick(clock,finale.age(clock));
         if(finale.complete(clock))phase=Phase.CLEARED;
     }
@@ -63,7 +68,7 @@ final class Mechanics {
         if(phase==Phase.ENERGY && seals>0) seals--;
     }
     void restoreHp(int previous){
-        if(phase==Phase.ENERGY && !finale.active())hp=Math.clamp(previous,hp,Math.min(800,hp+60));
+        if(phase==Phase.ENERGY && !finale.active())hp=Math.clamp(previous,hp,Math.min(progression.maximum(),hp+60));
     }
     void hit(boolean ranged){
         if(phase!=Phase.ENERGY || (ranged && guarding())) return;
