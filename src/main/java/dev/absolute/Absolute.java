@@ -248,10 +248,10 @@ public final class Absolute extends JavaPlugin implements Listener {
         void leave(Player p){
             if(scores.remove(p)!=null)p.hideBossBar(bar);
             frozen.remove(p);
-            nextHit.remove(p);
+            nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
         }
-        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | Seal "+m.seals()+" | "+scores.size()+" fighters";}
+        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Seal "+m.seals()+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
@@ -272,7 +272,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         void update(){
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
-            m.advance();
+            m.advance();transition();
             int t=m.tick();
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
             if(m.phase()!=Phase.CLEARED && finishTick(t))return;
@@ -347,7 +347,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             tickRealm(t);
             tickTime(t);
-            fateTick(t);
+            hazardTick(t);fateTick(t);
             int school=school();
             attacks.removeIf(a->a.step(t));
             updateStones(t);
@@ -377,13 +377,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             for(int i=0;i<7;i++){
                 double a=i*2*Math.PI/7+(Math.min(t,400)-80)*.045+Math.max(t-400,0)*.009;
                 double r=.15+1.45*smooth((t-80)/45d)+.65*smooth((t-140)/60d)-1.05*blend;
+                int drift=m.stability.stage().ordinal();
+                a+=drift*.045*Math.sin(i+t*.09);
+                if(drift>=2)r+=.08*drift*Math.sin(i*3+t*.15);
                 Location loc=boss.getLocation().add(0,1.4+blend*(.45+r*Math.sin(a)),0)
                     .add(side.clone().multiply(r*Math.cos(a)))
                     .add(f.clone().multiply((1-blend)*r*Math.sin(a)-blend*.9));
                 loc.setPitch(0);
                 props.get(i).teleport(loc);
                 if(t<400 || t%4==0){
-                    int tint=palette[t<400?i:school()];
+                    if(drift>=3&&(i+t/8)%3==0)continue;
+                    int tint=drift>=3?0xff2845:palette[t<400?i:school()];
                     loc.getWorld().spawnParticle(Particle.DUST,loc,1,0,0,0,0,
                         new Particle.DustOptions(Color.fromRGB(tint),1.2f));
                 }
@@ -727,7 +731,72 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.getInventory().setHeldItemSlot(0);
 
         }
+        final Map<Player,Timeline<Location>> trails=new HashMap<>();
+        final List<Location> marks=new ArrayList<>();
+        Location seamStart,orbStart;
+        Vector seamAxis;
+        int impact;
+        Stability.Stage previous=Stability.Stage.ASCENDED;
+        int worst;
+        void transition(){
+            Stability.Stage current=m.stability.stage();
+            if(previous==current)return;
+            if(current.ordinal()>previous.ordinal()){
+                if(worst<1)say("Aethros • You have demonstrated your authority.");
+                if(worst<3&&current.ordinal()>=3)say("Aethros • You have nothing left to prove. Surrender the blade.");
+                if(worst<4&&current.ordinal()>=4)say("Aethros • So you have chosen the same ending.");
+                sound(Sound.BLOCK_GLASS_BREAK);
+            }
+            worst=Math.max(worst,current.ordinal());previous=current;
+        }
+        void hazardTick(int t){
+            if(t%5==0)for(Player p:scores.keySet())
+                trails.computeIfAbsent(p,k->new Timeline<>()).sample(t,p.getLocation(),0);
+            if(impact==0)return;
+            if(t%4==0){
+                for(Location point:marks)ring(point,orbStart==null?3:5,false);
+                if(orbStart!=null){
+                    double u=smooth(1-(impact-t)/60d);
+                    Location centre=orbStart.clone().add(marks.getFirst().toVector().subtract(orbStart.toVector()).multiply(u))
+                        .add(0,1+6*Math.sin(Math.PI*u),0);
+                    for(int i=0;i<24;i++){
+                        double y=(i+.5)/12-1;
+                        double a=i*2.4+t*.1,r=Math.sqrt(1-y*y);
+                        dot(centre.clone().add(r*Math.cos(a),y,r*Math.sin(a)),i%3==0);
+                    }
+                }
+                if(seamStart!=null){
+                    Vector side=new Vector(seamAxis.getZ(),0,-seamAxis.getX());
+                    for(int i=0;i<=24;i++){
+                        Location line=seamStart.clone().add(seamAxis.clone().multiply(i));
+                        boolean bridge=!Hazards.seam(i,0,0);
+                        for(int j=-2;j<=2;j+=2)dot(line.clone().add(side.clone().multiply(j)).add(0,.2,0),bridge);
+                    }
+                }
+            }
+            if(t<impact)return;
+            for(Player p:scores.keySet()){
+                Location loc=p.getLocation();
+                if(seamStart!=null){
+                    Vector d=loc.toVector().subtract(seamStart.toVector());
+                    if(Hazards.seam(d.dot(seamAxis),d.getX()*seamAxis.getZ()-d.getZ()*seamAxis.getX(),d.getY()))score(p,8);
+                }
+                for(Location point:marks){
+                    Vector d=loc.toVector().subtract(point.toVector());
+                    if(Hazards.zone(d.getX(),d.getY(),d.getZ(),orbStart==null?3:5)){
+                        score(p,orbStart==null?7:10);break;
+                    }
+                }
+            }
+            sound(Sound.ENTITY_GENERIC_EXPLODE);
+            marks.clear();seamStart=orbStart=null;impact=0;
+        }
+        boolean permitted(){
+            if(m.stability.permitsCombo(m.finale.active()))return true;
+            combo.cancel();boss.sendMessage("Stability at 1%. Use basic attacks until recovery.");return false;
+        }
         void prime(){
+            if(!permitted())return;
             int slot=school(),now=m.tick();
             if(combo.armed(now)){combo.cancel();boss.sendMessage("Combination cancelled.");return;}
             if(combo.left(now)>0){boss.sendMessage("Combination ready in "+((combo.left(now)+19)/20)+"s");return;}
@@ -738,12 +807,35 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void combine(){
             int now=m.tick();
+            if(!permitted())return;
             Combo recipe=combo.commit(school(),now,memory!=null&&now-memory.fire<=200);
             if(recipe==null){boss.sendMessage("Invalid pair or missing recent attack. No cooldown spent.");return;}
             Location origin=boss.getLocation();
             Vector aim=flat(origin),side=new Vector(aim.getZ(),0,-aim.getX());
             Set<Player> shared=new HashSet<>();
+            if(!m.finale.active())m.stability.spend(18,now);
             switch(recipe){
+                case COLLAPSE -> {
+                    orbStart=origin;
+                    marks.add(origin.clone().add(aim.clone().multiply(14)));
+                    impact=now+60;
+                    say("Celestial Collapse • leave the five-block ring!");
+                }
+                case SEAM -> {
+                    seamStart=origin;seamAxis=aim;impact=now+50;
+                    say("World Fracture • cross on the white bridge or leave the seam.");
+                }
+                case DISPLACEMENT -> {
+                    for(Player player:scores.keySet()){
+                        Timeline<Location> trail=trails.get(player);
+                        var past=trail==null?null:trail.back(now,x->true);
+                        if(past!=null)marks.add(past.pose());
+                        if(marks.size()==6)break;
+                    }
+                    if(marks.isEmpty())marks.add(origin.clone().add(aim.clone().multiply(8)));
+                    impact=now+60;
+                    say("Temporal Displacement • leave the marked echoes.");
+                }
                 case HORIZON -> {
                     for(int i=2;i<12;i++){
                         Attack spoke=new Attack(origin,aim.clone().rotateAroundY(i*Math.PI/6),now+36,16);
@@ -826,15 +918,17 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say("OUTCOME REJECTED • Survive 60 seconds");
                 sound(Sound.BLOCK_END_PORTAL_SPAWN);
             }
-            bar.name(Component.text("SURVIVE • "+f.seconds(t)+"s"));
+            bar.name(Component.text("SURVIVE • "+f.seconds(t)+"s • Stability "+m.stability.value()+"%"));
             bar.progress(Math.clamp((1200-age)/1200f,0f,1f));
             if(!f.locked(t))return false;
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
-                attacks.clear();fields.clear();combo.cancel();
+                attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
+                seamStart=orbStart=null;
                 say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
                 boss.getInventory().setHeldItemSlot(8);
             }
+            if(t%2==0&&!f.strike(t))orbit(t);
             if(t%3==0)ring(altar,4,true);
             if(f.strike(t) && !f.complete(t)){
                 if(age==1060)sound(Sound.ENTITY_GENERIC_EXPLODE);

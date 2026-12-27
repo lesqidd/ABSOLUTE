@@ -1,5 +1,5 @@
 plugins { java }
-version = "0.8.0-rehearsal"
+version = "0.9.0-rehearsal"
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 repositories {
     mavenCentral()

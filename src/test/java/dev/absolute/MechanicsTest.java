@@ -19,7 +19,26 @@ public class MechanicsTest {
         }
         Combo.Window window=new Combo.Window();
         check(!window.arm(8,0)&&window.arm(6,0)&&window.commit(4,1,false)==null&&window.left(1)==0);
-        System.out.println("PASS: four pairs, both orders, cancellation, expiry, cooldown and missing replay");
+        System.out.println("PASS: seven pairs, both orders, cancellation, expiry, cooldown and missing replay");
+        Stability meter=new Stability();
+        check(meter.value()==100);
+        int[] thresholds={75,50,25,10,1};
+        for(int n:thresholds){
+            meter.spend(meter.value()-n,10);
+            check(meter.value()==n&&meter.stage().ordinal()==Math.min(4,1+(75-n)/25+(n<=10?1:0)));
+        }
+        meter.spend(18,20);check(!meter.permitsCombo(false)&&meter.permitsCombo(true));
+        meter.tick(179,-1);check(meter.value()==1);
+        meter.tick(180,-1);check(meter.value()==2);
+        check(!Hazards.seam(10,0,0)&&!Hazards.seam(14,2,0)&&Hazards.seam(15,2,0));
+        check(!Hazards.seam(-1,0,0)&&!Hazards.seam(20,2.1,0)&&!Hazards.seam(20,0,3));
+        check(Hazards.zone(3,2,4,5)&&!Hazards.zone(3,3,4,5)&&!Hazards.zone(3,0,4,3));
+        Mechanics sim=new Mechanics();sim.awaken();
+        for(int i=0;i<400;i++)sim.advance();
+        check(sim.cast(BARRIER)&&!sim.cast(BARRIER)&&sim.stability.value()==95);
+        sim.stability.spend(100,400);
+        check(sim.cast(LANCE)&&sim.stability.value()==1&&!sim.finale.active());
+        System.out.println("PASS: stability stages, recovery, cast charging, zone and seam boundaries");
         Mechanics m=new Mechanics();
         m.advance();
         check(m.tick()==0 && !m.cast(PULSE));
@@ -50,6 +69,7 @@ public class MechanicsTest {
             m.advance();
             check(m.finale.locked(m.tick())==(i>=700));
             check(m.finale.strike(m.tick())==(i>=1060));
+            check((m.stability.value()==0)==(i>=1060));
             check((m.phase()==Phase.CLEARED)==(i==1200));
             if(i>=700)check(!m.cast(PULSE));
         }
@@ -62,7 +82,7 @@ public class MechanicsTest {
         check(lane(40,1,40) && !lane(-1,0,40) && !lane(41,0,40) && !lane(10,-1.2,40));
         check(pulse(3,0,3) && !pulse(3,1,3) && !pulse(1,0,3));
         check(smooth(-1)==0 && smooth(0.5)==0.5 && smooth(2)==1);
-        check(new Mechanics().hp()==800);
+        check(new Mechanics().hp()==800 && new Mechanics().stability.value()==100);
         check(force(0,7)==0 && force(7.1,7)==0 && force(7,7)==.34);
         check(force(1,7)>0 && force(1,7)<force(3,7));
         check(front(.5,1) && !front(.49,1) && !front(-1,1) && !front(0,0));

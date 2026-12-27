@@ -60,3 +60,12 @@ Added Reality Severance, Astral Rupture and Paradox alongside the fixed-spoke Ev
 - Server — Paper 1.21.11 build 133 loaded 0.8.0, reported production disabled, verified six realm landing points and accepted reset and stop. External auth key and version fetches failed.
 - Client — no connected players. Input, particle readability, hit registration and cleanup still need in-game checks.
 - Independent review — no new review verified.
+
+## 0.9.0 • Stability rehearsal
+
+Seven pairs now include Celestial Collapse, World Fracture and Temporal Displacement. Particle previews use a fixed landing point and simulated seam. Stability costs, recovery and warnings are provisional. No production activation.
+
+- Simulation — clean JDK 21 Gradle build passed, including seven recipes in either order, recovery, floor, skill costs, strike timing and zone geometry.
+- Server — isolated Paper 1.21.11 build 133 restored the realm, verified six landing points, reported production disabled, accepted reset and shut down cleanly. External authentication key and version fetches failed.
+- Client — no connected player tests of targeting, visuals or score overlap.
+- Independent review — none verified.

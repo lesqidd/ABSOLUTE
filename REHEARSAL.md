@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.8.0 • Combination rehearsal
+# ABSOLUTE • 0.9.0 • Stability rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -93,6 +93,9 @@ Select the first slot, press F, select its partner and click within three second
 | 1 + 2 | Event Horizon | Dodge ten fixed spokes during the 1.8-second warning. One score per fighter. |
 | 1 + 4 | Reality Severance | Avoid the eight-block approach and the offset 22-block exit. They fire at 1.6 and 2.4 seconds and share one hit per fighter. |
 | 1 + 6 | Astral Rupture | Three parallel lanes fire 0.7 seconds apart. Watch for a white floor ring at each gate shortly before impact. Each lane can score separately. |
+| 2 + 3 | Celestial Collapse | A particle sphere arcs to a fixed point 14 blocks ahead. Exit the five-block circle within three seconds. |
+| 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
+| 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
 | 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
 
 During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. The hotbar uses vanilla icons. The shard pack is optional.
@@ -102,3 +105,9 @@ On slot 7, right-click to absorb half of each incoming hit rounded down for thre
 ## Testing the finale
 
 Use /absolute rehearsal finale with absolute.lab during combat to skip to the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
+
+## Reality Stability
+
+The boss bar shows stability separately from HP. Each successful combination spends 18 points. Skills with cooldowns of at least 15 seconds spend five. Recovery starts after eight seconds without spending and restores one point every two seconds. At 1%, combinations pause until recovery. Basic attacks remain usable. Try a reset and verify the next run begins at 100%.
+
+The halo starts to drift at 75%, fractures at 50%, turns crimson at 25% and becomes unstable at 10%. Aethros sends text warnings once per threshold per run. During the finale, normal costs and recovery stop. The remaining meter drains to zero at the strike, 53 seconds in. The 35-second input lock still applies.

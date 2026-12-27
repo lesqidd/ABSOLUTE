@@ -23,6 +23,7 @@ final class Mechanics {
         return distance>0 && dot>=distance*.5;
     }
     final Finale finale=new Finale();
+    final Stability stability=new Stability();
     private int barrierUntil;
     boolean barrier(){return clock<barrierUntil;}
     private Phase phase = Phase.WAITING;
@@ -40,11 +41,13 @@ final class Mechanics {
     void advance() {
         if (phase == Phase.WAITING || phase == Phase.CLEARED) return;
         if (++clock == 400) phase = Phase.ENERGY;
+        stability.tick(clock,finale.age(clock));
         if(finale.complete(clock))phase=Phase.CLEARED;
     }
     int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
     boolean cast(Skill skill) {
         if (phase != Phase.ENERGY || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
+        if(!finale.active() && skill.cooldown>=300)stability.spend(5,clock);
         if(skill==Skill.BARRIER) barrierUntil=clock+60;
         next.put(skill,clock+skill.cooldown);
         if(skill == Skill.REFLECTION) guardUntil=clock+40;
