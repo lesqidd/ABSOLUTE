@@ -1,10 +1,10 @@
-# ABSOLUTE • 0.25.0 • Vessel ascension rehearsal
+# ABSOLUTE • 0.26.0 • The Absolute Form rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
 1. Set level-name=absolute_lab on the test server before generating the world. Use a flat open area with at least 40 blocks of clear ground and PvP enabled for sparring.
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
-3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
+3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles, eight ornament models and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for vanilla item stand-ins.
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. Stand still on level ground for the 20-second intro. Leave six blocks of air above the floor. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
@@ -252,3 +252,13 @@ Stand within half a block of the altar where you started practice. Use a flat, s
 At seven seconds the stones begin to move and seven coloured trails spiral in from the glyphs. The vessel rises four blocks over three seconds, holds for six ticks, then descends as the halo forms. The vessel is back on the ground at thirteen seconds. Combat begins at twenty seconds.
 
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
+
+## The Absolute Form
+
+Use the matching Absolute-Shards.zip and set shard-pack to true in plugins/Absolute/config.yml before restarting. Install the pack on each client. With the flag off, vanilla items mark each piece. The Axiom-States.png contact sheet shows the model geometry from the front.
+
+Watch seconds 14–17. Seven crown points spiral into place, followed by the two pauldrons, two floating splinters and the chest seal. These are temporary item displays. They never occupy equipment slots or grant armour points. Existing equipment stays visible and may overlap the ornaments.
+
+Cycle slots 1–7 during combat. Energy pulses, Gravity stretches, Matter steps, Space folds, Time ticks, Dimensions sways and Causality ripples. The two halo rings rotate in opposite directions. As boss health falls, the ring develops gaps and the crown wobbles. Outcome Rejected switches the ornaments to fractured models and the halo to white. During Absolute Zero, the crown contracts and the armour fades before the strike.
+
+Check first-person visibility, quick turns, crouching, movement and the view from a nearby fighter. Reset during reconstruction to check that only the temporary displays disappear.

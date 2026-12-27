@@ -190,6 +190,17 @@ public class MechanicsTest {
         }
         check(Axiom.threadRadius(0)==3 && Math.abs(Axiom.threadRadius(1)-.7)<1e-9);
         System.out.println("PASS: vessel height, lift speed, descent and spiral bounds");
+        for(int i=0;i<Regalia.COUNT;i++){
+            check(Regalia.pose(i,Regalia.start(i),-1,0,0).scale()==0);
+            var assembled=Regalia.pose(i,340,-1,0,0);
+            check(assembled.scale()==1 && (i>=7 || assembled.y()>2));
+            check(Regalia.pose(i,1400,900,1,0).scale()==0);
+            check(Regalia.pose(i,1400,860,1,0).scale()==.5f);
+            check(Regalia.model(i,true).endsWith("_fractured"));
+        }
+        for(int i=0;i<9;i++)for(int t=0;t<500;t++)
+            check(Math.abs(Regalia.ripple(i,t,t*.013))<=.18);
+        System.out.println("PASS: crown clearance, armour assembly, aura limits and finale collapse");
         int stones=0;
         for(int t=0;t<=410;t++){
             int index=Axiom.stoneIndex(t);

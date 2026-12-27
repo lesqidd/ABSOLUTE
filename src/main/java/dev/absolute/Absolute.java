@@ -564,7 +564,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 party.size(),waitNanos/1e6,slowestMove/1e6));
             crossedRealm=true;
             for(Display d:props)d.remove();
-            props.clear();Arrays.fill(shown,null);shownProgress=-1;
+            props.clear();Arrays.fill(ornaments,null);Arrays.fill(shown,null);shownProgress=-1;
             altar=realm.at(0,0);altar.setYaw(boss.getLocation().getYaw());
             party=null;arrivals.clear();announced=5;spawnShards();raisePillars();orbit(m.tick());
             say("Null Realm • Dimensions unlocked. Combat resumes.");
@@ -901,6 +901,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             int t=m.tick();
             if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress((float)m.hp()/m.progression.maximum());}
+            if(t>=280 && t%2==0)regalia(t);
             if(finishTick(t))return;
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
@@ -995,6 +996,70 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         final int[] palette={0xffbc54,0xb985ff,0x6de6a2,0x59dbff,0xffe88c,0xf089ff,0xff586e,0xd4faff,0xffffff};
+        final ItemDisplay[] ornaments=new ItemDisplay[Regalia.COUNT];
+        final boolean[] fractured=new boolean[Regalia.COUNT];
+        ItemStack ornament(int index,boolean cracked){
+            Material fallback=cracked?Material.QUARTZ:index<7?Material.GOLD_NUGGET:
+                    index<9?Material.NETHERITE_SCRAP:Material.AMETHYST_SHARD;
+            ItemStack item=new ItemStack(fallback);
+            if(customBlade)item.editMeta(meta->meta.setItemModel(
+                new NamespacedKey(Absolute.this,Regalia.model(index,cracked))));
+            return item;
+        }
+        void regalia(int t){
+            int age=m.finale.age(t);
+            if(age>=900){
+                for(int i=0;i<ornaments.length;i++)if(ornaments[i]!=null){
+                    ornaments[i].remove();ornaments[i]=null;
+                }
+                return;
+            }
+            boolean cracked=m.finale.active();
+            double strain=cracked?1:1-m.hp()/(double)m.progression.maximum();
+            Location feet=boss.getLocation();
+            Vector forward=flat(feet),side=new Vector(forward.getZ(),0,-forward.getX());
+            double crouch=Math.max(0,1.62-boss.getEyeHeight());
+            for(int i=0;i<ornaments.length;i++){
+                if(t<Regalia.start(i))continue;
+                var pose=Regalia.pose(i,t,age,strain,crouch);
+                Location at=feet.clone().add(side.clone().multiply(pose.side()))
+                    .add(forward.clone().multiply(pose.forward())).add(0,pose.y(),0);
+                at.setPitch(0);at.setYaw(feet.getYaw()+(float)Math.toDegrees(pose.yaw()));
+                float scale=pose.scale()*(customBlade?1f:i<7?.26f:.38f);
+                ItemDisplay piece=ornaments[i];
+                if(piece==null){
+                    final int index=i;
+                    piece=feet.getWorld().spawn(at,ItemDisplay.class,d->{
+                        d.setPersistent(false);d.setTeleportDuration(2);d.setInterpolationDuration(2);
+                        d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                        d.setBrightness(new Display.Brightness(15,15));
+                        d.setItemStack(ornament(index,cracked));
+                    });
+                    ornaments[i]=piece;props.add(piece);fractured[i]=cracked;
+                }else{
+                    if(fractured[i]!=cracked){
+                        piece.setItemStack(ornament(i,cracked));fractured[i]=cracked;
+                    }
+                    piece.teleport(at);
+                }
+                if(t<=Regalia.start(i)+20 || age>=820 || piece.getTicksLived()<=2){
+                    piece.setInterpolationDelay(0);
+                    piece.setTransformationMatrix(new org.joml.Matrix4f().scale(Math.max(.001f,scale)));
+                }
+            }
+            if(t<340 || t%4!=0 || age>=700)return;
+            int slot=t<400?0:school();
+            int tint=cracked?0xfffaf0:palette[slot];
+            var dust=new Particle.DustOptions(Color.fromRGB(tint),.85f);
+            Location center=feet.clone().subtract(forward.clone().multiply(.8)).add(0,1.62-crouch,0);
+            for(int layer=0;layer<2;layer++)for(int j=0;j<14;j++){
+                if(j%7==0 || (strain>.65 && j%4==0))continue;
+                double a=j*Math.PI/7+(layer==0?1:-1)*t*.034;
+                double r=1.08+layer*.24+Regalia.ripple(slot,t,a)+strain*.16*Math.sin(3*a+t*.18);
+                Location point=center.clone().add(side.clone().multiply(r*Math.cos(a))).add(0,r*Math.sin(a),0);
+                particles++;point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,dust);
+            }
+        }
         void spawnShards(){
                 for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
                     ItemStack shard=new ItemStack(Material.IRON_SWORD);

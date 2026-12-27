@@ -10,7 +10,7 @@ public final class AxiomPack {
     static final int[] colors={0x161729,0x45475f,0xabbace,0xe2ae5e,0x8052cf,0x69efff,0xff385e,0xfffaf1};
     static final String[] faces={"north","south","east","west","up","down"};
     static final StringJoiner textures=new StringJoiner(",");
-    static final BufferedImage sheet=new BufferedImage(1400,604,BufferedImage.TYPE_INT_RGB);
+    static final BufferedImage sheet=new BufferedImage(1400,1040,BufferedImage.TYPE_INT_RGB);
     static final Graphics2D g=sheet.createGraphics();
     static final String display="""
         "display":{
@@ -82,6 +82,72 @@ public final class AxiomPack {
         Files.writeString(root.resolve("models/item/"+key+".json"),"{"+display+",\"textures\":{\"particle\":\"#steel\","+textures+"},\"elements\":["+elements+"]}");
         Files.writeString(root.resolve("items/"+key+".json"),"{\"model\":{\"type\":\"minecraft:model\",\"model\":\"absolute:item/"+key+"\"}}");
     }
+    static void regalia(Path root)throws Exception{
+        String[] keys={"spire","mantle","seal","splinter"};
+        String[] labels={"CROWN  /  ×7","PAULDRON  /  ×2","CHEST SEAL","SPLINTER  /  ×2"};
+        g.setColor(new Color(colors[3]));g.setFont(new Font("SansSerif",Font.BOLD,21));
+        g.drawString("T H E   A B S O L U T E   F O R M     /     I N T A C T    +    F R A C T U R E D",32,650);
+        for(int i=0;i<4;i++){
+            int left=12+i*345;
+            g.setColor(new Color(0x111324));g.fillRect(left,680,336,340);
+            g.setColor(new Color(0xe7e6f9));g.setFont(new Font("SansSerif",Font.BOLD,15));
+            g.drawString(labels[i],left+18,712);
+            for(int f=0;f<2;f++){
+                boolean broken=f>0;
+                int trim=broken?2:3,light=broken?7:5;
+                parts.clear();
+                switch(i){
+                    case 0 -> {
+                        add(0,6,3.5,.65,1.1,trim);
+                        add(0,6.65,2.4,1.7,1.05,0);
+                        add(0,6.8,1,1.25,1.3,light);
+                        for(int sign:new int[]{-1,1}){
+                            add(sign*1.42,6.7,.44,1.5,.9,trim);
+                            add(sign*1.75,7.95,.32,.9,.8,light);
+                        }
+                        add(0,8.35,1.55,1.05,.95,trim);
+                        add(broken?.45:0,broken?10:9.4,.8,1.35,.7,light);
+                        add(0,5.25,.85,.75,.8,trim);
+                    }
+                    case 1 -> {
+                        for(int k=0;k<3;k++){
+                            double x=broken&&k==1?.65:0,y=5+k*1.65;
+                            add(x,y,4.6+k*.85,1.55,5.6+k*.6,0);
+                            add(x,y,4.7+k*.85,.35,5.7+k*.6,trim);
+                            add(x,y+.35,1,1.2,5.8+k*.6,4);
+                        }
+                        add(0,9.85,4.25,.65,5.25,trim);
+                        add(broken?-.55:0,broken?11:10.5,2.6,.6,3.35,light);
+                    }
+                    case 2 -> {
+                        for(int sign:new int[]{-1,1})for(int j=0;j<3;j++){
+                            double offset=broken&&sign==1?.65:0;
+                            add(sign*(1.25+j*.71),7.25+j*.87+offset,.85,1.28,.65,trim);
+                            add(sign*(1.15+j*.55),6.25+j*.7,.6,.7,.65,4);
+                        }
+                        add(0,5,1,5,.8,0);add(0,6.85,2.05,2.05,1,trim);
+                        add(0,7.2,1.35,1.35,1.2,light);add(0,broken?3.6:4.3,.58,.8,.9,light);
+                    }
+                    default -> {
+                        add(0,6,1.25,4,.85,0);add(0,6.6,.5,3.4,1,light);
+                        add(0,10,1.8,.55,1.05,trim);
+                        add(broken?.55:0,broken?4.1:5,.65,1,.85,trim);
+                    }
+                }
+                write(root,keys[i]+(broken?"_fractured":""));
+                parts.sort(Comparator.comparingDouble(Part::depth));
+                int cx=left+84+f*168;
+                for(Part part:parts){
+                    g.setColor(new Color(colors[part.material]));
+                    g.fillRect(cx+(int)Math.round((part.x-part.w/2)*20),
+                        855+(int)Math.round((8-part.y-part.h)*20),(int)Math.ceil(part.w*20),(int)Math.ceil(part.h*20));
+                }
+                g.setColor(new Color(0xabbace));g.setFont(new Font("SansSerif",Font.PLAIN,14));
+                String label=broken?"FRACTURED":"INTACT";
+                g.drawString(label,cx-g.getFontMetrics().stringWidth(label)/2,992);
+            }
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path root=Path.of(args[0],"assets/absolute");
         for(String dir:new String[]{"items","models/item","textures/item"})Files.createDirectories(root.resolve(dir));
@@ -96,7 +162,7 @@ public final class AxiomPack {
             ImageIO.write(texture,"png",root.resolve("textures/item/"+names[i]+".png").toFile());
         }
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(new Color(0x080a13));g.fillRect(0,0,1400,604);
+        g.setColor(new Color(0x080a13));g.fillRect(0,0,1400,1040);
         g.setColor(new Color(0xe2ae5e));g.setFont(new Font("SansSerif",Font.BOLD,21));
         g.drawString("A X I O M    /    S E V E N   S T A T E S",32,46);
         for(int i=0;i<7;i++){
@@ -112,6 +178,7 @@ public final class AxiomPack {
             String label=states[i].toUpperCase(Locale.ROOT);
             g.drawString(label,cx-g.getFontMetrics().stringWidth(label)/2,553);
         }
+        regalia(root);
         g.dispose();ImageIO.write(sheet,"png",Path.of(args[1]).toFile());
     }
 }

@@ -66,3 +66,7 @@ Staging alone shifted the peak to the first stone at tick 113. In the final buil
 ## 0.25.0 • four-block lift
 
 One normal-speed rehearsal using four Mineflayer clients and Paper 1.21.11 build 133 on loopback, Java 21, three processors and a 1,400 MiB maximum heap. Across 445 ticks, server p95 and maximum were 7.432 and 50.960 ms. Scheduled update p95 and maximum were 2.433 and 29.011 ms. The lift window from tick 113 through 199 peaked at 4.827 ms. Tick 140 took 1.564 ms. The maximum server tick exceeded the 50 ms budget. These measurements do not capture camera motion, client rendering or network latency on a remote connection.
+
+## 0.26.0 • The Absolute Form
+
+One normal-speed awakening and combat start with three fighters and one vessel on loopback Paper 1.21.11 build 133. The custom item model flag was enabled. Across 458 ticks the server p95 and maximum were 14.353 and 48.981 ms. Scheduled update p95 and maximum were 2.500 and 38.254 ms. The sample peaked at 40 tracked displays and 139 particle emissions. Client rendering was not measured. The finale used tick sprint outside the sample.

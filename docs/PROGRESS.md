@@ -213,3 +213,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated clients — the first vessel rose from Y -59 to -55 and returned to -59 with 20 HP. A low ceiling kept the vessel at -59. Reset at the peak returned the vessel to the starting block with full health. All three resets restored slot 5 and left no practice controls in the hotbar.
 - Additional interruption tests — placing a block overhead at Y -54 when the vessel reached -57 returned it to -59 with 20 HP. Disconnecting at -57 and reconnecting restored the starting position, full health, slot 5 and empty hotbar. Practice was idle.
 - Open checks — human camera comfort and visibility, latency, flight checks on other servers, rejected landings, a missing floor and independent review. Production remains disabled.
+
+## 0.26.0 — The Absolute Form
+
+- Seven crown points, two pauldrons, two splinters and one chest seal use item displays above existing gear. Eight custom models cover intact and fractured states. Twin halo rings reflect the selected authority and boss health. The ornaments collapse during Absolute Zero.
+- Simulation — Java 21 clean Gradle build passed all 22 check groups. New checks cover assembly timing, crown height, aura bounds and collapse. Parsed pack JSON and verified all eight new item definitions, model bounds and texture references.
+- Server — isolated Paper 1.21.11 build 133, loopback synthetic identities. Confirmed intact and fractured item keys on the server. External authentication and version requests failed.
+- Automated clients — four Mineflayer clients. An observer tracked 13 item displays mid-assembly, 19 in combat, seven after collapse and zero after reset. The vessel cycled through all seven powers. After a move and turn, the server counted seven item displays within 0.55 blocks of the crown centre. An iron chestplate stayed equipped through cleanup. Finale timing was accelerated.
+- Journey — all four clients crossed into the Null Realm. The server and observer each counted 19 item displays after transfer. Disconnecting the boss returned the three fighters to the lab and a realm query found no remaining item displays.
+- The model sheet is a geometry preview. Human client rendering, camera clearance, visual alignment with armour and independent review are unverified. Production remains disabled.
