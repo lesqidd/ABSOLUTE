@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.15.0 • Outcome Rejected rehearsal
+# ABSOLUTE • 0.16.0 • The Fallen Absolute rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -181,8 +181,14 @@ Test a full run, a reset after arrival, a disconnect and a blocked pad separatel
 
 ## Outcome Rejected • effects and timing
 
-Replace the previous Absolute-Shards.zip on every participating client. For the original sound effects, set custom-sfx: true in plugins/Absolute/config.yml and restart. Keep shard-pack: true for the custom sword models. The flags are independent. Leaving custom-sfx off uses vanilla cues. Set cue-volume between 0 and 1 for the four finale cues. Existing configs default to 0.7. The Players audio slider affects these cues.
+Replace the previous Absolute-Shards.zip on every participating client. For the original sound effects, set custom-sfx: true in plugins/Absolute/config.yml and restart. Keep shard-pack: true for the custom sword models. The flags are independent. Leaving custom-sfx off uses vanilla cues. Set cue-volume between 0 and 1 for the six finale cues. Existing configs default to 0.7. The Players audio slider affects these cues.
 
 At zero simulated HP, the health bar hides and pending hazards clear. Two heartbeat cues play at 0.75 and 1.9 seconds. The seven shards spread and return. At three seconds the refusal title appears and the full 60-second survival timer begins. At 25 seconds remaining, input locks except for the warning cue. The shards spiral upward and align into one blade at 15 seconds remaining. The impact at seven seconds remaining is automatic. Reset during the introduction or countdown to test audio and display cleanup.
 
-The four effects use original procedural synthesis, without music or external samples. Editable source is in src/pack/audio/render.py. Gradle decodes the included Base64 Vorbis files without requiring Python or FFmpeg. Regeneration uses Python, NumPy and FFmpeg with libvorbis.
+The six effects use original procedural synthesis, without music or external samples. Editable source is in src/pack/audio/render.py. Gradle decodes the included Base64 Vorbis files without requiring Python or FFmpeg. Regeneration uses Python, NumPy, SciPy and FFmpeg with libvorbis.
+
+## The Fallen Absolute • eight-second ending
+
+After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. The broken blade falls at the altar and lands 3.1 seconds into the ending. The vessel sees The Fallen Absolute title and eight cosmetic hearts. Health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove the display immediately.
+
+The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Reinstall the 0.16.0 resource pack even if 0.15.0 is already installed. The old pack lacks the second heartbeat and relic landing. The default custom-sfx setting is false.

@@ -579,21 +579,75 @@ public final class Absolute extends JavaPlugin implements Listener {
                 i++;
             }
         }
+        final Aftermath ending=new Aftermath();
+        ItemDisplay relic;
+        void aftermath(){
+            Aftermath.Beat beat=ending.advance();
+            int age=ending.age();
+            if(age==1){
+                for(Player p:audience())p.hideBossBar(bar);
+                boss.getInventory().setHeldItemSlot(8);
+                bladeTick(m.tick());
+            }
+            switch(beat){
+                case EXTINGUISH -> {
+                    BlockDisplay node=nodes[ending.pillar()];
+                    if(node!=null&&node.isValid()){
+                        node.setGlowing(false);
+                        node.setBlock(Material.OBSIDIAN.createBlockData());
+                        ring(node.getLocation().add(.5,.5,.5),.8,false);
+                    }
+                }
+                case FALL -> {
+                    ItemStack broken=new ItemStack(Material.IRON_SWORD);
+                    if(customBlade)broken.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"axiom_broken")));
+                    relic=altar.getWorld().spawn(altar.clone().add(0,Aftermath.height(age),0),ItemDisplay.class,d->{
+                        d.setItemStack(broken);d.setPersistent(false);d.setTeleportDuration(1);
+                    });
+                    props.add(relic);
+                }
+                case RELIC -> {
+                    cue("relic",Sound.BLOCK_CHAIN_BREAK);
+                    ring(altar,1.5,true);
+                    say("The authorities no longer recognize you.");
+                }
+                case TITLE -> {
+                    var title=net.kyori.adventure.title.Title.title(Component.text("The Fallen Absolute"),
+                        Component.text("You have already paid the price."));
+                    boss.showTitle(title);
+                }
+                case END -> {
+                    say("Rehearsal complete • simulated damage taken");
+                    scores.forEach((p,n)->say(p.getName()+" • "+n));
+                    reset();return;
+                }
+                default -> {}
+            }
+            if(relic!=null&&age<=62){
+                Location point=altar.clone().add(0,Aftermath.height(age),0);
+                point.setPitch(0);
+                relic.teleport(point);
+                relic.setTransformationMatrix(new org.joml.Matrix4f().rotateZ((float)(1.48*smooth((age-42)/20d))));
+            }
+            if(age>=82 && age%10==0){
+                boss.sendActionBar(Component.text("Curse preview • ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥"));
+                for(int i=0;i<7;i++){
+                    double a=i*Math.PI*2/7+age*.01;
+                    dot(boss.getLocation().add(.65*Math.cos(a),.12+i*.18,.65*Math.sin(a)),false);
+                }
+            }
+        }
         void update(){
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
             if(paused()){journeyTick();return;}
             m.advance();transition();phaseCue();drift(m.tick());
+            if(m.phase()==Phase.CLEARED){aftermath();return;}
             eclipse(m.tick());
             int t=m.tick();
             if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
-            if(m.phase()!=Phase.CLEARED && finishTick(t))return;
-            if(m.phase()==Phase.CLEARED){
-                say("Absolute Zero complete. Simulated damage taken:");
-                scores.forEach((p,n)->say(p.getName()+" • "+n));
-                reset();return;
-            }
+            if(finishTick(t))return;
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
             if(t==40)say("Vessel recognized.");
@@ -733,7 +787,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void silence(Player player){
             if(!player.isOnline()||!getConfig().getBoolean("custom-sfx",false))return;
-            for(String name:List.of("heartbeat","refusal","converge","zero"))
+            for(String name:List.of("heartbeat","pulse","refusal","converge","zero","relic"))
                 player.stopSound("absolute:"+name,SoundCategory.PLAYERS);
         }
         void refusalTick(int elapsed){
@@ -747,7 +801,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
                 for(Player p:audience())p.hideBossBar(bar);
             }
-            if(Finale.beat(elapsed))cue("heartbeat",Sound.ENTITY_WARDEN_HEARTBEAT);
+            if(Finale.beat(elapsed))cue(elapsed==15?"heartbeat":"pulse",Sound.ENTITY_WARDEN_HEARTBEAT);
             if(elapsed%2!=0)return;
             Location pivot=boss.getLocation();
             for(int i=0;i<7;i++){
@@ -1128,7 +1182,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(worst<1)say("Aethros • You have demonstrated your authority.");
                 if(worst<3&&current.ordinal()>=3)say("Aethros • You have nothing left to prove. Surrender the blade.");
                 if(worst<4&&current.ordinal()>=4)say("Aethros • So you have chosen the same ending.");
-                sound(Sound.BLOCK_GLASS_BREAK);
+                if(!m.finale.active())sound(Sound.BLOCK_GLASS_BREAK);
             }
             worst=Math.max(worst,current.ordinal());previous=current;
         }
@@ -1447,7 +1501,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             int t=m.tick();
             if(school==8){
                 if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
-                    strikeCued=true;sound(Sound.BLOCK_BEACON_ACTIVATE);
+                    strikeCued=true;if(!getConfig().getBoolean("custom-sfx",false))sound(Sound.BLOCK_BEACON_ACTIVATE);
                     say("Absolute Zero • take shelter inside a white ring!");
                 }else boss.sendMessage("Strike cue available once between 25s and 7s remaining.");
                 return;

@@ -67,6 +67,17 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        Aftermath scene=new Aftermath();
+        int pillarsOut=0,landings=0,completions=0;
+        for(int i=1;i<=200;i++){
+            var beat=scene.advance();
+            if(beat==Aftermath.Beat.EXTINGUISH)check(scene.pillar()==pillarsOut++);
+            if(beat==Aftermath.Beat.RELIC){check(i==62);landings++;}
+            if(beat==Aftermath.Beat.END){check(i==160);completions++;}
+        }
+        check(pillarsOut==7&&landings==1&&completions==1&&new Aftermath().age()==0);
+        check(Aftermath.height(42)>Aftermath.height(61)&&Aftermath.height(62)==.32);
+        System.out.println("PASS: seven extinguished pillars, single relic impact and ending cleanup trigger");
         journey();
         System.out.println("PASS: return file reopen, distinct landing pads, capacity, five shelters and island routes");
         Mechanics run=new Mechanics(true);

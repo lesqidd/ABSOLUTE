@@ -123,3 +123,12 @@ Three seconds of refusal precede the 60-second survival timer. Added two heartbe
 - Server — Paper 1.21.11 build 133 enabled 0.15.0, restored the realm, rejected idle finale, verified six landing points and stopped cleanly. External authentication key and version checks failed.
 - Client — resource pack loading, in-game mix, shard alignment, reset during playback and live combat remain unverified.
 - Independent review — none verified.
+
+## 0.16.0 • Revised finale audio and aftermath
+
+Six original effects synthesized at 44.1 kHz. Separate heartbeats, inharmonic impacts, filtered noise and early reflections replace the earlier repeated thumps. The eight-second aftermath previews the broken relic, title and cosmetic hearts. No real health penalty or persistent lock.
+
+- Simulation — JDK 21 clean build passed. Seven pillar events, one relic landing, ending completion and fresh state checked. All six packed Vorbis cues decoded. The impact's measured energy below 100 Hz fell from 93.4% to 30.0%.
+- Server — isolated Paper 1.21.11 build 133 enabled the plugin, restored the realm and accepted idle reset. External auth key and version fetches failed.
+- Client — audio quality, spatial alignment, in-game playback and mid-scene reset remain unverified. Standalone previews use the decoded resource pack effects.
+- Independent review — none verified.

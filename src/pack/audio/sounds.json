@@ -4,6 +4,11 @@
       "absolute:heartbeat"
     ]
   },
+  "pulse": {
+    "sounds": [
+      "absolute:pulse"
+    ]
+  },
   "refusal": {
     "sounds": [
       "absolute:refusal"
@@ -17,6 +22,11 @@
   "zero": {
     "sounds": [
       "absolute:zero"
+    ]
+  },
+  "relic": {
+    "sounds": [
+      "absolute:relic"
     ]
   }
 }
