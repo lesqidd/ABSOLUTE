@@ -266,6 +266,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(seal!=null)seal.remove();
         }
         void score(Player p,int amount){
+            if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
             int n=scores.merge(p,amount,Integer::sum);
             p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
         }
@@ -749,7 +750,104 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             worst=Math.max(worst,current.ordinal());previous=current;
         }
+        Location brokenRoute,structure;
+        Vector brokenAxis,structureAxis;
+        Refuge refuge;
+        void beginStructure(Combo recipe,int now,Location origin,Vector aim){
+            refuge=new Refuge(recipe,now);
+            structureAxis=aim.clone();
+            structure=origin.clone().add(aim.clone().multiply(8));
+            switch(recipe){
+                case REBUILD -> {
+                    structure=brokenRoute==null?origin:brokenRoute;
+                    if(brokenAxis!=null)structureAxis=brokenAxis;
+                    brokenRoute=null;brokenAxis=null;
+                    say("Perfect Reconstruction • the repaired white path shields fighters for eight seconds.");
+                }
+                case MONUMENT -> say("Forgotten Monument • shelter within the white pillars once they rise.");
+                case PRISON -> say("Prison of Infinity • sneak to resist. Strike a white exit twice and run through it.");
+                default -> throw new IllegalArgumentException();
+            }
+        }
+        boolean sheltered(Player p){
+            if(refuge==null||structure.getWorld()!=p.getWorld())return false;
+            Vector d=p.getLocation().toVector().subtract(structure.toVector());
+            return refuge.protects(m.tick(),d.dot(structureAxis),
+                d.getX()*structureAxis.getZ()-d.getZ()*structureAxis.getX(),d.getY());
+        }
+        Location exitPoint(int i){
+            return structure.clone().add(structureAxis.clone().multiply(i==0?-5:5)).add(0,1.3,0);
+        }
+        boolean strikeExit(Player p){
+            if(refuge==null||refuge.type!=Combo.PRISON||!refuge.active(m.tick()))return false;
+            Location eye=p.getEyeLocation();
+            for(int i=0;i<2;i++){
+                Vector v=exitPoint(i).toVector().subtract(eye.toVector());
+                double range=v.length(),along=v.dot(eye.getDirection());
+                if(range>4||along<0||range*range-along*along>.81||refuge.open(i))continue;
+                if(range>.01&&p.getWorld().rayTraceBlocks(eye,eye.getDirection(),range)!=null)continue;
+                if(refuge.strike(m.tick(),i)){
+                    sound(Sound.BLOCK_AMETHYST_BLOCK_BREAK);
+                    if(refuge.open(i))say("Exit broken • follow the white lane.");
+                    else p.sendMessage("One more strike.");
+                }
+                return true;
+            }
+            return false;
+        }
+        void structureTick(int t){
+            if(refuge==null)return;
+            int left=refuge.remaining(t);
+            if(left==0){
+                say("Structure faded.");refuge=null;structure=null;structureAxis=null;return;
+            }
+            boolean active=refuge.active(t);
+            if(left==160||left==60||left==20)say(refuge.type+" • "+left/20+"s remaining");
+            if(t%4==0){
+                Vector side=new Vector(structureAxis.getZ(),0,-structureAxis.getX());
+                double progress=smooth((t-refuge.start)/40d);
+                if(refuge.type==Combo.REBUILD){
+                    for(int i=24;i>=24*(1-progress);i--){
+                        Location point=structure.clone().add(structureAxis.clone().multiply(i));
+                        for(int j=-2;j<=2;j+=2)dot(point.clone().add(side.clone().multiply(j)).add(0,.2,0),active);
+                    }
+                }else if(refuge.type==Combo.MONUMENT){
+                    ring(structure,3,active);
+                    for(int i=0;i<6;i++){
+                        double a=i*Math.PI/3;
+                        for(int y=0;y<=8;y++)dot(structure.clone().add(3*Math.cos(a),.4*y*progress,3*Math.sin(a)),active);
+                    }
+                }else{
+                    ring(structure,6,false);
+                    for(int i=0;i<2;i++){
+                        Location gate=exitPoint(i);
+                        if(refuge.open(i)){
+                            for(int j=1;j<=7;j++)dot(structure.clone().add(structureAxis.clone().multiply(i==0?-j:j)).add(0,.2,0),true);
+                        }else for(int j=0;j<18;j++){
+                            double a=j*Math.PI/9;
+                            dot(gate.clone().add(side.clone().multiply(.85*Math.cos(a))).add(0,.85*Math.sin(a),0),true);
+                        }
+                    }
+                }
+            }
+            if(refuge.type!=Combo.PRISON||!active)return;
+            for(Player p:scores.keySet()){
+                Location loc=p.getLocation();
+                Vector d=loc.toVector().subtract(structure.toVector());
+                if(!refuge.captures(t,d.dot(structureAxis),d.getX()*structureAxis.getZ()-d.getZ()*structureAxis.getX(),d.getY()))continue;
+                if(left==1)score(p,8);
+                if(p.isSneaking()||p.isFlying()||p.isInsideVehicle()||!p.isOnGround()||frozen.contains(p))continue;
+                d.setY(0);
+                if(d.lengthSquared()<1)continue;
+                Vector inward=d.normalize().multiply(-1);
+                Location next=loc.clone().add(inward);
+                if(next.isChunkLoaded()&&next.getBlock().isPassable()&&next.clone().add(0,1,0).getBlock().isPassable()
+                    &&next.clone().subtract(0,.2,0).getBlock().getType().isSolid())
+                    p.setVelocity(inward.multiply(.12).setY(p.getVelocity().getY()));
+            }
+        }
         void hazardTick(int t){
+            structureTick(t);
             if(t%5==0)for(Player p:scores.keySet())
                 trails.computeIfAbsent(p,k->new Timeline<>()).sample(t,p.getLocation(),0);
             if(impact==0)return;
@@ -789,6 +887,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             sound(Sound.ENTITY_GENERIC_EXPLODE);
+            if(seamStart!=null){brokenRoute=seamStart.clone();brokenAxis=seamAxis.clone();}
             marks.clear();seamStart=orbStart=null;impact=0;
         }
         boolean permitted(){
@@ -815,6 +914,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Set<Player> shared=new HashSet<>();
             if(!m.finale.active())m.stability.spend(18,now);
             switch(recipe){
+                case PRISON, REBUILD, MONUMENT -> beginStructure(recipe,now,origin,aim);
                 case COLLAPSE -> {
                     orbStart=origin;
                     marks.add(origin.clone().add(aim.clone().multiply(14)));
@@ -924,6 +1024,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
                 attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
                 seamStart=orbStart=null;
                 say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
                 boss.getInventory().setHeldItemSlot(8);
@@ -1186,10 +1287,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
     }
     @EventHandler public void sealHit(org.bukkit.event.player.PlayerAnimationEvent e){
-        if(lab==null || lab.seal==null || !lab.scores.containsKey(e.getPlayer()) ||
-            lab.m.tick()-lab.lastSeal<12 || e.getAnimationType()!=PlayerAnimationType.ARM_SWING)return;
+        if(lab==null || !lab.scores.containsKey(e.getPlayer()) ||
+            e.getAnimationType()!=PlayerAnimationType.ARM_SWING)return;
         Player p=e.getPlayer();
         if(!lab.near(p) || lab.frozen.contains(p))return;
+        if(lab.strikeExit(p)||lab.seal==null||lab.m.tick()-lab.lastSeal<12)return;
         Location eye=p.getEyeLocation();
         Vector dir=eye.getDirection();
         var hit=lab.seal.getBoundingBox().rayTrace(eye.toVector(),dir,4);

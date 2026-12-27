@@ -19,7 +19,22 @@ public class MechanicsTest {
         }
         Combo.Window window=new Combo.Window();
         check(!window.arm(8,0)&&window.arm(6,0)&&window.commit(4,1,false)==null&&window.left(1)==0);
-        System.out.println("PASS: seven pairs, both orders, cancellation, expiry, cooldown and missing replay");
+        System.out.println("PASS: ten pairs, both orders, cancellation, expiry, cooldown and missing replay");
+        check(Combo.values().length==10);
+        Refuge route=new Refuge(Combo.REBUILD,100);
+        check(!route.protects(139,10,0,0)&&route.protects(140,24,2,2));
+        check(!route.protects(141,25,0,0)&&!route.protects(141,12,2.1,0));
+        check(route.protects(299,0,0,0)&&!route.protects(300,0,0,0));
+        Refuge tower=new Refuge(Combo.MONUMENT,0);
+        check(tower.protects(40,3,0,0)&&!tower.protects(40,3,1,0)&&!tower.protects(40,0,0,3));
+        Refuge prison=new Refuge(Combo.PRISON,0);
+        check(!prison.strike(39,0)&&prison.strike(40,0)&&!prison.strike(47,0));
+        check(prison.captures(47,-4,0,0)&&prison.strike(48,0)&&!prison.strike(56,0));
+        check(!prison.captures(49,-4,0,0)&&prison.captures(49,4,0,0));
+        check(prison.captures(49,-4,2,0)&&!prison.captures(49,7,0,0));
+        check(!prison.captures(200,0,0,0)&&!prison.strike(200,1));
+        check(!new Refuge(Combo.PRISON,300).open(0));
+        System.out.println("PASS: shelter boundaries, warning, exit hits, lane immunity, expiry and fresh run");
         Stability meter=new Stability();
         check(meter.value()==100);
         int[] thresholds={75,50,25,10,1};

@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.9.0 • Stability rehearsal
+# ABSOLUTE • 0.10.0 • Ten combinations rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -96,7 +96,14 @@ Select the first slot, press F, select its partner and click within three second
 | 2 + 3 | Celestial Collapse | A particle sphere arcs to a fixed point 14 blocks ahead. Exit the five-block circle within three seconds. |
 | 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
 | 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
+| 2 + 6 | Prison of Infinity | Sneak to resist the inward pull. Aim at a white exit within four blocks and swing twice at least 0.4 seconds apart. Follow the opened lane. Fighters still caught at expiry score eight simulated damage. |
+| 3 + 5 | Perfect Reconstruction | Follow the white path over the last World Fracture seam. Without a recorded seam, a 24-block practice path appears straight ahead. Stay within two blocks of the centre line. |
+| 3 + 7 | Forgotten Monument | Stand within three blocks of the six white pillars’ centre, eight blocks ahead of the caster. |
 | 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
+
+The prison, path and monument take two seconds to form and last eight more seconds. Stay within two vertical blocks of the effect. Path and monument protection applies to simulated attack scores only. The prison uses a local six-block ring, with no dimension transfer. No terrain edits occur. Test on open ground with room to move. The finale clears these effects when regular casting locks at 25 seconds remaining.
+
+To check cleanup, reset during an active prison, start a new rehearsal and confirm both exits require two hits again. For shelter testing, cast Lance through a fighter inside the monument, then retry after expiry. Confirm only the second hit adds to their score.
 
 During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. The hotbar uses vanilla icons. The shard pack is optional.
 

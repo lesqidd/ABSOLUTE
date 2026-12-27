@@ -2,7 +2,8 @@ package dev.absolute;
 
 enum Combo {
     HORIZON(0,1), SEVERANCE(0,3), RUPTURE(0,5), PARADOX(4,6),
-    COLLAPSE(1,2), DISPLACEMENT(3,4), SEAM(2,3);
+    COLLAPSE(1,2), DISPLACEMENT(3,4), SEAM(2,3),
+    REBUILD(2,4), PRISON(1,5), MONUMENT(2,6);
     final int a,b;
     Combo(int a,int b){this.a=a;this.b=b;}
     static Combo pair(int x,int y){

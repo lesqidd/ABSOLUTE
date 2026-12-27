@@ -69,3 +69,12 @@ Seven pairs now include Celestial Collapse, World Fracture and Temporal Displace
 - Server — isolated Paper 1.21.11 build 133 restored the realm, verified six landing points, reported production disabled, accepted reset and shut down cleanly. External authentication key and version fetches failed.
 - Client — no connected player tests of targeting, visuals or score overlap.
 - Independent review — none verified.
+
+## 0.10.0 • Ten combination previews
+
+Perfect Reconstruction reuses the most recent simulated seam or creates a practice path. Forgotten Monument shields fighters from simulated hits. Prison of Infinity uses local gravity and two breakable particle exits. Real terrain restoration and a separate pocket prison remain outside this preview.
+
+- Simulation — JDK 21 clean Gradle build passed. Tested ten recipes in both orders, shelter geometry, active windows, independent exits, hit spacing, opened lanes, expiry and fresh state.
+- Server — isolated Paper 1.21.11 build 133 enabled the plugin, restored the realm, verified six landing points, accepted idle reset and shut down cleanly. External authentication key and version fetches failed.
+- Client — multiplayer targeting, movement, visuals and mid-cast reset remain unverified.
+- Independent review — none verified.
