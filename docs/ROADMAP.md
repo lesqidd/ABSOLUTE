@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.20.0
+# ABSOLUTE release tracker • rehearsal 0.21.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -8,8 +8,8 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 2 | Lifecycle and recovery | Reset and saved journey return points | Validate identity and snapshots through forced restarts, interruptions and rejected teleports |
 | 3 | Arena and rehearsal | Isolated worlds, free practice, phases and journey | Test full player sessions, cleanup, late joins and repeated resets |
 | 4 | Axiom and transformation | Seven models, orbit, staggered pillars, title and ending | Check both hands and all viewing angles, refine ascension and fragment movement |
-| 5 | Combat, Energy and Gravity | Simulated damage, block-clipped lanes, fields and counters | Test diagonal cover, gate interruption and terrain changes, tune actual damage and PvP handling |
-| 6 | Matter, Space, Time and Dimensions | Rehearsal powers and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
+| 5 | Combat, Energy and Gravity | Simulated damage, block-clipped lanes, fields and counters | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |
+| 6 | Matter, Space, Time and Dimensions | Direct combat inputs, elliptical gate checks and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
 | 7 | Causality and combinations | Ten pair previews, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
 | 8 | Environment and pillars | Seven objectives, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |
 | 9 | Null Realm and finale | Full party transfer and partial rollback tested with automated clients | Test live cancellation, reconnects, escape routes and actual survival outcomes |

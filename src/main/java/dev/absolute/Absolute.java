@@ -227,6 +227,20 @@ public final class Absolute extends JavaPlugin implements Listener {
         e.setCancelled(true);
         lab.cast(e.getAction().isRightClick());
     }
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void attackInput(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e){
+        if(lab==null || e.getPlayer()!=lab.boss || !lab.ready())return;
+        e.setCancelled(true);
+        if(e.willAttack() && e.getAttacked() instanceof Player target && lab.scores.containsKey(target))
+            lab.cast(false);
+    }
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void interactInput(PlayerInteractEntityEvent e){
+        if(lab==null || e.getPlayer()!=lab.boss || e.getHand()!=EquipmentSlot.HAND ||
+                !lab.ready() || !(e.getRightClicked() instanceof Player target) || !lab.scores.containsKey(target))return;
+        e.setCancelled(true);
+        lab.cast(true);
+    }
     @EventHandler public void inventory(InventoryClickEvent e){
         if(lab!=null && e.getWhoClicked()==lab.boss)e.setCancelled(true);
     }
@@ -288,7 +302,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(!(attacker instanceof Player p))return;
         if(p==lab.boss && marked(p.getInventory().getItemInMainHand())){
             e.setCancelled(true);
-            if(!arrow && lab.ready())lab.cast(false);
+            // The pre-attack handler owns input. Damage callbacks only protect the target.
             return;
         }
         if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
@@ -1050,9 +1064,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         void lance(Location o,Vector f){
             if(entry!=null && m.tick()<expiry){
                 Vector v=entry.toVector().subtract(o.toVector());
-                double d=v.dot(f);
-                if(Space.gateHit(d,v.getY(),v.getX()*f.getZ()-v.getZ()*f.getX())){
-                    Attack incoming=new Attack(o,f,m.tick()+22,(int)Math.floor(d));
+                Vector normal=flat(entry);
+                Vector tangent=new Vector(normal.getZ(),0,-normal.getX());
+                double d=Space.gateDistance(v.dot(normal),v.dot(tangent),v.getY(),f.dot(normal),f.dot(tangent));
+                if(d>=0){
+                    Attack incoming=new Attack(o,f,m.tick()+22,d);
                     incoming.gateDistance=d;
                     Attack outgoing=new Attack(exit,exitDirection,m.tick()+30,24);
                     outgoing.incoming=incoming;
@@ -1637,10 +1653,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             return true;
         }
+        int lastLeft=-1,lastRight=-1;
         void cast(boolean right){
             if(paused()||m.finale.intro(m.tick())||m.phase()!=Phase.ENERGY)return;
             int school=school();
             int t=m.tick();
+            // Entity interaction and its fallback click may arrive together.
+            if(t==(right?lastRight:lastLeft))return;
+            if(right)lastRight=t;else lastLeft=t;
             if(school==8){
                 if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
                     strikeCued=true;if(!getConfig().getBoolean("custom-sfx",false))sound(Sound.BLOCK_BEACON_ACTIVATE);
@@ -1851,14 +1871,15 @@ public final class Absolute extends JavaPlugin implements Listener {
         final class Attack {
             final Location origin;
             final Vector direction;
-            final int fire,range;
+            final int fire;
+            final double range;
             Set<Player> hit=new HashSet<>();
             double gateDistance;
             Attack incoming;
             boolean blocked;
             int damage=6;
             boolean echo,portal,comboCast;
-            Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
+            Attack(Location o,Vector d,int t,double r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
                 if(t==fire && !echo && !comboCast)memory=this;
                 if(portal && t<=fire && t%3==0){
@@ -1866,7 +1887,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(fire-t<=12)ring(origin,1.6,true);
                 }
                 if(echo && t<fire)ring(origin,.6,true);
-                if(incoming!=null && incoming.blocked)return true;
+                if(incoming!=null && (incoming.blocked || !origin.clone().add(0,1,0).getBlock().isPassable())){
+                    boss.sendMessage("Folded Horizon • gate blocked.");
+                    return true;
+                }
                 boolean pulse=direction==null;
                 double reach=range;
                 if(!pulse && (t%3==0 || t>=fire)){

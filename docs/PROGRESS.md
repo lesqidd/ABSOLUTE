@@ -168,3 +168,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133 on loopback. Two normal-speed awakening windows averaged about 20 TPS. Server spikes remain above 50 ms. See PERFORMANCE.md. External authentication key and version requests failed.
 - Automated clients — eight Mineflayer clients, including a synthetic vessel. Initial horizontal swings at a nearby fighter gave no confirmed damage. Looking up to click air triggered Lance. With the same horizontal facing, four shots tested side cover, an open lane, a full wall and an open lane again. Action bars showed +6 on all four for the near fighter and only the two open shots for the distant fighter. Awakening was accelerated in this collision test. Reset emptied the hotbar.
 - Human play, visuals, gate interruption and independent review remain unverified. Production stays disabled.
+
+## 0.21.0 — Direct attacks and Folded Horizon
+
+- Input — Paper pre-attack and main-hand player interaction events handle direct clicks on enrolled fighters. Duplicate inputs of the same button in one combat tick are ignored. Damage callbacks no longer initiate a second cast.
+- Geometry — intersect the beam with the visible ellipse in the gate plane. Keep fractional travel distance. Cancel the outgoing segment if the incoming shot is obstructed at impact or the exit beam origin becomes occupied during the warning.
+- Simulation — clean Gradle build passed on Java 21. Tests cover both directions, oblique and parallel rays, range, height and the rim.
+- Server — isolated loopback Paper 1.21.11 build 133, synthetic identities, external key and version fetch failures. Awakening and waits between gate tests were accelerated. Combat checks ran at normal speed.
+- Automated clients — four Mineflayer connections. A direct attack two blocks away scored 6, then right-click scored 5, with the target still at 20 health. Clear redirection scored 6 on the offset fighter only. A block placed during wind-up before entry or at the exit prevented redirection in separate runs. A second rehearsal missed the ring by two blocks, scored straight ahead, then redirected through the same gate before expiry. Both resets left the hotbar empty.
+- Human clients, independent review, protection plugin compatibility and client visuals remain open. No production activation.

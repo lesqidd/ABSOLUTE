@@ -319,7 +319,15 @@ public class MechanicsTest {
         check(Space.standable(64,"GRASS_BLOCK",true,true));
         check(!Space.standable(64,"MAGMA_BLOCK",true,true) && !Space.standable(64,"AIR",true,true));
         check(!Space.standable(64.5,"STONE",true,true) && !Space.standable(64,"STONE",false,true) && !Space.standable(64,"STONE",true,false));
-        check(Space.gateHit(4,0,0) && !Space.gateHit(-1,0,0) && !Space.gateHit(4,2,0) && !Space.gateHit(4,0,2));
+        check(Space.gateDistance(4,0,0,1,0)==4);
+        check(Space.gateDistance(-4,0,0,-1,0)==4);
+        check(Space.gateDistance(4,3,0,.8,.6)==5);
+        check(Space.gateDistance(4,0,0,0,1)<0);
+        check(Space.gateDistance(-1,0,0,1,0)<0);
+        check(Space.gateDistance(40.1,0,0,1,0)<0);
+        check(Space.gateDistance(4,1.4,-.5,1,0)==4);
+        check(Space.gateDistance(4,1.4,0,1,0)<0);
+        check(Space.gateDistance(4,0,1.1,1,0)<0);
         for(Skill s:new Skill[]{STEP,SEVER,FOLD,EXCHANGE})check(g.cast(s) && !g.cast(s));
         Timeline<Integer> history=new Timeline<>();
         for(int tick=0;tick<=10000;tick+=4)history.sample(tick,tick,740);

@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.20.0 • Awakening and cover rehearsal
+# ABSOLUTE • 0.21.0 • Close combat and gates rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -51,7 +51,7 @@ Select an open flat arena at least 80 blocks across. Select slot 4. Test only in
 | Sneak + left | Folded Horizon | Two rings last eight seconds. Select slot 1 and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
 | Sneak + right | Spatial Exchange | Aim directly at a grounded enrolled fighter within 20 blocks. After 30 ticks swap positions. Break sight, jump or leave range to cancel. Cooldown 22 s. |
 
-Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. Gate collision uses a horizontal aim tolerance. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.
+Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. The horizontal beam must cross the near ring inside its ellipse, from either side. A miss continues straight and leaves the gate available. Blocking the entrance before impact or filling the exit during the warning cancels the second segment. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.
 
 ## Time practice
 
@@ -209,7 +209,7 @@ Late fighters can join before the finale, except once the journey transfer start
 
 Use /absolute profile clear just before reaching Phase VI, then /absolute profile after the transfer. The server log reports the number of arrivals, elapsed wait for the return records (including tick scheduling) and slowest individual teleport. During a separate rehearsal, reset after the first fighter crosses. Check the lab, original selected slot and return records after the background queue drains. A failed save or unsafe landing should end the rehearsal without starting combat in the destination. The seam has a 260-tick timeout, including its opening animation.
 
-## Testing cover in 0.20.0
+## Testing cover
 
 Use the disposable flat lab. Face south from the middle of a block. Place one fighter three blocks ahead and a second nine blocks ahead. Build a three-block-high stone wall across the lane six blocks ahead. Keep both fighters still. Look up 45 degrees so the close fighter does not intercept the left-click. Lance follows your horizontal facing.
 
@@ -218,3 +218,9 @@ Use the disposable flat lab. Face south from the middle of a block. Place one fi
 3. Shift the distant fighter one block east. Restore only the eastern half of the wall, leaving the centre lane clear. Repeat both shots to test the edge of the lane.
 
 The seven pillars appear in sequence over the last 14 ticks of awakening. They become interactive on tick 400. If an awakening update takes at least 50 ms, the server log records its tick and elapsed update time. The log excludes client rendering and other server tasks.
+
+## Testing close combat and Folded Horizon
+
+Use free practice. Enrol a fighter and stand two blocks apart. With Energy selected, left-click the fighter to fire Lance. Right-click the fighter to start Pulse. Check for a single simulated score per attack and unchanged vanilla health. A swing animation alone does not represent a direct attack on a player.
+
+For the gate test, face south with the vessel standing at the centre of a block. Move the close fighter aside. Put one fighter nine blocks south of the vessel and another twelve blocks south and four east. Sneak and left-click air with Space selected, release sneak, then select Energy and left-click through the near ring. The second fighter should score +6 and the first should stay untouched. Repeat with a solid block at beam height three blocks south during wind-up, then with a block at the exit twelve south and eight east. Both should prevent the redirected hit. A paired shot consumes the rings even if blocked.
