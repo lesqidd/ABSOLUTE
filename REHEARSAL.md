@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.33.0 • End boss rehearsal
+# ABSOLUTE • 0.34.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -311,7 +311,17 @@ Watch from the side and behind. Look for shards accelerating in sequence, seven 
 
 Stand within half a block of the altar where you started practice. Use a flat, solid floor such as stone or grass blocks. Keep six blocks of air clear from your feet upwards across the entire width of your character. Stay on the ground, dismount and turn off flight.
 
-At seven seconds the stones begin to move and seven coloured trails spiral in from the glyphs. The vessel rises four blocks over three seconds, holds for six ticks, then descends as the halo forms. The vessel is back on the ground at thirteen seconds. Combat begins at twenty seconds.
+At 20 TPS the awakening lasts 20 seconds. Watch from about eight blocks away, with one observer behind the vessel and another to the side.
+
+| Time | What to look for |
+|---|---|
+| 0–2 s | Opening cue with the floor clear |
+| 2–4 s | Seven coloured symbols draw in sequence, one every six ticks |
+| 4–7 s | Fragments separate from the sword hand and accelerate into orbit |
+| 7–10 s | Threads spiral in. At 8 seconds the vessel rises four blocks over 36 ticks. The stones follow. The vessel holds at the peak for four ticks |
+| 10–14 s | The vessel lands at 11.7 seconds. The two rings rotate in opposite directions as the fragments spread behind the shoulders |
+| 14–17 s | Crown and mantle assemble inside the fan |
+| 17–20 s | The fan closes. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. Neither wave deals damage. Combat starts at tick 400 |
 
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
 
@@ -327,7 +337,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.33.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.34.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

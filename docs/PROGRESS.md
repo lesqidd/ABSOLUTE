@@ -281,3 +281,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated clients — the vessel, two enrolled fighters and an observer. Three strikes removed 30 HP. Both fighters earned shelter credit, the vessel earned The Fall of Divinity and the observer earned nothing. This short run recorded one authority, zero pillars and two surviving fighters.
 - Restart — the same four clients saw the original date, duration, statistics and honours. Both claims reached DELIVERED without changing history. Rebuilding the monument produced the same counts and cleanup.
 - Open checks — human viewing angles, live pillar and crossing achievement triggers, independent review and production progression. Unexpected process loss during combat can leave an interrupted lock without detailed statistics. No live deployment.
+
+## 0.34.0 — Awakening choreography
+
+- Seven distinct coloured strokes form in sequence. Fragment positions mirror the vessel's main hand. They separate on staggered curves, spread behind the shoulders during reconstruction and rejoin the orbit. Two visual waves pulse out from the altar before combat.
+- Simulation — Java 21 Gradle wrapper clean build passed 34 groups. New checks cover stroke timing, hand mirroring, motion continuity, rear clearance during the fan and both wave radii. Updated lift and stone timing checks retain the four-block peak and stone movement limit.
+- Server — Paper 1.21.11 build 133 on loopback with default flight checks. The first normal-speed run exposed a floating kick on the earlier six-second lift. Reduced the lift to 74 ticks including a four-tick hold, with no player flight grant or server setting change. Authentication key and version lookups failed.
+- Automated clients — one vessel and three fighters completed the revised awakening at normal speed. The vessel reached Y -55 from Y -59, landed and reached combat with all three fighters. All four clients received particle packets. On a second run a reset near Y -55.04 returned the vessel to Y -59. Both resets left zero item and block displays.
+- Preview — a silent 400-frame motion study uses the same timing and local curves. The artwork, camera, projection and lighting are illustrative. No human client rendering was verified.
+- Open checks — left-handed client playback, attached pack, movement plugins, larger groups, independent review and a server peak of 66.709 ms in the first full run. See PERFORMANCE.md. Production remains disabled.

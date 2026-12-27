@@ -1143,7 +1143,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(safe(base))boss.teleport(base.clone().setDirection(boss.getLocation().getDirection()));
         }
         void ascend(int t){
-            if(t==140){
+            if(t==160){
                 Location here=boss.getLocation();
                 if(here.distanceSquared(altar)>.25 || !grounded(boss) || !boss.getPassengers().isEmpty()
                     || !clearColumn(here)){
@@ -1153,11 +1153,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 liftBase=here;
             }
             if(liftBase==null)return;
-            if(t>=260 || !inColumn(liftBase) || !clearColumn(liftBase) || boss.isInsideVehicle()
+            if(t>=234 || !inColumn(liftBase) || !clearColumn(liftBase) || boss.isInsideVehicle()
                 || !boss.getPassengers().isEmpty() || boss.isFlying()){
                 landVessel();return;
             }
-            if(t>140){
+            if(t>160){
                 Location target=liftBase.clone().add(0,Axiom.vesselHeight(t),0);
                 target.setYaw(boss.getYaw());target.setPitch(boss.getPitch());
                 boss.setFallDistance(0);
@@ -1207,12 +1207,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
             if(t==40)say("Vessel recognized.");
             if(t>=40 && t<140 && t%2==0){
-                for(int i=0;i<Math.min(7,1+(t-40)/6);i++){
-                    double a=i*2*Math.PI/7;
-                    Location rune=altar.clone().add(3*Math.cos(a),.05,3*Math.sin(a));
-                    for(int j=0;j<12;j++){
-                        double b=j*Math.PI/6;
-                        dot(rune.clone().add(.55*Math.cos(b),0,.55*Math.sin(b)),j%3==0);
+                for(int i=0;i<7;i++){
+                    int count=Awakening.strokeCount(t,i);
+                    for(int j=0;j<count;j++){
+                        var v=Awakening.rune(t,i,j);
+                        Location at=altar.clone().add(v.x(),v.y(),v.z());
+                        particles++;
+                        at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
+                            count<18 && j==count-1?flare:ink[i]);
                     }
                 }
             }
@@ -1240,7 +1242,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==140)say("Seven authorities awakened.");
             if(t>=146 && t<=396 && t%2==0){
                 for(int i=0;i<7;i++){
-                    if(t<=144+2*i || t>384+2*(6-i))continue;
+                    if(t<=164+2*i || t>384+2*(6-i))continue;
                     props.get(7+i).teleport(stoneBases[i].clone().add(0,Axiom.stoneLift(t,i),0));
                 }
             }
@@ -1266,7 +1268,22 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(m.pillars.instruction());
             }
             if(t>=400&&!m.finale.active())pillarTick(t);
-            if(t<400 && t%2==0)ring(altar,1+4*smooth((t-340)/60d),false);
+            if(t==358)sound(Sound.BLOCK_BEACON_POWER_SELECT);
+            if(t>=358 && t<400 && t%2==0){
+                for(int layer=0;layer<2;layer++){
+                    int age=t-358-layer*8;
+                    if(age<0 || age>32)continue;
+                    double r=Awakening.wave(t,layer);
+                    int samples=layer==0?56:28;
+                    for(int j=0;j<samples;j++){
+                        double a=2*Math.PI*j/samples;
+                        Location at=altar.clone().add(r*Math.cos(a),.13+.6*Math.sin(age*Math.PI/32),r*Math.sin(a));
+                        particles++;
+                        at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
+                            layer==0?ink[j/8]:flare);
+                    }
+                }
+            }
             if(m.phase()!=Phase.ENERGY)return;
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             tickRealm(t);
@@ -1360,28 +1377,39 @@ public final class Absolute extends JavaPlugin implements Listener {
                 particles++;point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,dust);
             }
         }
+        final Particle.DustOptions flare=new Particle.DustOptions(Color.WHITE,1.35f);
+        final Particle.DustOptions[] ink=Arrays.stream(Awakening.TINT)
+            .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.06f)).toArray(Particle.DustOptions[]::new);
+        Location shardAt(int t,int i,int drift){
+            Location feet=boss.getLocation();
+            Vector f=flat(feet);
+            var v=Awakening.shard(t,i,drift,boss.getMainHand()==MainHand.LEFT);
+            feet.setPitch(0);
+            return feet.add(f.getZ()*v.x()+f.getX()*v.z(),v.y(),-f.getX()*v.x()+f.getZ()*v.z());
+        }
         void spawnShards(){
-                for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
+                for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(shardAt(m.tick(),i,m.stability.stage().ordinal()),ItemDisplay.class,d->{
                     ItemStack shard=new ItemStack(Material.IRON_SWORD);
                     if(getConfig().getBoolean("shard-pack"))
                         shard.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"shard")));
                     d.setItemStack(shard);d.setTeleportDuration(2);d.setPersistent(false);
+                    d.setBrightness(new Display.Brightness(15,15));
+                    d.setInterpolationDuration(2);
+                    d.setTransformationMatrix(new org.joml.Matrix4f().scale(customBlade?.72f:.28f));
                 }));
         }
         void orbit(int t){
-            double blend=smooth((t-200)/80d);
-            Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
+            int drift=m.stability.stage().ordinal();
             for(int i=0;i<7;i++){
-                double a=Axiom.orbitAngle(t,i);
-                double r=.15+1.45*smooth((t-80)/45d)+.65*smooth((t-140)/60d)-1.05*blend;
-                int drift=m.stability.stage().ordinal();
-                a+=drift*.045*Math.sin(i+t*.09);
-                if(drift>=2)r+=.08*drift*Math.sin(i*3+t*.15);
-                Location loc=boss.getLocation().add(0,1.4+blend*(.45+r*Math.sin(a)),0)
-                    .add(side.clone().multiply(r*Math.cos(a)))
-                    .add(f.clone().multiply((1-blend)*r*Math.sin(a)-blend*.9));
-                loc.setPitch(0);
-                props.get(i).teleport(loc);
+                Location loc=shardAt(t,i,drift);
+                ItemDisplay shard=(ItemDisplay)props.get(i);
+                shard.teleport(loc);
+                if(t<=400){
+                    float size=(customBlade?1f:.55f)*(.42f+.58f*(float)smooth((t-80-2*i)/32d));
+                    float flareAngle=(float)((3-i)*.34*smooth((t-208)/58d)*(1-smooth((t-344)/52d)));
+                    shard.setInterpolationDelay(0);
+                    shard.setTransformationMatrix(new org.joml.Matrix4f().rotateZ(flareAngle).scale(size));
+                }
                 if(t<400 || t%4==0){
                     if(drift>=3&&(i+t/8)%3==0)continue;
                     int tint=drift>=3?0xff2845:palette[t<400?i:school()];

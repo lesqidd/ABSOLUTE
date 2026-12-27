@@ -15,13 +15,13 @@ enum Axiom {
         return t>=113 && t<=137 && (t-113)%4==0 ? (t-113)/4 : -1;
     }
     static double vesselHeight(int t){
-        return 4*Mechanics.smooth((t-140)/60d)*(1-Mechanics.smooth((t-206)/54d));
+        return 4*Mechanics.smooth((t-160)/36d)*(1-Mechanics.smooth((t-200)/34d));
     }
     static double threadRadius(double u){
         return 3-2.3*Mechanics.smooth(u);
     }
     static double stoneLift(int t,int i){
-        double rise=Mechanics.smooth((t-144-2*i)/62d);
+        double rise=Mechanics.smooth((t-164-2*i)/56d);
         double fall=Mechanics.smooth((t-320-2*(6-i))/64d);
         return (2.3+.25*Math.sin(i*2*Math.PI/7+t*.06))*rise*(1-fall);
     }

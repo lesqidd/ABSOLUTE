@@ -293,16 +293,39 @@ public class MechanicsTest {
         pillars(true);pillars(false);
         System.out.println("PASS: seven pillar objectives, timer reset, solo, group, cooldowns and completion");
         check(Axiom.state(39,100,-1)==Axiom.DORMANT && Axiom.state(40,100,-1)==Axiom.RESONATING);
+        for(int i=0;i<7;i++){
+            int start=40+6*i;
+            check(Awakening.strokeCount(start-1,i)==0 && Awakening.strokeCount(start,i)>0);
+            check(Awakening.strokeCount(start+8,i)==18 && Awakening.strokeCount(140,i)==0);
+            for(int t=start;t<140;t+=2)for(int j=0;j<Awakening.strokeCount(t,i);j++){
+                var point=Awakening.rune(t,i,j);
+                check(Math.hypot(point.x(),point.z())<4 && point.y()>0 && point.y()<.78);
+            }
+            check(Awakening.shard(80,i,0,true).x()==-Awakening.shard(80,i,0,false).x());
+            for(int t=80;t<=400;t++){
+                var point=Awakening.shard(t,i,0,false);
+                var next=Awakening.shard(t+1,i,0,false);
+                check(Math.hypot(point.x()-next.x(),Math.hypot(point.y()-next.y(),point.z()-next.z()))<.24);
+                if(t>=266 && t<=344)check(point.z()<=-1.2 && point.y()>1.3);
+            }
+        }
+        System.out.println("PASS: seven timed strokes, mirrored hand origin, fragment continuity and shoulder fan");
+        for(int layer=0;layer<2;layer++){
+            check(Awakening.wave(358+8*layer,layer)==.75);
+            for(int t=358;t<400;t++)check(Awakening.wave(t+1,layer)>=Awakening.wave(t,layer));
+            check(Awakening.wave(400,layer)==10.75-3*layer);
+        }
+        System.out.println("PASS: delayed wave fronts, monotonic travel and final radius");
         check(Axiom.state(79,100,-1)==Axiom.RESONATING && Axiom.state(80,100,-1)==Axiom.FRAGMENTED);
         check(Axiom.state(339,100,-1)==Axiom.FRAGMENTED && Axiom.state(340,100,-1)==Axiom.AWAKENED);
         check(Axiom.state(500,26,-1)==Axiom.AWAKENED && Axiom.state(500,25,-1)==Axiom.UNSTABLE);
         check(Axiom.state(1300,1,699)==Axiom.UNSTABLE && Axiom.state(1301,1,700)==Axiom.ABSOLUTE);
         check(Axiom.state(1800,1,1059)==Axiom.ABSOLUTE && Axiom.state(1801,0,1060)==Axiom.BROKEN);
         check(Axiom.vesselHeight(140)==0 && Axiom.vesselHeight(200)==4);
-        check(Axiom.vesselHeight(206)==4 && Axiom.vesselHeight(260)==0);
+        check(Axiom.vesselHeight(196)==4 && Axiom.vesselHeight(234)==0 && Axiom.vesselHeight(160)==0);
         for(int t=1;t<=400;t++){
             double h=Axiom.vesselHeight(t),delta=h-Axiom.vesselHeight(t-1);
-            check(h>=0 && h<=4 && Math.abs(delta)<.112);
+            check(h>=0 && h<=4 && Math.abs(delta)<.177);
             check(t<=200?delta>=0:delta<=0);
         }
         check(Axiom.threadRadius(0)==3 && Math.abs(Axiom.threadRadius(1)-.7)<1e-9);
@@ -337,7 +360,7 @@ public class MechanicsTest {
         }
         check(stones==7);
         for(int i=0;i<7;i++){
-            check(Axiom.stoneLift(144+2*i,i)==0 && Axiom.stoneLift(220,i)>2);
+            check(Axiom.stoneLift(164+2*i,i)==0 && Axiom.stoneLift(232,i)>2);
             check(Axiom.stoneLift(396,i)==0 && Axiom.stoneLift(400,i)==0);
             for(int t=140;t<400;t+=2)
                 check(Math.abs(Axiom.stoneLift(t+2,i)-Axiom.stoneLift(t,i))<.16);
