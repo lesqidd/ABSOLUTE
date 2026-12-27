@@ -51,3 +51,12 @@ Gradle build and tests passed for connected island paths, gap, goal, lanes and c
 Added direct hotbar selection, one Energy and Gravity combination, Causality counters, a Step shortcut and a 60-second finale. The vessel needs nine empty slots. The wave deals simulated damage only. Slot 9 cues a warning while the wave follows a fixed schedule.
 
 Gradle build passed, including timer boundaries, repeated lethal hits, damage storage and shelter geometry. Isolated Paper enabled 0.7.0, restored the realm, rejected the finale while idle and shut down cleanly after reset. Authentication key and version fetches failed. No connected client tests of input, item cleanup, multiplayer timing or visuals. Production disabled.
+
+## 0.8.0 • Combination rehearsal
+
+Added Reality Severance, Astral Rupture and Paradox alongside the fixed-spoke Event Horizon preview. Shared 25-second cooldown, three-second input window and no recursive combo recording. Awakening lights converge and the halo changes colour by slot. These previews use simulated scores and omit stability costs.
+
+- Simulation — JDK 21, Gradle 8.14.3 offline clean build passed. Checked both orders, invalid pairs, cancellation, expiry, missing memory and shared cooldown.
+- Server — Paper 1.21.11 build 133 loaded 0.8.0, reported production disabled, verified six realm landing points and accepted reset and stop. External auth key and version fetches failed.
+- Client — no connected players. Input, particle readability, hit registration and cleanup still need in-game checks.
+- Independent review — no new review verified.

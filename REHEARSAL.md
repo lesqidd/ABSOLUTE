@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.7.0 • Absolute Zero rehearsal
+# ABSOLUTE • 0.8.0 • Combination rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -86,7 +86,16 @@ The world folder marker identifies a practice world to reload. Players leaving d
 
 ## Combinations and Causality
 
-Select 1, press F, select 2 and click within three seconds for Event Horizon. Reverse order also works. F again cancels. Dodge the ten spokes during the 1.8 second warning. Each fighter can be scored once per cast. Cooldown is 25 seconds.
+Select the first slot, press F, select its partner and click within three seconds. Either order works. F again cancels. An invalid pair or missing replay costs no cooldown. Once the window expires the next click is a normal cast. Successful combinations share a 25-second cooldown.
+
+| Slots | Combination | Fighter response |
+|---|---|---|
+| 1 + 2 | Event Horizon | Dodge ten fixed spokes during the 1.8-second warning. One score per fighter. |
+| 1 + 4 | Reality Severance | Avoid the eight-block approach and the offset 22-block exit. They fire at 1.6 and 2.4 seconds and share one hit per fighter. |
+| 1 + 6 | Astral Rupture | Three parallel lanes fire 0.7 seconds apart. Watch for a white floor ring at each gate shortly before impact. Each lane can score separately. |
+| 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
+
+During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. The hotbar uses vanilla icons. The shard pack is optional.
 
 On slot 7, right-click to absorb half of each incoming hit rounded down for three seconds, up to 50 total, then fire a counter from your original position. Sneak-left replays a recent lane or pulse from your current position. Sneak-right marks a Verdict zone for 2.5 seconds. Outcome Rejected is automatic.
 

@@ -333,7 +333,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(item!=null&&!marked(item)){boss.sendMessage("Hotbar occupied. Practice stopped.");reset();return;}
                 }
                 installControls();
-                say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F combines Energy and Gravity.");
+                say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -363,9 +363,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t%10==0){
                 StringJoiner hud=new StringJoiner(" | ");
                 for(Skill s:Skill.values())if(s.ordinal()/4==school)hud.add(s+" "+(m.remaining(s)+19)/20);
+                if(school==7)hud.add("Step "+((m.remaining(Skill.STEP)+19)/20)+"s");
+                if(school==8)hud.add("Finale warning • locked");
+                if(combo.armed(t))hud.add("F • armed");
+                else if(combo.left(t)>0)hud.add("F "+((combo.left(t)+19)/20)+"s");
                 boss.sendActionBar(Component.text((school==2?matter.form+" ":"")+hud));
             }
         }
+        final int[] palette={0xffbc54,0xb985ff,0x6de6a2,0x59dbff,0xffe88c,0xf089ff,0xff586e,0xd4faff,0xffffff};
         void orbit(int t){
             double blend=smooth((t-200)/80d);
             Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
@@ -377,6 +382,19 @@ public final class Absolute extends JavaPlugin implements Listener {
                     .add(f.clone().multiply((1-blend)*r*Math.sin(a)-blend*.9));
                 loc.setPitch(0);
                 props.get(i).teleport(loc);
+                if(t<400 || t%4==0){
+                    int tint=palette[t<400?i:school()];
+                    loc.getWorld().spawnParticle(Particle.DUST,loc,1,0,0,0,0,
+                        new Particle.DustOptions(Color.fromRGB(tint),1.2f));
+                }
+            }
+            if(t>=280 && t<400){
+                double u=smooth((t-280)/120d);
+                for(int i=0;i<7;i++){
+                    double a=i*2*Math.PI/7+u*2*Math.PI;
+                    double r=3.2-2.7*u;
+                    dot(altar.clone().add(r*Math.cos(a),.1+3.2*Math.sin(u*Math.PI),r*Math.sin(a)),t>=360);
+                }
             }
         }
         void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
@@ -689,7 +707,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         final String[] labels={"Energy","Gravity","Matter","Space","Time","Dimensions","Causality","Mobility","Absolute Zero"};
         final String[] icons={"blaze_powder","heavy_core","amethyst_shard","ender_pearl","clock","ender_eye","echo_shard","feather","nether_star"};
         final int originalSlot;
-        int primed=-1,primeUntil,comboReady,verdictAt;
+        final Combo.Window combo=new Combo.Window();
+        int verdictAt;
         Location verdict,charge;
         boolean strikeCued;
         final Set<UUID> resolved=new HashSet<>();
@@ -709,27 +728,54 @@ public final class Absolute extends JavaPlugin implements Listener {
 
         }
         void prime(){
-            int school=school();
-            if(m.tick()>=primeUntil)primed=-1;
-            if(primed>=0){primed=-1;boss.sendMessage("Combination cancelled.");return;}
-            if(school>1){boss.sendMessage("Start Event Horizon with Energy or Gravity.");return;}
-            if(m.tick()<comboReady){boss.sendMessage("Combination cooling down.");return;}
-            primed=school;primeUntil=m.tick()+60;
-            boss.sendMessage("Select "+labels[1-school]+" and click within three seconds.");
+            int slot=school(),now=m.tick();
+            if(combo.armed(now)){combo.cancel();boss.sendMessage("Combination cancelled.");return;}
+            if(combo.left(now)>0){boss.sendMessage("Combination ready in "+((combo.left(now)+19)/20)+"s");return;}
+            if(!combo.arm(slot,now)){boss.sendMessage("No combination available for this slot.");return;}
+            StringJoiner targets=new StringJoiner(" / ");
+            for(int i=0;i<7;i++)if(Combo.pair(slot,i)!=null)targets.add((i+1)+" "+labels[i]);
+            boss.sendMessage("Choose "+targets+" and click within three seconds. F cancels.");
         }
         void combine(){
-            int school=school();
-            int initial=primed;primed=-1;
-            if(school!=1-initial || m.tick()>=primeUntil || m.tick()<comboReady)return;
-            comboReady=m.tick()+500;
+            int now=m.tick();
+            Combo recipe=combo.commit(school(),now,memory!=null&&now-memory.fire<=200);
+            if(recipe==null){boss.sendMessage("Invalid pair or missing recent attack. No cooldown spent.");return;}
             Location origin=boss.getLocation();
+            Vector aim=flat(origin),side=new Vector(aim.getZ(),0,-aim.getX());
             Set<Player> shared=new HashSet<>();
-            for(int i=0;i<12;i++){
-                if(i==0||i==1)continue;
-                Attack spoke=new Attack(origin,flat(origin).rotateAroundY(i*Math.PI/6),m.tick()+36,16);
-                spoke.hit=shared;attacks.add(spoke);
+            switch(recipe){
+                case HORIZON -> {
+                    for(int i=2;i<12;i++){
+                        Attack spoke=new Attack(origin,aim.clone().rotateAroundY(i*Math.PI/6),now+36,16);
+                        spoke.hit=shared;spoke.comboCast=true;attacks.add(spoke);
+                    }
+                    say("Event Horizon • move between the marked spokes.");
+                }
+                case SEVERANCE -> {
+                    Location far=origin.clone().add(aim.clone().multiply(12)).add(side.clone().multiply(5));
+                    Attack first=new Attack(origin,aim,now+32,8);
+                    Attack last=new Attack(far,aim,now+48,22);
+                    first.portal=last.portal=first.comboCast=last.comboCast=true;
+                    first.hit=last.hit=shared;
+                    attacks.add(first);attacks.add(last);
+                    say("Reality Severance • leave both linked lanes.");
+                }
+                case RUPTURE -> {
+                    for(int i=0;i<3;i++){
+                        Location start=origin.clone().add(side.clone().multiply(5*(i-1)));
+                        Attack beam=new Attack(start,aim,now+32+i*14,26);
+                        beam.portal=beam.comboCast=true;
+                        attacks.add(beam);
+                    }
+                    say("Astral Rupture • three beams, one after another. Watch the white gates.");
+                }
+                case PARADOX -> {
+                    Attack replay=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),now+40,memory.range);
+                    replay.comboCast=true;replay.echo=true;attacks.add(replay);
+                    say(memory.direction==null?"Paradox • jump the returning pulse.":"Paradox • leave the original lane.");
+                }
             }
-            say("Event Horizon • move between the marked spokes.");
+            sound(Sound.BLOCK_BEACON_ACTIVATE);
         }
         void causality(boolean right){
             int t=m.tick();
@@ -785,7 +831,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!f.locked(t))return false;
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
-                attacks.clear();fields.clear();primed=-1;
+                attacks.clear();fields.clear();combo.cancel();
                 say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
                 boss.getInventory().setHeldItemSlot(8);
             }
@@ -815,8 +861,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 return;
             }
             if(m.finale.locked(t))return;
-            if(primed>=0 && t<primeUntil){combine();return;}
-            primed=-1;
+            if(combo.armed(t)){combine();return;}
+            combo.cancel();
             if(school==7){if(!boss.isSneaking())spaceCast(false);return;}
             if(school==6){causality(right);return;}
             if(school==5){dimensionCast(right);return;}
@@ -1012,10 +1058,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             final int fire,range;
             Set<Player> hit=new HashSet<>();
             int damage=6;
-            boolean echo;
+            boolean echo,portal,comboCast;
             Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
-                if(t==fire && !echo)memory=this;
+                if(t==fire && !echo && !comboCast)memory=this;
+                if(portal && t<=fire && t%3==0){
+                    gate(origin,direction);
+                    if(fire-t<=12)ring(origin,1.6,true);
+                }
                 if(echo && t<fire)ring(origin,.6,true);
                 boolean pulse=direction==null;
                 double radius=Math.min(range,Math.max(0,(t-fire)*.5));

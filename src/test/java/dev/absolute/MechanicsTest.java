@@ -5,6 +5,21 @@ import static dev.absolute.Mechanics.Skill.*;
 public class MechanicsTest {
     static void check(boolean v){if(!v) throw new AssertionError();}
     public static void main(String[] args){
+        for(Combo recipe:Combo.values()){
+            for(int first:new int[]{recipe.a,recipe.b}){
+                int second=recipe.a+recipe.b-first;
+                Combo.Window w=new Combo.Window();
+                check(w.arm(first,0)&&!w.arm(second,1));
+                check(w.commit(second,60,true)==null && w.left(60)==0);
+                check(w.arm(first,61)&&w.commit(first,62,true)==null);
+                check(w.arm(first,63));w.cancel();check(!w.armed(64));
+                check(w.arm(first,65)&&w.commit(second,124,true)==recipe);
+                check(!w.arm(first,623)&&w.arm(first,624));
+            }
+        }
+        Combo.Window window=new Combo.Window();
+        check(!window.arm(8,0)&&window.arm(6,0)&&window.commit(4,1,false)==null&&window.left(1)==0);
+        System.out.println("PASS: four pairs, both orders, cancellation, expiry, cooldown and missing replay");
         Mechanics m=new Mechanics();
         m.advance();
         check(m.tick()==0 && !m.cast(PULSE));
