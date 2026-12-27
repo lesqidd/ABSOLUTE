@@ -29,6 +29,35 @@ public class MechanicsTest {
         check(!p.hit(1200,b,n,false,false)&&new Pillars().active()==0);
     }
     public static void main(String[] args){
+        Mechanics run=new Mechanics(true);
+        run.awaken();
+        for(int i=0;i<400;i++)run.advance();
+        check(run.unlocked(0)&&!run.unlocked(7)&&!run.cast(SINGULARITY));
+        check(run.remaining(SINGULARITY)==0&&run.stability.value()==100);
+        int[] gates={800,680,560,440,320,200,80};
+        for(int slot=1;slot<=6;slot++){
+            while(run.hp()>gates[slot]+10)run.hit(false);
+            check(!run.unlocked(slot)&&run.progression.highest()==slot-1);
+            run.hit(false);
+            check(run.hp()==gates[slot]&&run.unlocked(slot)&&run.progression.highest()==slot);
+            check(run.unlocked(7)==(slot>=3));
+            run.restoreHp(800);
+            check(run.unlocked(slot));
+        }
+        check(new Mechanics(true).progression.highest()==0&&new Mechanics().unlocked(6));
+        Mechanics preview=new Mechanics(true);
+        preview.awaken();
+        for(int i=0;i<400;i++)preview.advance();
+        preview.finale.begin(preview.tick());
+        check(preview.unlocked(6)&&preview.cast(VERDICT));
+        for(int i=0;i<Debris.CAP;i++){
+            for(int t=0;t<=Debris.DURATION;t++){
+                var pose=Debris.pose(t,i);
+                check(pose.lift()>=0&&pose.lift()<3&&pose.drift()>=0&&pose.drift()<2);
+                if(t==Debris.DURATION)check(pose.lift()==0&&pose.drift()==0&&pose.rotation()==0);
+            }
+        }
+        System.out.println("PASS: exact phase boundaries, recovery, locked costs, finale, debris envelope and return");
         pillars(true);pillars(false);
         System.out.println("PASS: seven pillar objectives, timer reset, solo, group, cooldowns and completion");
         check(Axiom.state(39,100,-1)==Axiom.DORMANT && Axiom.state(40,100,-1)==Axiom.RESONATING);

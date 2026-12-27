@@ -96,3 +96,12 @@ Seven sequential display objectives replace the single seal in rehearsal. The En
 - Server — Paper 1.21.11 build 133 enabled 0.12.0, restored the realm, verified six landing points, accepted idle reset and stopped cleanly. External authentication key and version fetches failed.
 - Client — arrow paths, visibility, multiplayer timing and cleanup during active combat still need connected players.
 - Independent review — none verified.
+
+## 0.13.0 • Phased rehearsal
+
+Optional health gates preserve prior unlocks after healing. Standard practice stays unrestricted. World Fracture and Celestial Collapse use bounded, nonpersistent rotating displays and client-only crack overlays. No server terrain edits, automatic realm migration or persistent recovery journal.
+
+- Simulation — clean JDK 21 Gradle build passed. Tested six thresholds, healing, locked casts, fresh state, finale override and 24 fragment trajectories through return.
+- Server — Paper 1.21.11 build 133 enabled the plugin, restored the realm, checked six landing points, showed usage for the player-only phases command from console, accepted idle reset and stopped cleanly. External authentication key and version fetches failed.
+- Client — no connected players. Visual alignment, in-combat transitions and mid-effect cleanup remain unverified.
+- Independent review — none verified.

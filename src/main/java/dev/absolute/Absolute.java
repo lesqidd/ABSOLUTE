@@ -89,7 +89,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         if(!realm.owns(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
-        if(action.equals("rehearsal start")){
+        if(action.equals("rehearsal start")||action.equals("rehearsal phases")){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
             for(int i=0;i<9;i++)if(p.getInventory().getItem(i)!=null){
@@ -98,7 +98,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(realm.owns(p.getWorld()) && p.getLocation().distanceSquared(realm.at(0,0))>4){
                 p.sendMessage("Stand within two blocks of the central pad.");return true;
             }
-            lab=new Lab(p);
+            lab=new Lab(p,action.equals("rehearsal phases"));
             lab.start();
             return true;
         }
@@ -207,7 +207,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         final Player boss;
         final Location altar;
         final String id=UUID.randomUUID().toString();
-        final Mechanics m=new Mechanics();
+        final Mechanics m;
         final Map<Player,Integer> scores=new HashMap<>(),nextHit=new HashMap<>();
         final List<Display> props=new ArrayList<>();
         final List<Attack> attacks=new ArrayList<>();
@@ -318,7 +318,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(puzzle.instruction());
             }
         }
-        Lab(Player p){
+        Lab(Player p,boolean phases){
+            m=new Mechanics(phases);
             boss=p;originalSlot=school();altar=p.getLocation();
 
         }
@@ -374,22 +375,23 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
         void join(Player p){
+            surface(p,true);
             scores.putIfAbsent(p,0);p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
         void leave(Player p){
-            if(scores.remove(p)!=null)p.hideBossBar(bar);
+            if(scores.remove(p)!=null){surface(p,false);p.hideBossBar(bar);}
             frozen.remove(p);
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
         }
-        String summary(){return "LAB • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
+        String summary(){return (m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
             boss.sendMessage(msg);
             scores.keySet().forEach(p->p.sendMessage(msg));
         }
         void close(){
-            boss.hideBossBar(bar);
+            clearRubble();boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
@@ -402,10 +404,86 @@ public final class Absolute extends JavaPlugin implements Listener {
             int n=scores.merge(p,amount,Integer::sum);
             p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
         }
+        int announced;
+        void phaseCue(){
+            if(!m.progression.phased)return;
+            while(announced<m.progression.highest()){
+                announced++;
+                say("Phase "+(announced+1)+" • "+labels[announced]+" unlocked"+
+                    (announced==3?" • Step available in slot 8":""));
+                sound(Sound.BLOCK_BEACON_POWER_SELECT);
+            }
+        }
+        String lockHint(int slot){
+            return labels[slot]+" unlocks at "+m.progression.threshold(slot)+" HP";
+        }
+        final Map<Location,BlockDisplay> rubble=new LinkedHashMap<>();
+        int burstAt;
+        void surface(Player viewer,boolean cracked){
+            if(!viewer.isOnline()||viewer.getWorld()!=altar.getWorld())return;
+            for(Location floor:rubble.keySet())if(floor.isChunkLoaded())
+                viewer.sendBlockChange(floor,cracked?Material.CRACKED_DEEPSLATE_BRICKS.createBlockData():floor.getBlock().getBlockData());
+        }
+        void clearRubble(){
+            if(rubble.isEmpty())return;
+            for(BlockDisplay piece:rubble.values())piece.remove();
+            surface(boss,false);
+            for(Player p:scores.keySet())surface(p,false);
+            rubble.clear();
+        }
+        void burst(int t,Location centre,Vector axis){
+            clearRubble();burstAt=t;
+            Vector side=axis==null?null:new Vector(axis.getZ(),0,-axis.getX());
+            for(int j=0;j<Debris.CAP;j++){
+                double angle=j*Math.PI/12, radius=2+j%4;
+                Location sample=centre.clone();
+                if(axis==null)sample.add(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
+                else{
+                    if(!Hazards.seam(j,0,0))continue;
+                    sample.add(axis.clone().multiply(j)).add(side.clone().multiply(j%2==0?1:-1));
+                }
+                if(!sample.isChunkLoaded()||sample.distanceSquared(altar)>36*36||
+                    sample.getBlockY()<=sample.getWorld().getMinHeight())continue;
+                Location floor=sample.getBlock().getLocation().subtract(0,1,0);
+                if(rubble.containsKey(floor)||!sample.getBlock().isPassable())continue;
+                Material tile=floor.getBlock().getType();
+                if(!switch(tile){
+                    case GRASS_BLOCK,DIRT,STONE,END_STONE,BLACKSTONE,DEEPSLATE,POLISHED_DEEPSLATE -> true;
+                    default -> false;
+                })continue;
+                BlockDisplay piece=floor.getWorld().spawn(floor.clone().add(.5,1,.5),BlockDisplay.class,d->{
+                    d.setPersistent(false);d.setBlock(tile.createBlockData());
+                    d.setTeleportDuration(2);d.setInterpolationDuration(2);
+                });
+                rubble.put(floor,piece);
+            }
+            surface(boss,true);
+            for(Player p:scores.keySet())surface(p,true);
+            drift(t);
+        }
+        void drift(int t){
+            int age=t-burstAt;
+            if(rubble.isEmpty())return;
+            if(age>=Debris.DURATION){clearRubble();return;}
+            if(age%2!=0)return;
+            int i=0;
+            for(var entry:rubble.entrySet()){
+                BlockDisplay d=entry.getValue();
+                Debris.Pose pose=Debris.pose(age,i);
+                double a=i*2.4;
+                Location centre=entry.getKey().clone().add(.5+Math.cos(a)*pose.drift(),1+pose.lift(),.5+Math.sin(a)*pose.drift());
+                d.teleport(centre);
+                float size=(float)((.38+.08*(i%4))*(1-smooth((age-64)/16d)));
+                d.setInterpolationDelay(0);
+                d.setTransformationMatrix(new org.joml.Matrix4f().rotateY((float)a)
+                    .rotateX((float)pose.rotation()).scale(size).translate(-.5f,-.5f,-.5f));
+                i++;
+            }
+        }
         void update(){
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
-            m.advance();transition();
+            m.advance();transition();phaseCue();drift(m.tick());
             int t=m.tick();
             if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
@@ -472,7 +550,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 var title=net.kyori.adventure.title.Title.title(Component.text("ABSOLUTE"),Component.text("The Final Authority"));
                 boss.showTitle(title);
                 scores.keySet().forEach(player->player.showTitle(title));
-                say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
+                if(m.progression.phased)say("Phase 1 • Energy unlocked. Reach 680 HP to unlock Gravity.");
+                else say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
                 raisePillars();
             }
             if(t>=400&&!m.finale.active())pillarTick(t);
@@ -495,6 +574,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             if(t%10==0){
+                if(school<8&&!m.unlocked(school)){boss.sendActionBar(Component.text(lockHint(school)));return;}
                 StringJoiner hud=new StringJoiner(" | ");
                 for(Skill s:Skill.values())if(s.ordinal()/4==school)hud.add(s+" "+(m.remaining(s)+19)/20);
                 if(school==7)hud.add("Step "+((m.remaining(Skill.STEP)+19)/20)+"s");
@@ -1006,6 +1086,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             if(t<impact)return;
+            if(seamStart!=null)burst(t,seamStart,seamAxis);
+            else if(orbStart!=null)burst(t,marks.getFirst(),null);
             for(Player p:scores.keySet()){
                 Location loc=p.getLocation();
                 if(seamStart!=null){
@@ -1032,9 +1114,10 @@ public final class Absolute extends JavaPlugin implements Listener {
             int slot=school(),now=m.tick();
             if(combo.armed(now)){combo.cancel();boss.sendMessage("Combination cancelled.");return;}
             if(combo.left(now)>0){boss.sendMessage("Combination ready in "+((combo.left(now)+19)/20)+"s");return;}
-            if(!combo.arm(slot,now)){boss.sendMessage("No combination available for this slot.");return;}
+            if(slot<8&&!m.unlocked(slot)){boss.sendMessage(lockHint(slot));return;}
             StringJoiner targets=new StringJoiner(" / ");
-            for(int i=0;i<7;i++)if(Combo.pair(slot,i)!=null)targets.add((i+1)+" "+labels[i]);
+            for(int i=0;i<7;i++)if(m.unlocked(i)&&Combo.pair(slot,i)!=null)targets.add((i+1)+" "+labels[i]);
+            if(targets.length()==0||!combo.arm(slot,now)){boss.sendMessage("No unlocked combination for this slot.");return;}
             boss.sendMessage("Choose "+targets+" and click within three seconds. F cancels.");
         }
         void combine(){
@@ -1158,7 +1241,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!f.locked(t))return false;
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
-                attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
+                clearRubble();attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
                 refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
                 seamStart=orbStart=null;
                 say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
@@ -1191,6 +1274,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 return;
             }
             if(m.finale.locked(t))return;
+            if(!m.unlocked(school)){combo.cancel();boss.sendMessage(lockHint(school));return;}
             if(combo.armed(t)){combine();return;}
             combo.cancel();
             if(school==7){if(!boss.isSneaking())spaceCast(false);return;}

@@ -22,6 +22,10 @@ final class Mechanics {
     static boolean front(double dot, double distance) {
         return distance>0 && dot>=distance*.5;
     }
+    final Progression progression;
+    Mechanics(){this(false);}
+    Mechanics(boolean phases){progression=new Progression(phases);}
+    boolean unlocked(int slot){return progression.unlocked(slot,finale.active());}
     final Finale finale=new Finale();
     final Stability stability=new Stability();
     final Pillars pillars=new Pillars();
@@ -47,7 +51,7 @@ final class Mechanics {
     }
     int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
     boolean cast(Skill skill) {
-        if (phase != Phase.ENERGY || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
+        if (phase != Phase.ENERGY || !unlocked(skill.ordinal()/4) || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
         if(!finale.active() && skill.cooldown>=300)stability.spend(5,clock);
         if(skill==Skill.BARRIER) barrierUntil=clock+60;
         next.put(skill,clock+skill.cooldown+pillars.bonus(skill.ordinal()/4,skill.cooldown));
@@ -65,6 +69,7 @@ final class Mechanics {
         if(phase!=Phase.ENERGY || (ranged && guarding())) return;
         if(finale.active())return;
         hp=Math.max(0,hp-finale.reduce(clock,seals>0?10:25));
+        progression.observe(hp);
         if(hp==0)finale.begin(clock);
     }
     static boolean lane(double forward, double sideways, double range) {

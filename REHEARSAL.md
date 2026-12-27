@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.12.0 • Seven pillars rehearsal
+# ABSOLUTE • 0.13.0 • Phased rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -150,3 +150,21 @@ Use a flat area with overhead clearance. Seven display pillars appear seven bloc
 | Causality | Two enrolled fighters strike within four seconds. With only one fighter enrolled, that fighter can strike twice. |
 
 Each completed pillar adds 50% to future cooldowns for skills in its school. Existing timers and combination cooldowns stay unchanged. Expired windows reset only that pillar. Pillars are optional during rehearsal and stop accepting hits at the start of the finale. Check /absolute status for the completed count. Reset and restart to confirm the circuit begins at zero.
+
+## Optional health-based rehearsal
+
+Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold Axiom and type ABSOLUTE as usual. Standard practice still unlocks all seven authorities immediately. In phased practice each unlock stays available after healing. Locked attempts spend no stability or cooldown. Combinations require both schools. The finale unlocks all schools until its existing input lock. Pillars remain independently available. To practise Dimensions inside the Null Realm, enter the realm before starting. Phase VI does not move players automatically.
+
+| Phase | Vessel HP on first entry | New power |
+|---|---|---|
+| I | 800 | Energy |
+| II | 680 or below | Gravity |
+| III | 560 or below | Matter |
+| IV | 440 or below | Space and slot 8 Step |
+| V | 320 or below | Time |
+| VI | 200 or below | Dimensions |
+| VII | 80 or below | Causality |
+
+## Ground effects
+
+Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass blocks, dirt, stone, end stone, blackstone, deepslate or polished deepslate. At most 24 temporary display fragments rise and settle over four seconds. The white bridge is excluded from the seam effect. The vessel and enrolled fighters see cracked tiles. Collision and world blocks stay unchanged. Cleanup refreshes the viewer from current server block data. Test leaving mid-effect, resetting, joining late and triggering the finale lock. No permanent block edits or crash recovery journal are included.
