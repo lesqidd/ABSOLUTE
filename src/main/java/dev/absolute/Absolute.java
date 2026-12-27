@@ -230,6 +230,38 @@ public final class Absolute extends JavaPlugin implements Listener {
             var item=boss.getInventory().getItemInMainHand();
             return near(boss)&&authorized(boss)&&marked(item)&&id.equals(item.getPersistentDataContainer().get(tag,PersistentDataType.STRING));
         }
+        final boolean customBlade=getConfig().getBoolean("shard-pack");
+        int paintedSlot=-1;
+        Axiom paintedState;
+        void paint(int slot,NamespacedKey model){
+            ItemStack item=boss.getInventory().getItem(slot);
+            if(!marked(item)||!id.equals(item.getPersistentDataContainer().get(tag,PersistentDataType.STRING)))return;
+            item.editMeta(meta->meta.setItemModel(model));
+            boss.getInventory().setItem(slot,item);
+        }
+        void bladeTick(int t){
+            if(!customBlade)return;
+            int slot=t<400?originalSlot:school();
+            Axiom state=Axiom.state(t,m.stability.value(),m.finale.age(t));
+            if(paintedSlot==slot && paintedState==state)return;
+            if(paintedSlot>=0 && paintedSlot!=slot && t>=400)paint(paintedSlot,NamespacedKey.minecraft(icons[paintedSlot]));
+            paint(slot,new NamespacedKey(Absolute.this,"axiom_"+state.name().toLowerCase(Locale.ROOT)));
+            paintedState=state;paintedSlot=slot;
+        }
+        void alignment(int t){
+            Location center=boss.getLocation().add(0,1.85,0);
+            Vector forward=flat(center),side=new Vector(forward.getZ(),0,-forward.getX());
+            center.subtract(forward.multiply(.95));
+            double blend=smooth((t-200)/40d)*(1-smooth((t-340)/58d));
+            for(int layer=0;layer<2;layer++){
+                double radius=1.12+blend*(.65+layer*.48);
+                for(int i=0;i<28;i++){
+                    if(i%7==0||i%7==1)continue;
+                    double a=Axiom.ringAngle(t,layer,i);
+                    dot(center.clone().add(side.clone().multiply(radius*Math.cos(a))).add(0,radius*Math.sin(a),0),layer==0);
+                }
+            }
+        }
         void start(){
             ItemStack blade=new ItemStack(Material.IRON_SWORD);
             blade.editMeta(meta->{
@@ -238,6 +270,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 meta.setUnbreakable(true);
             });
             boss.getInventory().setItemInMainHand(blade);
+            bladeTick(0);
             boss.showBossBar(bar);
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
@@ -275,6 +308,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
             m.advance();transition();
             int t=m.tick();
+            if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
             if(m.phase()!=Phase.CLEARED && finishTick(t))return;
             if(m.phase()==Phase.CLEARED){
@@ -325,6 +359,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                             -1+lift*(2.3+.25*Math.sin(a+t*.06)),3*Math.sin(a)-.5));
                 }
             }
+            if(t>=200&&t<400&&t%3==0)alignment(t);
             if(t==280)say("Commencing reconstruction.");
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
@@ -334,6 +369,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(item!=null&&!marked(item)){boss.sendMessage("Hotbar occupied. Practice stopped.");reset();return;}
                 }
                 installControls();
+                paintedSlot=-1;bladeTick(t);
+                var title=net.kyori.adventure.title.Title.title(Component.text("ABSOLUTE"),Component.text("The Final Authority"));
+                boss.showTitle(title);
+                scores.keySet().forEach(player->player.showTitle(title));
                 say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F arms combinations.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
@@ -1027,7 +1066,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
                 seamStart=orbStart=null;
                 say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
-                boss.getInventory().setHeldItemSlot(8);
+                boss.getInventory().setHeldItemSlot(8);bladeTick(t);
             }
             if(t%2==0&&!f.strike(t))orbit(t);
             if(t%3==0)ring(altar,4,true);

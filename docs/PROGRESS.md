@@ -78,3 +78,12 @@ Perfect Reconstruction reuses the most recent simulated seam or creates a practi
 - Server — isolated Paper 1.21.11 build 133 enabled the plugin, restored the realm, verified six landing points, accepted idle reset and shut down cleanly. External authentication key and version fetches failed.
 - Client — multiplayer targeting, movement, visuals and mid-cast reset remain unverified.
 - Independent review — none verified.
+
+## 0.11.0 • Axiom asset preview
+
+Seven item states, eight original procedural texture tiles, two counter-rotating rings and an awakening title. The optional pack uses the existing shard-pack flag. The orbital displays retain their shared shard geometry. Rehearsal version numbers follow development iterations, separate from the 13 roadmap milestones in section 38.
+
+- Simulation — clean Gradle build and seven state timing tests passed. Checked generated model references, geometry bounds and texture files. The preview is an orthographic illustration from the source cuboids.
+- Server — Paper 1.21.11 build 133 restored the realm, reported production disabled, accepted idle reset and stopped cleanly. External auth key and version requests failed.
+- Client — pack loading, both hands, display alignment and visual timing remain unverified.
+- Independent review — none verified.

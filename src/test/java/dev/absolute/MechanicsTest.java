@@ -5,6 +5,14 @@ import static dev.absolute.Mechanics.Skill.*;
 public class MechanicsTest {
     static void check(boolean v){if(!v) throw new AssertionError();}
     public static void main(String[] args){
+        check(Axiom.state(39,100,-1)==Axiom.DORMANT && Axiom.state(40,100,-1)==Axiom.RESONATING);
+        check(Axiom.state(79,100,-1)==Axiom.RESONATING && Axiom.state(80,100,-1)==Axiom.FRAGMENTED);
+        check(Axiom.state(339,100,-1)==Axiom.FRAGMENTED && Axiom.state(340,100,-1)==Axiom.AWAKENED);
+        check(Axiom.state(500,26,-1)==Axiom.AWAKENED && Axiom.state(500,25,-1)==Axiom.UNSTABLE);
+        check(Axiom.state(1300,1,699)==Axiom.UNSTABLE && Axiom.state(1301,1,700)==Axiom.ABSOLUTE);
+        check(Axiom.state(1800,1,1059)==Axiom.ABSOLUTE && Axiom.state(1801,0,1060)==Axiom.BROKEN);
+        check(Axiom.ringAngle(240,0,0)==-Axiom.ringAngle(240,1,0));
+        System.out.println("PASS: seven Axiom states, transition boundaries and opposing rings");
         for(Combo recipe:Combo.values()){
             for(int first:new int[]{recipe.a,recipe.b}){
                 int second=recipe.a+recipe.b-first;

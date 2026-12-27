@@ -1,10 +1,10 @@
-# ABSOLUTE • 0.10.0 • Ten combinations rehearsal
+# ABSOLUTE • 0.11.0 • Axiom rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
 1. Set level-name=absolute_lab on the test server before generating the world. Use a flat open area with at least 40 blocks of clear ground and PvP enabled for sparring.
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
-3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack supplies one original 3D shard model using vanilla block textures. Keep the flag off for plain iron sword displays.
+3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack includes seven Axiom models, eight original texture tiles and an orbiting shard model. Replace any older Absolute-Shards.zip first. Keep the flag off for plain iron sword displays.
 4. Face the intended pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar.
@@ -105,7 +105,7 @@ The prison, path and monument take two seconds to form and last eight more secon
 
 To check cleanup, reset during an active prison, start a new rehearsal and confirm both exits require two hits again. For shelter testing, cast Lance through a fighter inside the monument, then retry after expiry. Confirm only the second hit adds to their score.
 
-During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. The hotbar uses vanilla icons. The shard pack is optional.
+During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. With the pack enabled, the selected slot shows Axiom while the other slots keep vanilla icons. The shard pack is optional.
 
 On slot 7, right-click to absorb half of each incoming hit rounded down for three seconds, up to 50 total, then fire a counter from your original position. Sneak-left replays a recent lane or pulse from your current position. Sneak-right marks a Verdict zone for 2.5 seconds. Outcome Rejected is automatic.
 
@@ -118,3 +118,19 @@ Use /absolute rehearsal finale with absolute.lab during combat to skip to the ti
 The boss bar shows stability separately from HP. Each successful combination spends 18 points. Skills with cooldowns of at least 15 seconds spend five. Recovery starts after eight seconds without spending and restores one point every two seconds. At 1%, combinations pause until recovery. Basic attacks remain usable. Try a reset and verify the next run begins at 100%.
 
 The halo starts to drift at 75%, fractures at 50%, turns crimson at 25% and becomes unstable at 10%. Aethros sends text warnings once per threshold per run. During the finale, normal costs and recovery stop. The remaining meter drains to zero at the strike, 53 seconds in. The 35-second input lock still applies.
+
+## Axiom model checks
+
+The included Axiom-States.png shows the geometry from the front. Test both hands in first and third person on a client with the updated resource pack enabled. Without every viewer loading the pack, leave shard-pack disabled.
+
+| Moment at 20 TPS | Model |
+|---|---|
+| Before activation | Dormant |
+| 2 seconds into awakening | Resonating |
+| 4 seconds | Fragmented |
+| 17 seconds | Awakened |
+| Stability reaches 25% or below | Unstable |
+| 25 seconds left in the finale | Absolute |
+| 7 seconds left, at the strike | Broken |
+
+Watch the two incomplete rings turn in opposite directions from 10 seconds into awakening. The title appears at 20 seconds. The broken blade is a temporary rehearsal state. Reset should remove it and the next run starts dormant. The Gradle generateAxiom task builds the geometry, textures and preview from src/pack/java/AxiomPack.java.

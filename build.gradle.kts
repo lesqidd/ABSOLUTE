@@ -1,5 +1,5 @@
 plugins { java }
-version = "0.10.0-rehearsal"
+version = "0.11.0-rehearsal"
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 repositories {
     mavenCentral()
@@ -16,7 +16,19 @@ tasks.register<JavaExec>("checkMechanics") {
     mainClass.set("dev.absolute.MechanicsTest")
 }
 tasks.check { dependsOn("checkMechanics") }
+val packTools = sourceSets.create("pack")
+val generateAxiom = tasks.register<JavaExec>("generateAxiom") {
+    dependsOn(packTools.classesTaskName)
+    classpath = packTools.runtimeClasspath
+    mainClass.set("AxiomPack")
+    jvmArgs("-Djava.awt.headless=true")
+    args(layout.buildDirectory.dir("axiom").get().asFile, layout.buildDirectory.file("Axiom-States.png").get().asFile)
+    outputs.dir(layout.buildDirectory.dir("axiom"))
+    outputs.file(layout.buildDirectory.file("Axiom-States.png"))
+}
 tasks.register<Zip>("shardPack") {
+    dependsOn(generateAxiom)
+    from(layout.buildDirectory.dir("axiom"))
     from("pack")
     archiveFileName.set("Absolute-Shards.zip")
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
