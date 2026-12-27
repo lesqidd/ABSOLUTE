@@ -89,6 +89,8 @@ public class MechanicsTest {
         preview.awaken();
         for(int i=0;i<400;i++)preview.advance();
         preview.finale.begin(preview.tick());
+        check(!preview.cast(VERDICT));
+        for(int i=0;i<Finale.INTRO;i++)preview.advance();
         check(preview.unlocked(6)&&preview.cast(VERDICT));
         for(int i=0;i<Debris.CAP;i++){
             for(int t=0;t<=Debris.DURATION;t++){
@@ -183,6 +185,16 @@ public class MechanicsTest {
         int start=m.tick();
         check(m.finale.active()&&!m.finale.begin(start)&&m.finale.seconds(start)==60);
         m.restoreHp(800);check(m.hp()==0);
+        int beats=0;
+        for(int i=0;i<Finale.INTRO;i++){
+            check(m.finale.intro(m.tick())&&!m.cast(PULSE)&&m.finale.seconds(m.tick())==60);
+            if(Finale.beat(i))beats++;
+            m.advance();
+        }
+        check(beats==2&&!m.finale.intro(m.tick())&&m.finale.age(m.tick())==0);
+        for(int i=0;i<7;i++)check(Finale.spread(14,i)==6&&Finale.spread(60,i)==1);
+        System.out.println("PASS: three-second refusal, two heartbeats and seven returning fragments");
+        start+=Finale.INTRO;
         for(int i=1;i<=1200;i++){
             m.advance();
             check(m.finale.locked(m.tick())==(i>=700));

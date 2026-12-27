@@ -51,7 +51,7 @@ final class Mechanics {
     }
     int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
     boolean cast(Skill skill) {
-        if (phase != Phase.ENERGY || !unlocked(skill.ordinal()/4) || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
+        if (phase != Phase.ENERGY || !unlocked(skill.ordinal()/4) || finale.intro(clock) || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
         if(!finale.active() && skill.cooldown>=300)stability.spend(5,clock);
         if(skill==Skill.BARRIER) barrierUntil=clock+60;
         next.put(skill,clock+skill.cooldown+pillars.bonus(skill.ordinal()/4,skill.cooldown));

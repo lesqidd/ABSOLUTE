@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.14.0 • Journey rehearsal
+# ABSOLUTE • 0.15.0 • Outcome Rejected rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -101,7 +101,7 @@ Select the first slot, press F, select its partner and click within three second
 | 3 + 7 | Forgotten Monument | Stand within three blocks of the six white pillars’ centre, eight blocks ahead of the caster. |
 | 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
 
-The prison, path and monument take two seconds to form and last eight more seconds. Stay within two vertical blocks of the effect. Path and monument protection applies to simulated attack scores only. The prison uses a local six-block ring, with no dimension transfer. No terrain edits occur. Test on open ground with room to move. The finale clears these effects when regular casting locks at 25 seconds remaining.
+The prison, path and monument take two seconds to form and last eight more seconds. Stay within two vertical blocks of the effect. Path and monument protection applies to simulated attack scores only. The prison uses a local six-block ring, with no dimension transfer. No terrain edits occur. Test on open ground with room to move. The refusal clears these effects. Any new structures also clear at 25 seconds remaining.
 
 To check cleanup, reset during an active prison, start a new rehearsal and confirm both exits require two hits again. For shelter testing, cast Lance through a fighter inside the monument, then retry after expiry. Confirm only the second hit adds to their score.
 
@@ -111,7 +111,7 @@ On slot 7, right-click to absorb half of each incoming hit rounded down for thre
 
 ## Testing the finale
 
-Use /absolute rehearsal finale with absolute.lab during combat to skip to the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. In the Null Realm, each satellite island also has a shelter at its centre. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
+Use /absolute rehearsal finale with absolute.lab during combat to start the three-second refusal before the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. In the Null Realm, each satellite island also has a shelter at its centre. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
 
 ## Reality Stability
 
@@ -178,3 +178,11 @@ At 200 simulated HP or below, the encounter clock pauses and a seam opens for th
 HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north for a particle eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
 
 Test a full run, a reset after arrival, a disconnect and a blocked pad separately on a disposable server. Only return positions persist. A server restart does not resume combat or restore a complete inventory snapshot.
+
+## Outcome Rejected • effects and timing
+
+Replace the previous Absolute-Shards.zip on every participating client. For the original sound effects, set custom-sfx: true in plugins/Absolute/config.yml and restart. Keep shard-pack: true for the custom sword models. The flags are independent. Leaving custom-sfx off uses vanilla cues. Set cue-volume between 0 and 1 for the four finale cues. Existing configs default to 0.7. The Players audio slider affects these cues.
+
+At zero simulated HP, the health bar hides and pending hazards clear. Two heartbeat cues play at 0.75 and 1.9 seconds. The seven shards spread and return. At three seconds the refusal title appears and the full 60-second survival timer begins. At 25 seconds remaining, input locks except for the warning cue. The shards spiral upward and align into one blade at 15 seconds remaining. The impact at seven seconds remaining is automatic. Reset during the introduction or countdown to test audio and display cleanup.
+
+The four effects use original procedural synthesis, without music or external samples. Editable source is in src/pack/audio/render.py. Gradle decodes the included Base64 Vorbis files without requiring Python or FFmpeg. Regeneration uses Python, NumPy and FFmpeg with libvorbis.

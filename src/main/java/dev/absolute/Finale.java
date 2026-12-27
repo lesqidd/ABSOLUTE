@@ -10,7 +10,14 @@ final class Finale {
         until=0; stored=0;
         return true;
     }
-    int age(int tick){return active()?tick-start:-1;}
+    static final int INTRO=60;
+    int elapsed(int tick){return active()?tick-start:-1;}
+    boolean intro(int tick){return active()&&elapsed(tick)<INTRO;}
+    int age(int tick){return active()?Math.max(0,elapsed(tick)-INTRO):-1;}
+    static boolean beat(int elapsed){return elapsed==15||elapsed==38;}
+    static double spread(int elapsed,int index){
+        return 1+5*Mechanics.smooth(elapsed/14d)*(1-Mechanics.smooth((elapsed-24-index*2)/23d));
+    }
     boolean locked(int tick){return age(tick)>=700;}
     boolean complete(int tick){return age(tick)>=1200;}
     boolean strike(int tick){return age(tick)>=1060;}

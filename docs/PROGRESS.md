@@ -114,3 +114,12 @@ Optional journey mode pauses at Phase VI, checks the party, writes return record
 - Server — Paper 1.21.11 build 133 restored the realm, verified six standard landing points, showed player-only usage from console and stopped cleanly. External authentication key and version checks failed.
 - Client — no live party transfers, cancelled teleports, disconnects, reconnects, blocked returns or visuals verified. No full encounter crash recovery.
 - Independent review — none verified.
+
+## 0.15.0 • Outcome Rejected
+
+Three seconds of refusal precede the 60-second survival timer. Added two heartbeat cues, a seven-shard return, convergence above the vessel, and four optional original Vorbis effects. Custom sounds are off by default. No music added.
+
+- Simulation — clean JDK 21 Gradle build passed. Checked refusal cast lock, beat count, fragment return and full countdown boundaries. All four packed Ogg files decoded with peaks below full scale.
+- Server — Paper 1.21.11 build 133 enabled 0.15.0, restored the realm, rejected idle finale, verified six landing points and stopped cleanly. External authentication key and version checks failed.
+- Client — resource pack loading, in-game mix, shard alignment, reset during playback and live combat remain unverified.
+- Independent review — none verified.

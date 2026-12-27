@@ -155,7 +155,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                if(!lab.paused()&&!lab.m.finale.locked(lab.m.tick()))lab.prime();
+                if(!lab.paused()&&!lab.m.finale.intro(lab.m.tick())&&!lab.m.finale.locked(lab.m.tick()))lab.prime();
             }
         }
     }
@@ -205,7 +205,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
         e.setCancelled(true);
-        if(lab.paused()||lab.m.phase()!=Phase.ENERGY || !lab.near(p) || (!arrow && lab.frozen.contains(p)))return;
+        if(lab.paused()||lab.m.finale.intro(lab.m.tick())||lab.m.phase()!=Phase.ENERGY || !lab.near(p) || (!arrow && lab.frozen.contains(p)))return;
         if(arrow){
             Vector incoming=e.getDamager().getVelocity().multiply(-1).setY(0);
             e.getDamager().remove();
@@ -474,11 +474,11 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void join(Player p){
             surface(p,true);
-            scores.putIfAbsent(p,0);p.showBossBar(bar);
+            scores.putIfAbsent(p,0);if(!m.finale.intro(m.tick()))p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
         void leave(Player p){
-            if(scores.remove(p)!=null){surface(p,false);p.hideBossBar(bar);}
+            if(scores.remove(p)!=null){silence(p);surface(p,false);p.hideBossBar(bar);}
             frozen.remove(p);
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
@@ -490,7 +490,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             scores.keySet().forEach(p->p.sendMessage(msg));
         }
         void close(){
-            clearRubble();boss.hideBossBar(bar);
+            clearRubble();silence(boss);boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
@@ -717,6 +717,71 @@ public final class Absolute extends JavaPlugin implements Listener {
                     double r=3.2-2.7*u;
                     dot(altar.clone().add(r*Math.cos(a),.1+3.2*Math.sin(u*Math.PI),r*Math.sin(a)),t>=360);
                 }
+            }
+        }
+        void cue(String key,Sound fallback){
+            float volume=(float)Math.clamp(getConfig().getDouble("cue-volume",.7),0d,1d);
+            if(volume<=0)return;
+            boolean packed=getConfig().getBoolean("custom-sfx",false);
+            for(Player player:audience()){
+                if(packed)player.playSound(player.getLocation(),"absolute:"+key,SoundCategory.PLAYERS,volume,1f);
+                else player.playSound(player.getLocation(),fallback,SoundCategory.PLAYERS,volume,1f);
+            }
+        }
+        List<Player> audience(){
+            List<Player> all=new ArrayList<>(scores.keySet());all.add(boss);return all;
+        }
+        void silence(Player player){
+            if(!player.isOnline()||!getConfig().getBoolean("custom-sfx",false))return;
+            for(String name:List.of("heartbeat","refusal","converge","zero"))
+                player.stopSound("absolute:"+name,SoundCategory.PLAYERS);
+        }
+        void refusalTick(int elapsed){
+            if(elapsed==1){
+                release();endSpeed();returnExile();clearStones();clearRubble();
+                attacks.clear();fields.clear();combo.cancel();shots.clear();trails.clear();
+                landing=entry=exit=verdict=charge=null;linked=null;rewind=null;
+                riftA=riftB=fracture=shelter=null;memory=null;timeline=new Timeline<>();
+                matter.form=Matter.Form.EMPTY;marks.clear();impact=0;seamStart=orbStart=null;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
+                for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
+                for(Player p:audience())p.hideBossBar(bar);
+            }
+            if(Finale.beat(elapsed))cue("heartbeat",Sound.ENTITY_WARDEN_HEARTBEAT);
+            if(elapsed%2!=0)return;
+            Location pivot=boss.getLocation();
+            for(int i=0;i<7;i++){
+                double angle=i*2*Math.PI/7;
+                double radius=Finale.spread(elapsed,i);
+                Location point=pivot.clone().add(radius*Math.cos(angle),1.7+radius*(.4+.3*Math.sin(2*angle)),radius*Math.sin(angle));
+                props.get(i).teleport(point);
+                if(elapsed>=28)dot(point,true);
+            }
+        }
+        void alignFinal(int age){
+            double pull=smooth((age-700)/100d);
+            double gather=smooth((age-800)/100d);
+            Location centre=boss.getLocation().add(0,2.1+pull*2.2,0);
+            for(int i=0;i<7;i++){
+                double a=i*2*Math.PI/7+age*.035;
+                double r=(1.1+pull*1.9)*(1-gather);
+                Location at=centre.clone().add(r*Math.cos(a),r*.23*Math.sin(a*2)+gather*(i-3)*.52,r*Math.sin(a));
+                at.setPitch(0);
+                Display shard=props.get(i);
+                shard.teleport(at);
+                if(age>=900&&i!=3)shard.setViewRange(0);
+                int tint=age<870?palette[i]:0xfffaf0;
+                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,new Particle.DustOptions(Color.fromRGB(tint),1.35f));
+            }
+            if(age==900){
+                ItemDisplay blade=(ItemDisplay)props.get(3);
+                ItemStack item=new ItemStack(Material.IRON_SWORD);
+                if(customBlade)item.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"axiom_absolute")));
+                blade.setItemStack(item);
+                blade.setGlowing(true);
+                blade.setInterpolationDuration(6);
+                blade.setInterpolationDelay(0);
+                blade.setTransformationMatrix(new org.joml.Matrix4f().scale(2f));
             }
         }
         void sound(Sound s){altar.getWorld().playSound(altar,s,.65f,1);}
@@ -1334,13 +1399,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             Finale f=m.finale;
             if(!f.active())return false;
             int age=f.age(t);
-            if(age==1){
-                shots.clear();
-                for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
+            if(f.intro(t)){refusalTick(f.elapsed(t));return true;}
+            if(f.elapsed(t)==Finale.INTRO){
+                for(Player p:audience())p.showBossBar(bar);
                 var refusal=net.kyori.adventure.title.Title.title(Component.text("OUTCOME REJECTED"),Component.text("The Absolute refuses to die."));
                 boss.showTitle(refusal);scores.keySet().forEach(p->p.showTitle(refusal));
                 say("OUTCOME REJECTED • Survive 60 seconds");
-                sound(Sound.BLOCK_END_PORTAL_SPAWN);
+                cue("refusal",Sound.BLOCK_END_PORTAL_SPAWN);
             }
             bar.name(Component.text("SURVIVE • "+f.seconds(t)+"s • Stability "+m.stability.value()+"%"));
             bar.progress(Math.clamp((1200-age)/1200f,0f,1f));
@@ -1353,14 +1418,18 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(realm.owns(altar.getWorld())?"Absolute Zero • shelter in any white island ring.":"Absolute Zero • return to the white ring at the altar.");
                 boss.getInventory().setHeldItemSlot(8);bladeTick(t);
             }
-            if(t%2==0&&!f.strike(t))orbit(t);
+            if(age==866)cue("converge",Sound.BLOCK_BEACON_ACTIVATE);
+            if(age%2==0&&!f.strike(t))alignFinal(age);
             if(t%5==0){
                 if(realm.owns(altar.getWorld())){
                     for(int[] pad:Journey.SHELTERS)ring(realm.at(pad[0],pad[1]),4,true);
                 }else ring(altar,4,true);
             }
             if(f.strike(t) && !f.complete(t)){
-                if(age==1060)sound(Sound.ENTITY_GENERIC_EXPLODE);
+                if(age==1060){
+                    for(int i=0;i<7;i++)props.get(i).remove();
+                    cue("zero",Sound.ENTITY_GENERIC_EXPLODE);
+                }
                 double radius=f.radius(t);
                 ring(altar,radius,false);
                 for(Player p:scores.keySet()){
@@ -1373,13 +1442,13 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         void cast(boolean right){
-            if(paused()||m.phase()!=Phase.ENERGY)return;
+            if(paused()||m.finale.intro(m.tick())||m.phase()!=Phase.ENERGY)return;
             int school=school();
             int t=m.tick();
             if(school==8){
                 if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
                     strikeCued=true;sound(Sound.BLOCK_BEACON_ACTIVATE);
-                    say("Absolute Zero • take shelter at the altar!");
+                    say("Absolute Zero • take shelter inside a white ring!");
                 }else boss.sendMessage("Strike cue available once between 25s and 7s remaining.");
                 return;
             }

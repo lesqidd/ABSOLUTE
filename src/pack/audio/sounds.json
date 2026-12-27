@@ -1,0 +1,22 @@
+{
+  "heartbeat": {
+    "sounds": [
+      "absolute:heartbeat"
+    ]
+  },
+  "refusal": {
+    "sounds": [
+      "absolute:refusal"
+    ]
+  },
+  "converge": {
+    "sounds": [
+      "absolute:converge"
+    ]
+  },
+  "zero": {
+    "sounds": [
+      "absolute:zero"
+    ]
+  }
+}
