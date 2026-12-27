@@ -23,6 +23,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     private NamespacedKey tag;
     private volatile Lab lab;
     private NullRealm realm;
+    private final Set<Player> moving=new HashSet<>();
 
     public void onEnable(){
         saveDefaultConfig();
@@ -75,6 +76,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(action.equals("rehearsal finale")){
             if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
             else if(lab==null||lab.m.phase()!=Phase.ENERGY)s.sendMessage("Start combat first.");
+            else if(lab.paused())s.sendMessage("Wait for the realm transfer.");
             else s.sendMessage(lab.m.finale.begin(lab.m.tick())?"Finale started.":"Finale already active.");
             return true;
         }
@@ -89,7 +91,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         if(!realm.owns(p.getWorld()) && !p.getWorld().getName().equals(WORLD)){p.sendMessage("Use a separate test world named "+WORLD);return true;}
-        if(action.equals("rehearsal start")||action.equals("rehearsal phases")){
+        boolean journey=action.equals("rehearsal journey");
+        if(action.equals("rehearsal start")||action.equals("rehearsal phases")||journey){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
             for(int i=0;i<9;i++)if(p.getInventory().getItem(i)!=null){
@@ -98,11 +101,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(realm.owns(p.getWorld()) && p.getLocation().distanceSquared(realm.at(0,0))>4){
                 p.sendMessage("Stand within two blocks of the central pad.");return true;
             }
-            lab=new Lab(p,action.equals("rehearsal phases"));
+            if(journey&&(!p.getWorld().getName().equals(WORLD)||!realm.prepare())){
+                p.sendMessage("Start journey on solid ground in absolute_lab with a valid realm.");return true;
+            }
+            lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
             lab.start();
             return true;
         }
         if(action.equals("join")){
+            if(lab!=null&&lab.journey&&(lab.paused()||lab.crossedRealm||lab.scores.size()>=48)){
+                p.sendMessage("Journey registration closed.");return true;
+            }
             if(lab==null || !lab.near(p) || p==lab.boss || lab.m.phase()==Phase.CLEARED)
                 p.sendMessage("Stand within 40 blocks of an active practice altar as a fighter.");
             else lab.join(p);
@@ -146,7 +155,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                if(!lab.m.finale.locked(lab.m.tick()))lab.prime();
+                if(!lab.paused()&&!lab.m.finale.locked(lab.m.tick()))lab.prime();
             }
         }
     }
@@ -154,7 +163,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         Player p=e.getPlayer();
         strip(p);
         if(realm.owns(p.getWorld()))Bukkit.getScheduler().runTask(this,()->{
-            if(p.isOnline() && realm.owns(p.getWorld()))realm.exit(p);
+            if(p.isOnline() && realm.owns(p.getWorld())&&!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when spawn is clear.");
         });
     }
     @EventHandler public void rescue(PlayerMoveEvent e){
@@ -164,7 +173,13 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
     }
     @EventHandler public void quit(PlayerQuitEvent e){depart(e.getPlayer());}
-    @EventHandler public void world(PlayerChangedWorldEvent e){depart(e.getPlayer());}
+    @EventHandler public void world(PlayerChangedWorldEvent e){if(!moving.contains(e.getPlayer()))depart(e.getPlayer());}
+    @EventHandler public void respawn(PlayerRespawnEvent e){
+        Player p=e.getPlayer();
+        Bukkit.getScheduler().runTask(this,()->{
+            if(p.isOnline()&&realm.owns(p.getWorld())&&!p.isDead()&&!realm.exit(p))p.sendMessage("Use /absolute realm exit after the lab spawn is clear.");
+        });
+    }
     @EventHandler public void death(PlayerDeathEvent e){
         e.getDrops().removeIf(this::marked);depart(e.getEntity());
     }
@@ -190,7 +205,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(e.getEntity()!=lab.boss || !lab.scores.containsKey(p))return;
         e.setCancelled(true);
-        if(lab.m.phase()!=Phase.ENERGY || !lab.near(p) || (!arrow && lab.frozen.contains(p)))return;
+        if(lab.paused()||lab.m.phase()!=Phase.ENERGY || !lab.near(p) || (!arrow && lab.frozen.contains(p)))return;
         if(arrow){
             Vector incoming=e.getDamager().getVelocity().multiply(-1).setY(0);
             e.getDamager().remove();
@@ -205,7 +220,7 @@ public final class Absolute extends JavaPlugin implements Listener {
 
     private final class Lab {
         final Player boss;
-        final Location altar;
+        Location altar;
         final String id=UUID.randomUUID().toString();
         final Mechanics m;
         final Map<Player,Integer> scores=new HashMap<>(),nextHit=new HashMap<>();
@@ -246,7 +261,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             say(m.pillars.instruction());
         }
         boolean pillarLive(){
-            return m.phase()==Phase.ENERGY&&!m.finale.active()&&m.pillars.active()<7&&nodes[0]!=null;
+            return !paused()&&m.phase()==Phase.ENERGY&&!m.finale.active()&&m.pillars.active()<7&&nodes[0]!=null;
         }
         void pillarTick(int t){
             Pillars puzzle=m.pillars;
@@ -318,7 +333,90 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(puzzle.instruction());
             }
         }
-        Lab(Player p,boolean phases){
+        final boolean journey;
+        int seamTicks;
+        boolean crossedRealm;
+        final Set<Player> returning=new HashSet<>();
+        boolean paused(){return journey&&!crossedRealm&&m.progression.highest()>=5&&!m.finale.active();}
+        void returnHome(Player p){
+            if(!returning.remove(p)||!p.isOnline()||p.isDead())return;
+            if(!realm.owns(p.getWorld())){realm.forget(p);return;}
+            moving.add(p);
+            try{
+                if(!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when the lab spawn is safe.");
+            }finally{moving.remove(p);}
+        }
+        void journeyTick(){
+            if(seamTicks++==0){
+                release();endSpeed();clearStones();clearRubble();
+                matter.form=Matter.Form.EMPTY;landing=entry=exit=null;linked=null;
+                verdict=charge=null;rewind=null;memory=null;timeline=new Timeline<>();
+                shots.clear();marks.clear();impact=0;seamStart=orbStart=null;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
+                trails.clear();fields.clear();attacks.clear();combo.cancel();
+                say("Phase VI • The seam opens. Stand on solid ground for transfer.");
+                sound(Sound.BLOCK_END_PORTAL_SPAWN);
+            }
+            double width=3*smooth(seamTicks/60d);
+            Vector forward=flat(altar),side=new Vector(forward.getZ(),0,-forward.getX());
+            Location middle=altar.clone().add(forward.multiply(3));
+            if(seamTicks%2==0)for(int i=0;i<=20;i++){
+                double x=width*Math.sin(Math.PI*i/20);
+                for(int sign:new int[]{1,-1})
+                    dot(middle.clone().add(side.clone().multiply(sign*x)).add(0,.3*i,0),i%4==0);
+            }
+            if(seamTicks<60)return;
+            List<Player> party=new ArrayList<>();party.add(boss);party.addAll(scores.keySet());
+            if(party.size()>49||!realm.verify()){abortJourney();return;}
+            var pads=Journey.pads(party.size());
+            List<Location> arrivals=new ArrayList<>(),origins=new ArrayList<>();
+            for(int i=0;i<party.size();i++){
+                Player p=party.get(i);
+                Location origin=p.getLocation().toCenterLocation().subtract(0,.5,0);
+                Location dest=realm.at(pads.get(i).x(),pads.get(i).z());
+                if(!near(p)||p.isDead()||p.isInsideVehicle()||!p.getPassengers().isEmpty()
+                    ||!NullRealm.clear(origin)||!NullRealm.clear(dest)){abortJourney();return;}
+                dest.setYaw(p.getLocation().getYaw());dest.setPitch(p.getLocation().getPitch());
+                origins.add(origin);arrivals.add(dest);
+            }
+            try{
+                for(int i=0;i<party.size();i++){
+                    realm.store(party.get(i),origins.get(i));returning.add(party.get(i));
+                }
+            }catch(java.io.IOException ex){abortJourney();return;}
+            for(int i=0;i<party.size();i++){
+                Player p=party.get(i);
+                moving.add(p);
+                try{
+                    if(!p.isOnline()||!p.teleport(arrivals.get(i))||!realm.owns(p.getWorld())
+                       ||p.getLocation().distanceSquared(arrivals.get(i))>.25){abortJourney();return;}
+                    p.setFallDistance(0);
+                }finally{moving.remove(p);}
+                if(lab!=this)return;
+            }
+            crossedRealm=true;
+            for(Display d:props)d.remove();
+            props.clear();Arrays.fill(shown,null);shownProgress=-1;
+            altar=realm.at(0,0);altar.setYaw(boss.getLocation().getYaw());
+            announced=5;spawnShards();raisePillars();orbit(m.tick());
+            say("Null Realm • Dimensions unlocked. Combat resumes.");
+            sound(Sound.BLOCK_BEACON_ACTIVATE);
+        }
+        void abortJourney(){
+            say("Transfer interrupted. Returning the party to the lab.");
+            reset();
+        }
+        void eclipse(int t){
+            if(!realm.owns(altar.getWorld())||t%5!=0||t<400)return;
+            Location centre=realm.at(0,-22).add(0,23,0);
+            for(int i=0;i<64;i++){
+                double a=i*Math.PI/32+t*.004;
+                double r=7+.15*Math.sin(a*7+t*.05);
+                if(i%16!=0)dot(centre.clone().add(r*Math.cos(a),r*Math.sin(a),0),i%3!=0);
+            }
+        }
+        Lab(Player p,boolean phases,boolean journey){
+            this.journey=journey;
             m=new Mechanics(phases);
             boss=p;originalSlot=school();altar=p.getLocation();
 
@@ -384,6 +482,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             frozen.remove(p);
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
+            returnHome(p);
         }
         String summary(){return (m.progression.phased?"PHASE "+(m.progression.highest()+1):"LAB")+" • "+(m.phase()==Phase.ENERGY?schoolName():m.phase().name())+" | "+m.hp()+" HP | "+m.stability.value()+"% "+m.stability.stage()+" | Pillars "+m.pillars.active()+"/7"+" | "+scores.size()+" fighters";}
         void say(String msg){
@@ -397,7 +496,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
-            shots.clear();
+            shots.clear();returnHome(boss);
         }
         void score(Player p,int amount){
             if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
@@ -483,7 +582,9 @@ public final class Absolute extends JavaPlugin implements Listener {
         void update(){
             if(!near(boss)||!authorized(boss)||boss.isDead()){reset();return;}
             for(Player p:List.copyOf(scores.keySet()))if(!near(p))leave(p);
+            if(paused()){journeyTick();return;}
             m.advance();transition();phaseCue();drift(m.tick());
+            eclipse(m.tick());
             int t=m.tick();
             if(t!=400)bladeTick(t);
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
@@ -508,12 +609,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             if(t==80){
                 sound(Sound.BLOCK_GLASS_BREAK);
-                for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
-                    ItemStack shard=new ItemStack(Material.IRON_SWORD);
-                    if(getConfig().getBoolean("shard-pack"))
-                        shard.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"shard")));
-                    d.setItemStack(shard);d.setTeleportDuration(2);d.setPersistent(false);
-                }));
+                spawnShards();
             }
             if(t>=80 && t%2==0)orbit(t);
             if(t==140){
@@ -585,6 +681,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         final int[] palette={0xffbc54,0xb985ff,0x6de6a2,0x59dbff,0xffe88c,0xf089ff,0xff586e,0xd4faff,0xffffff};
+        void spawnShards(){
+                for(int i=0;i<7;i++)props.add(altar.getWorld().spawn(boss.getEyeLocation(),ItemDisplay.class,d->{
+                    ItemStack shard=new ItemStack(Material.IRON_SWORD);
+                    if(getConfig().getBoolean("shard-pack"))
+                        shard.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"shard")));
+                    d.setItemStack(shard);d.setTeleportDuration(2);d.setPersistent(false);
+                }));
+        }
         void orbit(int t){
             double blend=smooth((t-200)/80d);
             Vector f=flat(boss.getLocation()),side=new Vector(f.getZ(),0,-f.getX());
@@ -732,7 +836,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             sound(Sound.ENTITY_ENDERMAN_TELEPORT);
         }
-        final Timeline<Location> timeline=new Timeline<>();
+        Timeline<Location> timeline=new Timeline<>();
         final Map<AbstractArrow,Vector> arrows=new HashMap<>();
         final Set<Player> frozen=new HashSet<>();
         final NamespacedKey speedKey=new NamespacedKey(Absolute.this,"temporal_speed");
@@ -1233,6 +1337,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(age==1){
                 shots.clear();
                 for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
+                var refusal=net.kyori.adventure.title.Title.title(Component.text("OUTCOME REJECTED"),Component.text("The Absolute refuses to die."));
+                boss.showTitle(refusal);scores.keySet().forEach(p->p.showTitle(refusal));
                 say("OUTCOME REJECTED • Survive 60 seconds");
                 sound(Sound.BLOCK_END_PORTAL_SPAWN);
             }
@@ -1244,11 +1350,15 @@ public final class Absolute extends JavaPlugin implements Listener {
                 clearRubble();attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
                 refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
                 seamStart=orbStart=null;
-                say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
+                say(realm.owns(altar.getWorld())?"Absolute Zero • shelter in any white island ring.":"Absolute Zero • return to the white ring at the altar.");
                 boss.getInventory().setHeldItemSlot(8);bladeTick(t);
             }
             if(t%2==0&&!f.strike(t))orbit(t);
-            if(t%3==0)ring(altar,4,true);
+            if(t%5==0){
+                if(realm.owns(altar.getWorld())){
+                    for(int[] pad:Journey.SHELTERS)ring(realm.at(pad[0],pad[1]),4,true);
+                }else ring(altar,4,true);
+            }
             if(f.strike(t) && !f.complete(t)){
                 if(age==1060)sound(Sound.ENTITY_GENERIC_EXPLODE);
                 double radius=f.radius(t);
@@ -1256,14 +1366,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                 for(Player p:scores.keySet()){
                     Vector v=p.getLocation().subtract(altar).toVector();
                     if(Math.hypot(v.getX(),v.getZ())>radius || !resolved.add(p.getUniqueId()))continue;
-                    if(Finale.protectedAt(v.getX(),v.getY(),v.getZ()))p.sendMessage("Sheltered • Absolute Zero survived");
+                    if((realm.owns(altar.getWorld())?Journey.protectedAt(v.getX(),v.getY(),v.getZ()):Finale.protectedAt(v.getX(),v.getY(),v.getZ())))p.sendMessage("Sheltered • Absolute Zero survived");
                     else score(p,20);
                 }
             }
             return true;
         }
         void cast(boolean right){
-            if(m.phase()!=Phase.ENERGY)return;
+            if(paused()||m.phase()!=Phase.ENERGY)return;
             int school=school();
             int t=m.tick();
             if(school==8){

@@ -28,7 +28,47 @@ public class MechanicsTest {
         check(p.hit(1064,solo?a:b,n,false,false)&&p.active()==7);
         check(!p.hit(1200,b,n,false,false)&&new Pillars().active()==0);
     }
-    public static void main(String[] args){
+    static void journey() throws Exception {
+        var pads=Journey.pads(49);
+        check(pads.size()==49&&new java.util.HashSet<>(pads).size()==49);
+        check(pads.getFirst().equals(new Journey.Pad(0,0)));
+        for(var pad:pads)check(RealmLayout.island(pad.x(),pad.z()));
+        try{Journey.pads(50);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        for(int[] c:Journey.SHELTERS){
+            check(Journey.protectedAt(c[0],0,c[1]));
+            check(!Journey.protectedAt(c[0],2,c[1]));
+            for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
+                if(dx*dx+dz*dz<=16)check(RealmLayout.island(c[0]+dx,c[1]+dz));
+        }
+        check(!Journey.protectedAt(15,0,0));
+        var distance=new java.util.HashMap<Journey.Pad,Integer>();
+        var queue=new java.util.ArrayDeque<Journey.Pad>();
+        for(int[] c:Journey.SHELTERS){
+            var start=new Journey.Pad(c[0],c[1]);distance.put(start,0);queue.add(start);
+        }
+        while(!queue.isEmpty()){
+            var pad=queue.remove();
+            for(int[] delta:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                var next=new Journey.Pad(pad.x()+delta[0],pad.z()+delta[1]);
+                if(!RealmLayout.island(next.x(),next.z())||distance.containsKey(next))continue;
+                distance.put(next,distance.get(pad)+1);queue.add(next);
+            }
+        }
+        for(int x=-40;x<=40;x++)for(int z=-40;z<=40;z++)
+            if(RealmLayout.island(x,z))check(distance.get(new Journey.Pad(x,z))<=26);
+        var dir=java.nio.file.Files.createTempDirectory("absolute-returns");
+        var id=java.util.UUID.randomUUID();
+        var pos=new Journey.Return(java.util.UUID.randomUUID(),-10,75,24);
+        Journey j=new Journey(dir);
+        try{
+            check(j.read(id)==null);j.save(id,pos);
+            check(new Journey(dir).read(id).equals(pos));
+            j.save(id,pos);j.clear(id);check(j.read(id)==null);
+        }finally{j.clear(id);java.nio.file.Files.delete(dir);}
+    }
+    public static void main(String[] args) throws Exception {
+        journey();
+        System.out.println("PASS: return file reopen, distinct landing pads, capacity, five shelters and island routes");
         Mechanics run=new Mechanics(true);
         run.awaken();
         for(int i=0;i<400;i++)run.advance();

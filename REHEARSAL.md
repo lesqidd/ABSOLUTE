@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.13.0 • Phased rehearsal
+# ABSOLUTE • 0.14.0 • Journey rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -66,7 +66,7 @@ Select slot 5 for Time. Use the same flat lab as Space. Fighters must use /absol
 
 Verify a reset during each effect. Confirm normal speed and movement return, held arrows resume if still airborne, and no delayed attack or blink occurs. Try blocking the rewind marker after casting. The cooldown is spent but the blocked landing must prevent healing and movement. Arrows remain subject to vanilla collisions. Suspension is a brief movement constraint, not a world pause. No inventory snapshots are used.
 
-## Null Realm • start here for Dimensions
+## Manual Null Realm practice
 
 Use a private rehearsal server with absolute_lab as its primary world. Finish any current practice before entering. Do not use the live End.
 
@@ -111,7 +111,7 @@ On slot 7, right-click to absorb half of each incoming hit rounded down for thre
 
 ## Testing the finale
 
-Use /absolute rehearsal finale with absolute.lab during combat to skip to the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
+Use /absolute rehearsal finale with absolute.lab during combat to skip to the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. In the Null Realm, each satellite island also has a shelter at its centre. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
 
 ## Reality Stability
 
@@ -153,7 +153,7 @@ Each completed pillar adds 50% to future cooldowns for skills in its school. Exi
 
 ## Optional health-based rehearsal
 
-Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold Axiom and type ABSOLUTE as usual. Standard practice still unlocks all seven authorities immediately. In phased practice each unlock stays available after healing. Locked attempts spend no stability or cooldown. Combinations require both schools. The finale unlocks all schools until its existing input lock. Pillars remain independently available. To practise Dimensions inside the Null Realm, enter the realm before starting. Phase VI does not move players automatically.
+Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold Axiom and type ABSOLUTE as usual. Standard practice still unlocks all seven authorities immediately. In phased practice each unlock stays available after healing. Locked attempts spend no stability or cooldown. Combinations require both schools. The finale unlocks all schools until its existing input lock. Pillars remain independently available. To practise Dimensions inside the Null Realm, enter the realm before starting. In phases mode Phase VI does not move players automatically. Use journey mode for automatic transfer.
 
 | Phase | Vessel HP on first entry | New power |
 |---|---|---|
@@ -168,3 +168,13 @@ Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold 
 ## Ground effects
 
 Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass blocks, dirt, stone, end stone, blackstone, deepslate or polished deepslate. At most 24 temporary display fragments rise and settle over four seconds. The white bridge is excluded from the seam effect. The vessel and enrolled fighters see cracked tiles. Collision and world blocks stay unchanged. Cleanup refreshes the viewer from current server block data. Test leaving mid-effect, resetting, joining late and triggering the finale lock. No permanent block edits or crash recovery journal are included.
+
+## Journey • automatic Phase VI transfer
+
+Start in absolute_lab with /absolute rehearsal journey instead of /absolute rehearsal start. This prepares the realm and enables health-based progression. Enrol with /absolute join before the transition. Maximum party size is one vessel and 48 fighters. Hold Axiom and type ABSOLUTE.
+
+At 200 simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin writes per-player return files to plugins/Absolute/returns before teleporting. A failed check or teleport ends practice and attempts to return anyone who moved.
+
+HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north for a particle eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
+
+Test a full run, a reset after arrival, a disconnect and a blocked pad separately on a disposable server. Only return positions persist. A server restart does not resume combat or restore a complete inventory snapshot.

@@ -11,7 +11,8 @@ final class NullRealm extends ChunkGenerator {
     static final String NAME="absolute_null_realm";
     private final NamespacedKey origin;
     private World world;
-    NullRealm(Absolute plugin){origin=new NamespacedKey(plugin,"lab_origin");}
+    private final Journey journal;
+    NullRealm(Absolute plugin){journal=new Journey(plugin.getDataFolder().toPath().resolve("returns"));origin=new NamespacedKey(plugin,"lab_origin");}
     boolean owns(World w){return world!=null && w==world;}
     boolean prepare(){
         if(world!=null)return verify();
@@ -57,15 +58,29 @@ final class NullRealm extends ChunkGenerator {
         if(world==null || !clear(at(0,0)) || p.isInsideVehicle())return false;
         Location from=p.getLocation().toCenterLocation().subtract(0,.5,0);
         if(!clear(from))return false;
+        forget(p);
         p.getPersistentDataContainer().set(origin,PersistentDataType.INTEGER_ARRAY,
             new int[]{from.getBlockX(),from.getBlockY(),from.getBlockZ()});
         return p.teleport(at(0,0));
+    }
+    void store(Player p,Location from)throws java.io.IOException{
+        journal.save(p.getUniqueId(),new Journey.Return(from.getWorld().getUID(),from.getBlockX(),from.getBlockY(),from.getBlockZ()));
+    }
+    void forget(Player p){
+        try{journal.clear(p.getUniqueId());}
+        catch(java.io.IOException e){Bukkit.getLogger().warning("Return record retained for "+p.getUniqueId());}
     }
     boolean exit(Player p){
         World lab=Bukkit.getWorld("absolute_lab");
         if(lab==null)return false;
         int[] old=p.getPersistentDataContainer().get(origin,PersistentDataType.INTEGER_ARRAY);
         Location dest=old!=null && old.length==3?new Location(lab,old[0]+.5,old[1],old[2]+.5):null;
+        try{
+            Journey.Return saved=journal.read(p.getUniqueId());
+            if(saved!=null){
+                dest=saved.world().equals(lab.getUID())?new Location(lab,saved.x()+.5,saved.y(),saved.z()+.5):null;
+            }
+        }catch(java.io.IOException e){Bukkit.getLogger().warning("Invalid return record. Checking lab spawn.");dest=null;}
         if(dest==null||!clear(dest)){
             Location spawn=lab.getSpawnLocation();
             dest=null;
@@ -75,7 +90,8 @@ final class NullRealm extends ChunkGenerator {
                 if(clear(test)){dest=test;break;}
             }
         }
-        if(dest==null||!p.teleport(dest))return false;
+        if(dest==null||!p.teleport(dest)||p.getWorld()!=lab)return false;
+        forget(p);
         p.setFallDistance(0);
         p.getPersistentDataContainer().remove(origin);
         return true;

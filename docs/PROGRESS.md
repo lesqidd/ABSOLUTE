@@ -105,3 +105,12 @@ Optional health gates preserve prior unlocks after healing. Standard practice st
 - Server — Paper 1.21.11 build 133 enabled the plugin, restored the realm, checked six landing points, showed usage for the player-only phases command from console, accepted idle reset and stopped cleanly. External authentication key and version fetches failed.
 - Client — no connected players. Visual alignment, in-combat transitions and mid-effect cleanup remain unverified.
 - Independent review — none verified.
+
+## 0.14.0 • Journey rehearsal
+
+Optional journey mode pauses at Phase VI, checks the party, writes return records and attempts a group transfer. Failure stops rehearsal and attempts rollback. Active attack state is cleared. Five island shelters, a particle eclipse and refusal title are included. No production activation.
+
+- Simulation — clean Gradle JDK 21 build passed. Verified saved return record reopening and deletion, 49 distinct pads, capacity rejection and a path of at most 26 orthogonal steps to a shelter centre from every generated island tile.
+- Server — Paper 1.21.11 build 133 restored the realm, verified six standard landing points, showed player-only usage from console and stopped cleanly. External authentication key and version checks failed.
+- Client — no live party transfers, cancelled teleports, disconnects, reconnects, blocked returns or visuals verified. No full encounter crash recovery.
+- Independent review — none verified.
