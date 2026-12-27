@@ -9,7 +9,8 @@ final class Mechanics {
         DISASSEMBLE(160), ARSENAL(240), RECALL(500), BASTION(360),
         STEP(100), SEVER(280), FOLD(400), EXCHANGE(440),
         SUSPEND(400), REWIND(600), ECHO(360), HASTE(400),
-        RIFT(280), EXILE(600), FRACTURE(500), SANCTUARY(480);
+        RIFT(280), EXILE(600), FRACTURE(500), SANCTUARY(480),
+        REFUSAL(0), DEFER(400), CAUSAL(500), VERDICT(700);
         final int cooldown;
         Skill(int cooldown) { this.cooldown = cooldown; }
     }
@@ -21,6 +22,7 @@ final class Mechanics {
     static boolean front(double dot, double distance) {
         return distance>0 && dot>=distance*.5;
     }
+    final Finale finale=new Finale();
     private int barrierUntil;
     boolean barrier(){return clock<barrierUntil;}
     private Phase phase = Phase.WAITING;
@@ -38,10 +40,11 @@ final class Mechanics {
     void advance() {
         if (phase == Phase.WAITING || phase == Phase.CLEARED) return;
         if (++clock == 400) phase = Phase.ENERGY;
+        if(finale.complete(clock))phase=Phase.CLEARED;
     }
     int remaining(Skill skill) {return Math.max(0,next.getOrDefault(skill,0)-clock);}
     boolean cast(Skill skill) {
-        if (phase != Phase.ENERGY || remaining(skill)>0) return false;
+        if (phase != Phase.ENERGY || finale.locked(clock) || skill==Skill.REFUSAL || remaining(skill)>0) return false;
         if(skill==Skill.BARRIER) barrierUntil=clock+60;
         next.put(skill,clock+skill.cooldown);
         if(skill == Skill.REFLECTION) guardUntil=clock+40;
@@ -52,12 +55,13 @@ final class Mechanics {
         if(phase==Phase.ENERGY && seals>0) seals--;
     }
     void restoreHp(int previous){
-        if(phase==Phase.ENERGY)hp=Math.clamp(previous,hp,Math.min(800,hp+60));
+        if(phase==Phase.ENERGY && !finale.active())hp=Math.clamp(previous,hp,Math.min(800,hp+60));
     }
     void hit(boolean ranged){
         if(phase!=Phase.ENERGY || (ranged && guarding())) return;
-        hp=Math.max(0,hp-(seals>0?10:25));
-        if(hp==0) phase=Phase.CLEARED;
+        if(finale.active())return;
+        hp=Math.max(0,hp-finale.reduce(clock,seals>0?10:25));
+        if(hp==0)finale.begin(clock);
     }
     static boolean lane(double forward, double sideways, double range) {
         return forward>=0 && forward<=range && Math.abs(sideways)<=1.15;

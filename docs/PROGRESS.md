@@ -45,3 +45,9 @@ Clean Gradle build passed with Paper 133 libraries. Tests cover the history wind
 Manual realm creation and entry, central island, four satellite islands and bridges. Rift offers one crossing per cast, Exile uses a timed goal on the eastern island, Fracture scores alternating lanes and Sanctuary absorbs three attacks. These are rehearsal variants. Sanctuary has hit charges instead of separately destructible objects. No automatic production transition, cinematic eclipse or transactional player recovery.
 
 Gradle build and tests passed for connected island paths, gap, goal, lanes and cooldowns. On isolated Paper 1.21.11 build 133, /absolute realm create reported six valid landing points. After a clean stop and restart the plugin reported Realm restore true, then verified six landing points again. Status remained idle with production disabled. Both shutdowns completed. External authentication and version fetches failed. No connected client, live transfer, player reconnect, void rescue, visual or independent review results.
+
+## 0.7.0 • Absolute Zero rehearsal
+
+Added direct hotbar selection, one Energy and Gravity combination, Causality counters, a Step shortcut and a 60-second finale. The vessel needs nine empty slots. The wave deals simulated damage only. Slot 9 cues a warning while the wave follows a fixed schedule.
+
+Gradle build passed, including timer boundaries, repeated lethal hits, damage storage and shelter geometry. Isolated Paper enabled 0.7.0, restored the realm, rejected the finale while idle and shut down cleanly after reset. Authentication key and version fetches failed. No connected client tests of input, item cleanup, multiplayer timing or visuals. Production disabled.

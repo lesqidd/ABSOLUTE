@@ -1,14 +1,14 @@
-# ABSOLUTE • 0.6.0 • Null Realm rehearsal
+# ABSOLUTE • 0.7.0 • Absolute Zero rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
 1. Set level-name=absolute_lab on the test server before generating the world. Use a flat open area with at least 40 blocks of clear ground and PvP enabled for sparring.
 2. Place the rehearsal JAR in plugins and restart. The default LeSqid account needs absolute.lab (defaults to op). Use survival mode. The world must already exist.
 3. Optionally load Absolute-Shards.zip on every client and set shard-pack to true in plugins/Absolute/config.yml before restarting. The pack supplies one original 3D shard model using vanilla block textures. Keep the flag off for plain iron sword displays.
-4. Face the intended pillar location seven blocks ahead. Select an empty hotbar slot. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
+4. Face the intended pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. During the 20-second intro stand still. Watch blades move into a halo and seven obsidian displays rise and sink. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar.
-7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting 800 HP ends practice.
+7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting 800 HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
 Practice counts simulated boss HP and attack scores. Ordinary hazards, unrelated PvP, inventory consumption and other game events still apply. Use only enrolled fighters in the test area. This prototype has no crash journal. The vessel inventory is locked during practice. No swords, health or items are awarded on completion.
@@ -19,7 +19,7 @@ Use JDK 21 and ./gradlew clean build (gradlew.bat clean build on Windows). Outpu
 
 ## Gravity practice
 
-Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. During combat press the swap-hand key (F by default) while holding Axiom to cycle Energy → Gravity → Matter → Space → Time → Dimensions. Practice exposes all six immediately, independent of HP. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
+Use an empty, level field with no drops or ceilings. Only enrolled fighters are moved. After awakening, slots 1–7 select Energy, Gravity, Matter, Space, Time, Dimensions and Causality. Slot 8 uses Step while standing and shares its cooldown with Space. Slot 9 cues the finale warning. The boss bar shows the selected authority. The projectile barrier persists if you switch back.
 
 | Gravity control | Expected result | Cooldown |
 |---|---|---|
@@ -32,7 +32,7 @@ Aim down toward the floor to place fields close to you. Horizontal aim uses maxi
 
 ## Matter practice
 
-Press F twice from Energy. Left-click air with Axiom to raise nine display blocks from a patch four blocks ahead. The ground stays intact. After 1.2 seconds the formation is READY. It orbits the casting position for up to 15 seconds. Only one formation can exist at a time.
+Select slot 3. Left-click air with Axiom to raise nine display blocks from a patch four blocks ahead. The ground stays intact. After 1.2 seconds the formation is READY. It orbits the casting position for up to 15 seconds. Only one formation can exist at a time.
 
 - Right-click to fire Arsenal. The shot starts at your new position, along your horizontal facing. Lavender lines mark the staggered fan. Each fighter takes at most 7 simulated damage per volley. Stand in a gap or dodge sideways.
 - Sneak and right-click while READY to assemble Bastion three blocks ahead. After 0.6 seconds it absorbs up to three registered arrow hits on the boss for up to six seconds from cast. Flank it. Cover uses a straight line between the shooter's current eyes and the boss at impact. It cannot stop ordinary projectiles passing through the displays or prevent walking through.
@@ -42,20 +42,20 @@ Cooldowns are 8 seconds for Disassemble, 12 for Arsenal, 18 for Bastion and 25 f
 
 ## Space practice
 
-Select an open flat arena at least 80 blocks across. Press F three times from Energy with Axiom in hand. Test only in absolute_lab. Step and Exchange really move players. This prototype checks supported floors, world border, loaded chunks, arena radius and two air blocks of clearance. Use grass blocks, stone or dirt. Avoid other teleport plugins during testing.
+Select an open flat arena at least 80 blocks across. Select slot 4. Test only in absolute_lab. Step and Exchange really move players. This prototype checks supported floors, world border, loaded chunks, arena radius and two air blocks of clearance. Use grass blocks, stone or dirt. Avoid other teleport plugins during testing.
 
 | Control | Ability | Rehearsal check |
 |---|---|---|
 | Left | Spatial Step | Face level ground. The landing ring appears roughly 16 blocks forward at a block centre. Stay grounded for 12 ticks. Block the landing with stone during the warning to test cancellation. Cooldown 5 s. |
 | Right | Reality Severance | A 35-block floor seam opens after 28 ticks and scores six simulated damage. Move sideways out of the lane. Cooldown 14 s. |
-| Sneak + left | Folded Horizon | Two rings last eight seconds. Tap F three times to reach Energy and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
+| Sneak + left | Folded Horizon | Two rings last eight seconds. Select slot 1 and aim Lance through the near gate. The second segment crosses from the offset exit toward the original axis eight ticks after the first. One use, 20 s cooldown. |
 | Sneak + right | Spatial Exchange | Aim directly at a grounded enrolled fighter within 20 blocks. After 30 ticks swap positions. Break sight, jump or leave range to cancel. Cooldown 22 s. |
 
 Cooldowns start when a valid cast is armed. Step and Exchange check again at resolution. Gate collision uses a horizontal aim tolerance. Each Lance segment scores separately. No actual terrain is cut. Verify interrupted casts, a moving target and reset during each warning before relying on this behaviour.
 
 ## Time practice
 
-Select Time by pressing F four times from Energy with Axiom in hand. Use the same flat lab as Space. Fighters must use /absolute join.
+Select slot 5 for Time. Use the same flat lab as Space. Fighters must use /absolute join.
 
 | Control | Ability | Expected behaviour |
 |---|---|---|
@@ -72,7 +72,7 @@ Use a private rehearsal server with absolute_lab as its primary world. Finish an
 
 1. From the console or an account with absolute.lab run /absolute realm create. This generates absolute_null_realm on first use. Wait for the six landing points to be verified.
 2. Each player stands on level grass or stone in absolute_lab and runs /absolute realm enter. The centre connects to four floating islands. Use the bridges and avoid the edges.
-3. LeSqid starts /absolute rehearsal start from the centre with an empty hand. Fighters run /absolute join. Hold Axiom and type ABSOLUTE. Press F five times from Energy to select Dimensions.
+3. LeSqid starts /absolute rehearsal start from the centre with an empty hotbar. Fighters run /absolute join. Hold Axiom and type ABSOLUTE. Select slot 6 for Dimensions.
 4. Finish with /absolute rehearsal reset. Each player uses /absolute realm exit to return to the lab. Reset alone keeps you in the arena. Entering or leaving the world as the vessel ends the current practice.
 
 | Control | Effect | Counterplay |
@@ -83,3 +83,13 @@ Use a private rehearsal server with absolute_lab as its primary world. Finish an
 | Sneak + right | Null Sanctuary creates a three-block-radius ward for five seconds. | Three registered attacks break the ward. The boss has to stay inside to benefit. |
 
 The world folder marker identifies a practice world to reload. Players leaving during Exile should check their return on reconnect. The plugin stores the lab block position on the player and looks for safe ground near spawn if that block becomes unsafe. This is practice recovery only. Verify with disposable inventories. No production crash journal, automatic raid transfer, gateway rewards or live End changes.
+
+## Combinations and Causality
+
+Select 1, press F, select 2 and click within three seconds for Event Horizon. Reverse order also works. F again cancels. Dodge the ten spokes during the 1.8 second warning. Each fighter can be scored once per cast. Cooldown is 25 seconds.
+
+On slot 7, right-click to absorb half of each incoming hit rounded down for three seconds, up to 50 total, then fire a counter from your original position. Sneak-left replays a recent lane or pulse from your current position. Sneak-right marks a Verdict zone for 2.5 seconds. Outcome Rejected is automatic.
+
+## Testing the finale
+
+Use /absolute rehearsal finale with absolute.lab during combat to skip to the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.

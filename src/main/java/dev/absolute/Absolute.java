@@ -72,6 +72,12 @@ public final class Absolute extends JavaPlugin implements Listener {
             else s.sendMessage(realm.prepare()?"Realm ready. Six landing points verified.":"Realm unavailable. Check lab and world ownership.");
             return true;
         }
+        if(action.equals("rehearsal finale")){
+            if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
+            else if(lab==null||lab.m.phase()!=Phase.ENERGY)s.sendMessage("Start combat first.");
+            else s.sendMessage(lab.m.finale.begin(lab.m.tick())?"Finale started.":"Finale already active.");
+            return true;
+        }
         if(!(s instanceof Player p))return false;
         if(action.equals("leave")){depart(p);return true;}
         if(action.equals("realm exit") && realm.owns(p.getWorld())){
@@ -86,8 +92,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(action.equals("rehearsal start")){
             if(!authorized(p)){p.sendMessage("Requires the configured vessel and absolute.lab.");return true;}
             if(lab!=null){p.sendMessage("Reset the existing rehearsal first.");return true;}
-            if(!p.getInventory().getItemInMainHand().getType().isAir()){
-                p.sendMessage("Select an empty hotbar slot.");return true;
+            for(int i=0;i<9;i++)if(p.getInventory().getItem(i)!=null){
+                p.sendMessage("Empty all nine hotbar slots.");return true;
             }
             if(realm.owns(p.getWorld()) && p.getLocation().distanceSquared(realm.at(0,0))>4){
                 p.sendMessage("Stand within two blocks of the central pad.");return true;
@@ -133,12 +139,14 @@ public final class Absolute extends JavaPlugin implements Listener {
     @EventHandler public void drop(PlayerDropItemEvent e){
         if(marked(e.getItemDrop().getItemStack()))e.setCancelled(true);
     }
+    @EventHandler public void pickup(EntityPickupItemEvent e){
+        if(lab!=null && e.getEntity()==lab.boss)e.setCancelled(true);
+    }
     @EventHandler public void swap(PlayerSwapHandItemsEvent e){
         if(marked(e.getMainHandItem())||marked(e.getOffHandItem())){
             e.setCancelled(true);
             if(lab!=null && lab.boss==e.getPlayer() && lab.ready() && lab.m.phase()==Phase.ENERGY){
-                lab.school=(lab.school+1)%6;
-                lab.boss.sendMessage(lab.schoolName()+" selected");
+                if(!lab.m.finale.locked(lab.m.tick()))lab.prime();
             }
         }
     }
@@ -205,14 +213,14 @@ public final class Absolute extends JavaPlugin implements Listener {
         final List<Attack> attacks=new ArrayList<>();
         final BossBar bar=BossBar.bossBar(Component.text("Axiom"),1,BossBar.Color.PURPLE,BossBar.Overlay.PROGRESS);
         volatile boolean waiting=true;
-        int school;
-        String schoolName(){return switch(school){case 1->"Gravity";case 2->"Matter";case 3->"Space";case 4->"Time";case 5->"Dimensions";default->"Energy";};}
+        int school(){return boss.getInventory().getHeldItemSlot();}
+        String schoolName(){return labels[school()];}
         final List<Field> fields=new ArrayList<>();
         Interaction seal;
         BlockDisplay crystal;
         int lastSeal=-20;
         Lab(Player p){
-            boss=p;altar=p.getLocation();
+            boss=p;originalSlot=school();altar=p.getLocation();
             core=altar.clone().add(flat(altar).multiply(7)).add(0,1,0);
         }
         boolean near(Player p){
@@ -252,7 +260,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
-            strip(boss);
+            strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
             if(seal!=null)seal.remove();
@@ -267,8 +275,9 @@ public final class Absolute extends JavaPlugin implements Listener {
             m.advance();
             int t=m.tick();
             if(t%5==0){bar.name(Component.text(summary()));bar.progress(m.hp()/800f);}
+            if(m.phase()!=Phase.CLEARED && finishTick(t))return;
             if(m.phase()==Phase.CLEARED){
-                say("Vessel defeated. Simulated damage taken:");
+                say("Absolute Zero complete. Simulated damage taken:");
                 scores.forEach((p,n)->say(p.getName()+" • "+n));
                 reset();return;
             }
@@ -319,7 +328,12 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t==400){
                 for(int i=7;i<14;i++)props.get(i).remove();
                 sound(Sound.ENTITY_ENDER_DRAGON_GROWL);
-                say("ABSOLUTE • Energy unlocked. Press F with Axiom to cycle Energy, Gravity, Matter, Space, Time and Dimensions.");
+                for(int i=0;i<9;i++){
+                    ItemStack item=boss.getInventory().getItem(i);
+                    if(item!=null&&!marked(item)){boss.sendMessage("Hotbar occupied. Practice stopped.");reset();return;}
+                }
+                installControls();
+                say("ABSOLUTE • Select 1–7 for powers, 8 for Step, 9 for the finale. F combines Energy and Gravity.");
                 crystal=core.getWorld().spawn(core.clone().subtract(.5,.5,.5), BlockDisplay.class,d->{
                     d.setBlock(Material.AMETHYST_BLOCK.createBlockData());d.setPersistent(false);d.setGlowing(true);
                 });
@@ -333,6 +347,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.guarding()&&t%2==0)ring(boss.getLocation().add(0,1,0),1.4,true);
             tickRealm(t);
             tickTime(t);
+            fateTick(t);
+            int school=school();
             attacks.removeIf(a->a.step(t));
             updateStones(t);
             updateSpace(t);
@@ -670,7 +686,139 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             if(age>=71)fracture=null;
         }
+        final String[] labels={"Energy","Gravity","Matter","Space","Time","Dimensions","Causality","Mobility","Absolute Zero"};
+        final String[] icons={"blaze_powder","heavy_core","amethyst_shard","ender_pearl","clock","ender_eye","echo_shard","feather","nether_star"};
+        final int originalSlot;
+        int primed=-1,primeUntil,comboReady,verdictAt;
+        Location verdict,charge;
+        boolean strikeCued;
+        final Set<UUID> resolved=new HashSet<>();
+        void installControls(){
+            for(int i=0;i<9;i++){
+                final int slot=i;
+                ItemStack item=new ItemStack(Material.IRON_SWORD);
+                item.editMeta(meta->{
+                    meta.displayName(Component.text("Axiom • "+labels[slot]));
+                    meta.setUnbreakable(true);
+                    meta.setItemModel(NamespacedKey.minecraft(icons[slot]));
+                    meta.getPersistentDataContainer().set(tag,PersistentDataType.STRING,id);
+                });
+                boss.getInventory().setItem(i,item);
+            }
+            boss.getInventory().setHeldItemSlot(0);
+
+        }
+        void prime(){
+            int school=school();
+            if(m.tick()>=primeUntil)primed=-1;
+            if(primed>=0){primed=-1;boss.sendMessage("Combination cancelled.");return;}
+            if(school>1){boss.sendMessage("Start Event Horizon with Energy or Gravity.");return;}
+            if(m.tick()<comboReady){boss.sendMessage("Combination cooling down.");return;}
+            primed=school;primeUntil=m.tick()+60;
+            boss.sendMessage("Select "+labels[1-school]+" and click within three seconds.");
+        }
+        void combine(){
+            int school=school();
+            int initial=primed;primed=-1;
+            if(school!=1-initial || m.tick()>=primeUntil || m.tick()<comboReady)return;
+            comboReady=m.tick()+500;
+            Location origin=boss.getLocation();
+            Set<Player> shared=new HashSet<>();
+            for(int i=0;i<12;i++){
+                if(i==0||i==1)continue;
+                Attack spoke=new Attack(origin,flat(origin).rotateAroundY(i*Math.PI/6),m.tick()+36,16);
+                spoke.hit=shared;attacks.add(spoke);
+            }
+            say("Event Horizon • move between the marked spokes.");
+        }
+        void causality(boolean right){
+            int t=m.tick();
+            if(!boss.isSneaking()){
+                if(!right){boss.sendMessage("Outcome Rejected activates automatically at zero HP.");return;}
+                if(m.finale.active() || !m.cast(Skill.DEFER))return;
+                m.finale.defer(t);charge=boss.getLocation();
+                say("Deferred Consequence • incoming hits charge the marked counter.");
+            }else if(right){
+                if(!m.cast(Skill.VERDICT))return;
+                Location eye=boss.getEyeLocation();
+                var ray=eye.getWorld().rayTraceBlocks(eye,eye.getDirection(),32);
+                verdict=ray==null?boss.getLocation().add(flat(eye).multiply(12)):ray.getHitPosition().toLocation(eye.getWorld());
+                verdictAt=t+50;
+            }else{
+                if(memory==null||t-memory.fire>200){boss.sendMessage("Fire a lane or pulse first.");return;}
+                if(!m.cast(Skill.CAUSAL))return;
+                Attack a=new Attack(boss.getLocation(),memory.direction==null?null:flat(boss.getLocation()),t+24,Math.min(20,memory.range));
+                a.echo=true;attacks.add(a);
+            }
+        }
+        void fateTick(int t){
+            if(verdict!=null){
+                if(t%2==0)ring(verdict,3,true);
+                if(t>=verdictAt){
+                    for(Player p:scores.keySet())if(p.getLocation().distanceSquared(verdict)<=10)score(p,9);
+                    verdict=null;
+                }
+            }
+            if(charge!=null){
+                if(m.finale.active()){charge=null;return;}
+                if(t%3==0)ring(charge,1,false);
+                int amount=m.finale.discharge(t);
+                if(amount>=0){
+                    if(amount>0){
+                        Attack a=new Attack(charge,flat(charge),t+24,24);
+                        a.damage=amount;attacks.add(a);
+                    }
+                    charge=null;
+                }
+            }
+        }
+        boolean finishTick(int t){
+            Finale f=m.finale;
+            if(!f.active())return false;
+            int age=f.age(t);
+            if(age==1){
+                say("OUTCOME REJECTED • Survive 60 seconds");
+                sound(Sound.BLOCK_END_PORTAL_SPAWN);
+            }
+            bar.name(Component.text("SURVIVE • "+f.seconds(t)+"s"));
+            bar.progress(Math.clamp((1200-age)/1200f,0f,1f));
+            if(!f.locked(t))return false;
+            if(age==700){
+                release();endSpeed();returnExile();clearStones();
+                attacks.clear();fields.clear();primed=-1;
+                say("Absolute Zero • return to the white ring at the altar. Slot 9 cues the strike.");
+                boss.getInventory().setHeldItemSlot(8);
+            }
+            if(t%3==0)ring(altar,4,true);
+            if(f.strike(t) && !f.complete(t)){
+                if(age==1060)sound(Sound.ENTITY_GENERIC_EXPLODE);
+                double radius=f.radius(t);
+                ring(altar,radius,false);
+                for(Player p:scores.keySet()){
+                    Vector v=p.getLocation().subtract(altar).toVector();
+                    if(Math.hypot(v.getX(),v.getZ())>radius || !resolved.add(p.getUniqueId()))continue;
+                    if(Finale.protectedAt(v.getX(),v.getY(),v.getZ()))p.sendMessage("Sheltered • Absolute Zero survived");
+                    else score(p,20);
+                }
+            }
+            return true;
+        }
         void cast(boolean right){
+            if(m.phase()!=Phase.ENERGY)return;
+            int school=school();
+            int t=m.tick();
+            if(school==8){
+                if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
+                    strikeCued=true;sound(Sound.BLOCK_BEACON_ACTIVATE);
+                    say("Absolute Zero • take shelter at the altar!");
+                }else boss.sendMessage("Strike cue available once between 25s and 7s remaining.");
+                return;
+            }
+            if(m.finale.locked(t))return;
+            if(primed>=0 && t<primeUntil){combine();return;}
+            primed=-1;
+            if(school==7){if(!boss.isSneaking())spaceCast(false);return;}
+            if(school==6){causality(right);return;}
             if(school==5){dimensionCast(right);return;}
             if(school==4){timeCast(right);return;}
             if(school==3){spaceCast(right);return;}
@@ -862,7 +1010,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             final Location origin;
             final Vector direction;
             final int fire,range;
-            final Set<Player> hit=new HashSet<>();
+            Set<Player> hit=new HashSet<>();
+            int damage=6;
             boolean echo;
             Attack(Location o,Vector d,int t,int r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
@@ -886,7 +1035,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     double dist=Math.hypot(v.getX(),v.getZ());
                     boolean inside=pulse?Mechanics.pulse(dist,v.getY(),radius):
                         Math.abs(v.getY())<1.6 && lane(direction.dot(v),v.getX()*direction.getZ()-v.getZ()*direction.getX(),range);
-                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:6));
+                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage));
                 }
                 return !pulse || radius>=range;
             }

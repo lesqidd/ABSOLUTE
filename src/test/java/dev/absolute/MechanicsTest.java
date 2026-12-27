@@ -28,6 +28,21 @@ public class MechanicsTest {
         m.hit(false);
         check(m.hp()==755 && m.seals()==0);
         for(int i=0;i<100;i++)m.hit(false);
+        int start=m.tick();
+        check(m.finale.active()&&!m.finale.begin(start)&&m.finale.seconds(start)==60);
+        m.restoreHp(800);check(m.hp()==0);
+        for(int i=1;i<=1200;i++){
+            m.advance();
+            check(m.finale.locked(m.tick())==(i>=700));
+            check(m.finale.strike(m.tick())==(i>=1060));
+            check((m.phase()==Phase.CLEARED)==(i==1200));
+            if(i>=700)check(!m.cast(PULSE));
+        }
+        check(m.finale.radius(start+1199)==41 && m.finale.seconds(m.tick())==0);
+        check(Finale.protectedAt(4,0,0)&&!Finale.protectedAt(4,0,1)&&!Finale.protectedAt(0,2,0));
+        Finale f=new Finale();f.defer(10);
+        for(int i=0;i<10;i++)check(f.reduce(11,10)==5);
+        check(f.reduce(12,10)==10 && f.discharge(69)==-1 && f.discharge(70)==10 && f.discharge(71)==-1);
         check(m.phase()==Phase.CLEARED && m.hp()==0 && !m.cast(DOMINION));
         check(lane(40,1,40) && !lane(-1,0,40) && !lane(41,0,40) && !lane(10,-1.2,40));
         check(pulse(3,0,3) && !pulse(3,1,3) && !pulse(1,0,3));
