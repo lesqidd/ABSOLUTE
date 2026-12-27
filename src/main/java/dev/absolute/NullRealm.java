@@ -10,7 +10,7 @@ import java.io.File;
 
 final class NullRealm extends ChunkGenerator {
     static final String NAME="absolute_null_realm";
-    private final NamespacedKey origin;
+    private final NamespacedKey origin,originWorld;
     private World world;
     private final Journey journal;
     private final ReturnWriter writer;
@@ -20,6 +20,7 @@ final class NullRealm extends ChunkGenerator {
         journal=new Journey(plugin.getDataFolder().toPath().resolve("returns"));
         writer=new ReturnWriter(journal);
         origin=new NamespacedKey(plugin,"lab_origin");
+        originWorld=new NamespacedKey(plugin,"lab_origin_world");
         log=plugin.getLogger();
     }
     void shutdown(){writer.close();}
@@ -75,9 +76,28 @@ final class NullRealm extends ChunkGenerator {
         Location from=p.getLocation().toCenterLocation().subtract(0,.5,0);
         if(!clear(from))return false;
         forget(p);
-        p.getPersistentDataContainer().set(origin,PersistentDataType.INTEGER_ARRAY,
-            new int[]{from.getBlockX(),from.getBlockY(),from.getBlockZ()});
-        return p.teleport(at(0,0));
+        remember(p,new Journey.Return(from.getWorld().getUID(),from.getBlockX(),from.getBlockY(),from.getBlockZ()));
+        if(p.teleport(at(0,0)) && owns(p.getWorld()))return true;
+        if(!owns(p.getWorld()))clearCheckpoint(p);
+        return false;
+    }
+    // A player save in the realm carries a fallback even if a later exit
+    // removed the journal file before the lab position reached disk.
+    void checkpoint(Player p){
+        remember(p,Objects.requireNonNull(cached.get(p.getUniqueId())));
+    }
+    private void remember(Player p,Journey.Return r){
+        var data=p.getPersistentDataContainer();
+        data.set(originWorld,PersistentDataType.STRING,r.world().toString());
+        data.set(origin,PersistentDataType.INTEGER_ARRAY,new int[]{r.x(),r.y(),r.z()});
+    }
+    private void clearCheckpoint(Player p){
+        var data=p.getPersistentDataContainer();
+        data.remove(origin);
+        data.remove(originWorld);
+    }
+    void arrivedInLab(Player p){
+        if(p.getPersistentDataContainer().has(origin))forget(p);
     }
     CompletableFuture<Void> store(Map<UUID,Journey.Return> positions){
         cached.putAll(positions);
@@ -85,6 +105,7 @@ final class NullRealm extends ChunkGenerator {
     }
     void uncache(Player p){cached.remove(p.getUniqueId());}
     void forget(Player p){
+        clearCheckpoint(p);
         UUID id=p.getUniqueId();
         cached.remove(id);
         writer.remove(id).exceptionally(error->{log.warning("Return record retained for "+id);return null;});
@@ -92,11 +113,14 @@ final class NullRealm extends ChunkGenerator {
     boolean exit(Player p){
         World lab=Bukkit.getWorld("absolute_lab");
         if(lab==null)return false;
-        int[] old=p.getPersistentDataContainer().get(origin,PersistentDataType.INTEGER_ARRAY);
-        Location dest=old!=null && old.length==3?new Location(lab,old[0]+.5,old[1],old[2]+.5):null;
+        var data=p.getPersistentDataContainer();
+        int[] old=data.has(origin,PersistentDataType.INTEGER_ARRAY)?data.get(origin,PersistentDataType.INTEGER_ARRAY):null;
+        boolean matching=!data.has(originWorld) || (data.has(originWorld,PersistentDataType.STRING)
+            && lab.getUID().toString().equals(data.get(originWorld,PersistentDataType.STRING)));
+        Location dest=matching && old!=null && old.length==3?new Location(lab,old[0]+.5,old[1],old[2]+.5):null;
         try{
             Journey.Return saved=cached.get(p.getUniqueId());
-            if(saved==null && old==null)saved=journal.read(p.getUniqueId());
+            if(saved==null && dest==null)saved=journal.read(p.getUniqueId());
             if(saved!=null){
                 dest=saved.world().equals(lab.getUID())?new Location(lab,saved.x()+.5,saved.y(),saved.z()+.5):null;
             }
@@ -113,7 +137,6 @@ final class NullRealm extends ChunkGenerator {
         if(dest==null||!p.teleport(dest)||p.getWorld()!=lab)return false;
         forget(p);
         p.setFallDistance(0);
-        p.getPersistentDataContainer().remove(origin);
         return true;
     }
 }

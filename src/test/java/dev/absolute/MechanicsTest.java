@@ -87,6 +87,7 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        check(!Journey.validSlot(-1) && Journey.validSlot(0) && Journey.validSlot(8) && !Journey.validSlot(9));
         for(int players=0;players<=48;players++){
             Mechanics scaled=new Mechanics(true);
             scaled.awaken();

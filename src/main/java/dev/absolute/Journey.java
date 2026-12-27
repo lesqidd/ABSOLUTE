@@ -5,6 +5,7 @@ import java.nio.file.*;
 import java.io.IOException;
 
 final class Journey {
+    static boolean validSlot(int slot){return slot>=0 && slot<9;}
     record Pad(int x,int z){}
     static List<Pad> pads(int count){
         if(count<1||count>49)throw new IllegalArgumentException("Use 1–49 participants");

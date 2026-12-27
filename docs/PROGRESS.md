@@ -177,3 +177,13 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated loopback Paper 1.21.11 build 133, synthetic identities, external key and version fetch failures. Awakening and waits between gate tests were accelerated. Combat checks ran at normal speed.
 - Automated clients — four Mineflayer connections. A direct attack two blocks away scored 6, then right-click scored 5, with the target still at 20 health. Clear redirection scored 6 on the offset fighter only. A block placed during wind-up before entry or at the exit prevented redirection in separate runs. A second rehearsal missed the ring by two blocks, scored straight ahead, then redirected through the same gate before expiry. Both resets left the hotbar empty.
 - Human clients, independent review, protection plugin compatibility and client visuals remain open. No production activation.
+
+## 0.22.0 — Recovery after interruption
+
+- The vessel's selected slot is recorded with player data before issuing Axiom. Rejoining strips plugin-tagged blades and restores a valid recorded slot. Normal cleanup removes the marker. No inventory copies are restored.
+- Manual realm entry and Phase VI now save the lab world ID and block with the player. Phase VI also retains its separate return files. The player checkpoint covers a saved realm position if the file has already been cleared.
+- Simulation — Java 21 clean Gradle build passed, including hotbar bounds, return-file reopen and queued write tests.
+- Server — isolated Paper 1.21.11 build 133 on loopback with synthetic identities. Forced process termination after save-all flush in manual realm practice, then restarted the same server. External authentication key and version checks failed.
+- Automated client — the vessel started on slot 6 and switched to slot 3 with all nine controls present. After restart, login returned the vessel to lab (6.5, -59, 8.5) with slot 6 selected, empty hotbar, seven diamonds intact in the main inventory and idle practice. A disconnect during another awakening restored slot 8 with the same items intact.
+- Multiplayer — three automated fighters reached Phase VI by melee. All four clients crossed. The vessel disconnected and all three fighters returned to their individual lab positions. The vessel rejoined at the original lab block with slot 5, empty hotbar and seven diamonds intact. No return files remained. Awakening was accelerated.
+- Open checks — termination during a write, rejected return teleports, human clients, independent review and production recovery. The saved restart test covers a completed player save only.

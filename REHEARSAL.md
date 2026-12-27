@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.21.0 • Close combat and gates rehearsal
+# ABSOLUTE • 0.22.0 • Recovery rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. There is no production event, dragon replacement or permanent lock in this build.
 
@@ -224,3 +224,9 @@ The seven pillars appear in sequence over the last 14 ticks of awakening. They b
 Use free practice. Enrol a fighter and stand two blocks apart. With Energy selected, left-click the fighter to fire Lance. Right-click the fighter to start Pulse. Check for a single simulated score per attack and unchanged vanilla health. A swing animation alone does not represent a direct attack on a player.
 
 For the gate test, face south with the vessel standing at the centre of a block. Move the close fighter aside. Put one fighter nine blocks south of the vessel and another twelve blocks south and four east. Sneak and left-click air with Space selected, release sneak, then select Energy and left-click through the near ring. The second fighter should score +6 and the first should stay untouched. Repeat with a solid block at beam height three blocks south during wind-up, then with a block at the exit twelve south and eight east. Both should prevent the redirected hit. A paired shot consumes the rings even if blocked.
+
+## Returning after an interruption
+
+Start with all nine hotbar slots empty as usual. The rehearsal records which slot you selected before receiving Axiom. After a restart, reconnect to remove tagged practice swords and restore that selection. The encounter stays idle. The plugin does not copy or roll back ordinary inventory items. Use disposable inventories because death, world damage and other plugins can still affect them.
+
+Realm entry records the lab world ID and return block with your player data. Phase VI keeps its separate return files as well. If the original block is unsafe or belongs to a different world, the plugin looks for safe ground near lab spawn. If no landing is possible, clear the obstruction and use /absolute realm exit. Keep the lab, realm, player data and plugin data together when restoring backups.

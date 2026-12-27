@@ -20,7 +20,7 @@ import static dev.absolute.Mechanics.*;
 
 public final class Absolute extends JavaPlugin implements Listener {
     private static final String WORLD="absolute_lab";
-    private NamespacedKey tag;
+    private NamespacedKey tag,previousSlot;
     private volatile Lab lab;
     private NullRealm realm;
     private final Set<Player> moving=new HashSet<>();
@@ -31,6 +31,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         if(new java.io.File(Bukkit.getWorldContainer(),NullRealm.NAME+"/absolute-rehearsal-v1").isFile())
             Bukkit.getScheduler().runTask(this,()->getLogger().info("Realm restore: "+realm.prepare()));
         tag=new NamespacedKey(this,"practice");
+        previousSlot=new NamespacedKey(this,"previous_slot");
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,this::runFrame,1,1);
     }
@@ -264,6 +265,16 @@ public final class Absolute extends JavaPlugin implements Listener {
     @EventHandler public void login(PlayerJoinEvent e){
         Player p=e.getPlayer();
         strip(p);
+        var data=p.getPersistentDataContainer();
+        if(data.has(previousSlot,PersistentDataType.INTEGER)){
+            int slot=data.get(previousSlot,PersistentDataType.INTEGER);
+            data.remove(previousSlot);
+            if(Journey.validSlot(slot)){
+                p.getInventory().setHeldItemSlot(slot);
+                p.sendMessage("Interrupted rehearsal cleared. Original hotbar slot restored.");
+            }
+        }
+        if(p.getWorld().getName().equals(WORLD))realm.arrivedInLab(p);
         if(realm.owns(p.getWorld()))Bukkit.getScheduler().runTask(this,()->{
             if(p.isOnline() && realm.owns(p.getWorld())&&!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when spawn is clear.");
         });
@@ -517,6 +528,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             long started=System.nanoTime();
             boolean ok;
             try{
+                realm.checkpoint(p);
                 ok=p.teleport(dest)&&realm.owns(p.getWorld())&&p.getLocation().distanceSquared(dest)<=.25;
                 if(ok)p.setFallDistance(0);
             }finally{moving.remove(p);}
@@ -601,6 +613,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 meta.getPersistentDataContainer().set(tag,PersistentDataType.STRING,id);
                 meta.setUnbreakable(true);
             });
+            boss.getPersistentDataContainer().set(previousSlot,PersistentDataType.INTEGER,originalSlot);
             boss.getInventory().setItemInMainHand(blade);
             bladeTick(0);
             boss.showBossBar(bar);
@@ -635,6 +648,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             release();endSpeed();
             clearStones();
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
+            boss.getPersistentDataContainer().remove(previousSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
             for(Display d:props)d.remove();
             shots.clear();returnHome(boss);
