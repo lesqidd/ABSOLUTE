@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.44.0 • End boss rehearsal
+# ABSOLUTE • 0.45.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -290,7 +290,7 @@ Start in absolute_lab with /absolute rehearsal journey instead of /absolute rehe
 
 At 25% simulated HP or below, the encounter clock pauses and a seam opens for three seconds. Stand on clear, flat grass blocks or stone. Dismount before the seam closes. Each participant needs an unobstructed return spot and a clear landing pad. New joins close at the seam. The plugin preloads the arrival area and saves return files in plugins/Absolute/returns on a background worker. The party waits for every save before the first teleport. Fighters move one per tick, with the vessel last. Movement pauses during staging. Combat resumes after all arrivals are checked. A failed check or teleport ends practice and attempts to return anyone who moved.
 
-HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north for a particle eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
+HP, scores, stability, cooldowns and pillar progress carry over. Active attacks, temporary movement effects, recorded hazards and time history clear at the seam. Look north and up for the eclipse. During the finale, shelter in any of the five white rings. The completion, reset and leave paths attempt to return transferred players to the lab. If the original spot is blocked, the plugin looks for a safe floor near lab spawn. A player logging back into the realm also gets a return attempt. If blocked, clear lab spawn and use /absolute realm exit.
 
 Test a full run, a reset after arrival, a disconnect and a blocked pad separately on a disposable server. Only return positions persist. A server restart does not resume combat or restore a complete inventory snapshot.
 
@@ -390,7 +390,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.44.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.45.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
@@ -408,6 +408,6 @@ The effect marks an accepted cast. An interrupted ability can still fail after t
 
 Start /absolute rehearsal journey in the lab and bring the vessel to 25% health. Keep everyone on solid ground. The seam widens over three seconds as sparks draw inward. Seven coloured cracks fan out from its base. On the End stage the corresponding crowns and path inlays go dark in sequence. The cracks do not change blocks or deal damage. The action bar reports progress if the crossing takes longer. Each player crosses after all return points have been saved. After the vessel arrives, the seam closes behind them over 1.7 seconds as a ring spreads across the centre. Use /absolute status to compare HP, stability, roster and completed pillars before and after the transfer. Combat resumes immediately.
 
-Look north and up for the dark eclipse. Four broken arches with suspended lights appear over the gaps between islands. They are temporary scenery with no collision. Stay on the bridges. The arches provide no footing or combat cover. Reset removes the scenery without regenerating the world. Manual practice in the realm also builds the scenery once combat starts.
+Look north and up from the central island. The 20-block dark disc tilts toward you. Its gold rim uses display entities so it remains visible with particles turned down. Seven coloured groups of sparks sweep around it. Four broken arches drift over the gaps between islands, each a quarter cycle behind the next. Watch one for 12 seconds to see the full movement. Lanterns and loose shards rock independently. They are temporary scenery with no collision. Stay on the bridges. The arches provide no footing or combat cover. Reset removes the scenery without regenerating the world. Manual practice in the realm also builds the scenery once combat starts.
 
 Use this version's Absolute-Shards.zip with custom-sfx enabled to hear the stone seam and wind on arrival. Vanilla sounds play by default. The preview puts the arrival at 3.25 seconds. Actual timing depends on chunk readiness, return saves and party size. Rebuild these two effects with python3 src/pack/audio/render.py --realm-only.

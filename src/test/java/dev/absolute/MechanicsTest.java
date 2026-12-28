@@ -29,11 +29,11 @@ public class MechanicsTest {
         check(!p.hit(1200,b,n,false,false)&&new Pillars().active()==0);
     }
     static void journey() throws Exception {
-        check(RealmScene.PIECES.size()==43 && RealmScene.seam(0)==0 && RealmScene.seam(60)==3);
+        check(RealmScene.PIECES.size()==50 && RealmScene.seam(0)==0 && RealmScene.seam(60)==3);
         check(RealmScene.wave(0)==0 && RealmScene.wave(34)==16);
         for(var piece:RealmScene.PIECES){
             check(piece.y()-Math.hypot(piece.width(),piece.height())/2>0 || piece.surface()==RealmScene.Surface.BRICK);
-            if(piece.surface()==RealmScene.Surface.VOID)continue;
+            if(piece.surface()==RealmScene.Surface.VOID || piece.surface()==RealmScene.Surface.CORONA)continue;
             double bound=Math.hypot(Math.hypot(piece.width(),piece.height()),piece.depth())/2;
             for(int x=-40;x<=40;x++)for(int z=-40;z<=40;z++)
                 if(RealmLayout.island(x,z))check(Math.hypot(x-piece.x(),z-piece.z())>bound+.71);
@@ -109,6 +109,27 @@ public class MechanicsTest {
         }finally{j.clear(id);java.nio.file.Files.delete(dir);}
     }
     public static void main(String[] args) throws Exception {
+        {
+            int[] batches=new int[4];
+            for(int t=0;t<240;t++){
+                int group=RealmScene.activeArch(t);
+                if(group>=0)batches[group]++;
+                for(int i=RealmScene.SKY;i<RealmScene.PIECES.size();i++){
+                    var motion=RealmScene.motion(t,i);
+                    check(Math.abs(motion.lift())<=1.06 && Math.abs(motion.twist())<=.32);
+                    check(Math.abs(motion.lift()-RealmScene.motion(t+240,i).lift())<1e-8);
+                    check(Math.abs(motion.lift()-RealmScene.motion(t+12,i).lift())<.5);
+                }
+                for(int i=0;i<56;i++){
+                    var p=RealmScene.corona(t,i);
+                    check(Math.hypot(Math.hypot(p.x(),p.y()+RealmScene.ELEVATION),p.z()-RealmScene.NORTH)<32);
+                    check(Math.abs(p.z()*Math.cos(RealmScene.TILT)-p.y()*Math.sin(RealmScene.TILT)-.4)<1e-8);
+                    check(Math.hypot(p.x(),Math.hypot(p.y(),p.z()))>10.42);
+                }
+            }
+            for(int n:batches)check(n==20);
+            System.out.println("PASS: tilted corona, bounded ruin drift and staggered interpolation");
+        }
         {
             for(int i=0;i<7;i++){
                 check(RealmScene.extent(RealmScene.breakAt(i),i)==0);

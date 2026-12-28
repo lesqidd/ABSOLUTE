@@ -1001,29 +1001,55 @@ public final class Absolute extends JavaPlugin implements Listener {
             reset();
         }
         int scenery,arrivalTick=-1;
+        final List<BlockDisplay> ruins=new ArrayList<>();
+        org.joml.Matrix4f scenePose(int index,int tick){
+            var piece=RealmScene.PIECES.get(index);
+            var matrix=new org.joml.Matrix4f();
+            double angle=piece.roll();
+            if(index<RealmScene.SKY)matrix.rotateX((float)RealmScene.TILT);
+            else{
+                var motion=RealmScene.motion(tick,index);
+                matrix.translate(0,(float)motion.lift(),0);
+                angle+=motion.twist();
+            }
+            return matrix.rotateY((float)piece.yaw()).rotateZ((float)angle)
+                .scale((float)piece.width(),(float)piece.height(),(float)piece.depth()).translate(-.5f,-.5f,-.5f);
+        }
+        void driftArch(int tick){
+            int arch=RealmScene.activeArch(tick);
+            if(arch<0)return;
+            int first=arch*RealmScene.ARCH;
+            for(int i=first;i<Math.min(first+RealmScene.ARCH,ruins.size());i++){
+                BlockDisplay part=ruins.get(i);
+                if(!part.isValid())continue;
+                part.setTransformationMatrix(scenePose(RealmScene.SKY+i,tick+RealmScene.PERIOD));
+                part.setInterpolationDelay(0);
+            }
+        }
         void addScenery(RealmScene.Piece piece){
             Material tile=switch(piece.surface()){
                 case VOID -> Material.BLACK_CONCRETE;
+                case CORONA -> Material.OCHRE_FROGLIGHT;
                 case BRICK -> Material.POLISHED_BLACKSTONE_BRICKS;
                 case GILT -> Material.CHISELED_DEEPSLATE;
                 case LAMP -> Material.SEA_LANTERN;
                 case SHARD -> Material.CRYING_OBSIDIAN;
             };
             Location at=realm.at(0,0).add(piece.x(),piece.y(),piece.z());
-            props.add(at.getWorld().spawn(at,BlockDisplay.class,d->{
+            BlockDisplay display=at.getWorld().spawn(at,BlockDisplay.class,d->{
                 d.setPersistent(false);
                 d.setBlock(tile.createBlockData());
                 d.setBrightness(new Display.Brightness(switch(piece.surface()){
                     case VOID -> 0;
-                    case LAMP -> 15;
+                    case LAMP, CORONA -> 15;
                     case SHARD -> 12;
                     default -> 8;
                 },0));
-                d.setTransformationMatrix(new org.joml.Matrix4f()
-                    .rotateY((float)piece.yaw()).rotateZ((float)piece.roll())
-                    .scale((float)piece.width(),(float)piece.height(),(float)piece.depth())
-                    .translate(-.5f,-.5f,-.5f));
-            }));
+                if(scenery>=RealmScene.SKY)d.setInterpolationDuration(RealmScene.PERIOD);
+                d.setTransformationMatrix(scenePose(scenery,m.tick()));
+            });
+            props.add(display);
+            if(scenery>=RealmScene.SKY)ruins.add(display);
         }
         void eclipse(int t){
             if(!realm.owns(altar.getWorld()) || t<400)return;
@@ -1035,6 +1061,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     addScenery(piece);scenery++;
                 }
             }
+            driftArch(t);
             int age=t-arrivalTick;
             if(arrivalTick>=0 && age>=1 && age<=RealmScene.CLOSE && age%2==0){
                 if(age<RealmScene.CLOSE){
@@ -1049,11 +1076,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             if(t%5!=0)return;
-            Location centre=realm.at(0,-26).add(0,23,0);
+            Location centre=realm.at(0,-RealmScene.NORTH).add(0,RealmScene.ELEVATION,0);
             for(int i=0;i<56;i++){
-                double a=i*Math.PI/28+t*.004;
-                double r=7.18+.12*Math.sin(a*7+t*.05);
-                dot(centre.clone().add(r*Math.cos(a),r*Math.sin(a),.35),i%7!=0);
+                var spark=RealmScene.corona(t,i);
+                Location at=centre.clone().add(spark.x(),spark.y(),spark.z());
+                particles++;
+                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,i%8<2?ink[i/8]:flare);
             }
             if(m.finale.active())return;
             for(int i=0;i<12;i++){

@@ -5,10 +5,32 @@ import java.util.List;
 
 // Coordinates relative to the centre of the Null Realm pad. No world edits.
 final class RealmScene {
-    enum Surface { VOID, BRICK, GILT, LAMP, SHARD }
+    enum Surface { VOID, CORONA, BRICK, GILT, LAMP, SHARD }
     record Piece(Surface surface,double x,double y,double z,double width,double height,
                  double depth,double yaw,double roll){}
     static final int DISK=7;
+    static final int SKY=2*DISK, ARCH=9, PERIOD=12;
+    static final int ELEVATION=18, NORTH=20;
+    static final double TILT=Math.atan2(ELEVATION-1.6,NORTH), RADIUS=10;
+    record Motion(double lift,double twist){}
+    static Motion motion(int tick,int index){
+        int arch=(index-SKY)/ARCH;
+        double phase=tick*Math.PI/120+arch*Math.PI/2;
+        double lift=.64*Math.sin(phase);
+        return switch(PIECES.get(index).surface()){
+            case SHARD -> new Motion(lift+.34*Math.cos(2*phase),.24*Math.sin(phase));
+            case LAMP -> new Motion(lift-.42*Math.sin(2*phase),.32*Math.cos(phase));
+            default -> new Motion(lift,0);
+        };
+    }
+    static int activeArch(int tick){return tick%3==0?(tick/3)%4:-1;}
+    record Spark(double x,double y,double z){}
+    static Spark corona(int tick,int i){
+        double a=i*Math.PI/28+tick*.004;
+        double r=RADIUS+.85+.32*Math.cos(7*a-tick*.045);
+        return new Spark(r*Math.cos(a),r*Math.sin(a)*Math.cos(TILT)-.4*Math.sin(TILT),
+            r*Math.sin(a)*Math.sin(TILT)+.4*Math.cos(TILT));
+    }
     static final int OPEN=60, CLOSE=34, SPAN=24;
     record Crack(double side,double forward){}
     static int breakAt(int school){return 4+school*6;}
@@ -30,9 +52,13 @@ final class RealmScene {
     private static List<Piece> build(){
         List<Piece> pieces=new ArrayList<>();
         // Overlapping dark squares create a 28-sided eclipse with a thin corona.
-        double side=7*Math.sqrt(2);
+        double side=RADIUS*Math.sqrt(2);
         for(int i=0;i<DISK;i++)
-            pieces.add(new Piece(Surface.VOID,0,23,-26,side,side,.32+i*.01,0,i*Math.PI/(2*DISK)));
+            pieces.add(new Piece(Surface.VOID,0,ELEVATION,-NORTH,side,side,.32+i*.01,0,i*Math.PI/(2*DISK)));
+        double rim=(RADIUS+.42)*Math.sqrt(2);
+        for(int i=0;i<DISK;i++)
+            pieces.add(new Piece(Surface.CORONA,0,ELEVATION+.35*Math.sin(TILT),-NORTH-.35*Math.cos(TILT),
+                rim,rim,.1+i*.01,0,i*Math.PI/(2*DISK)));
         for(int i=0;i<4;i++){
             double a=Math.PI/4+i*Math.PI/2;
             double base=4+i%3, h=6+i%2;
