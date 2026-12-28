@@ -22,6 +22,10 @@ public final class Absolute extends JavaPlugin implements Listener {
     private static final String WORLD="absolute_lab";
     private NamespacedKey tag,previousSlot;
     private org.bukkit.block.data.BlockData risingStone;
+    private final Map<Material,org.bukkit.block.data.BlockData> tiles=new EnumMap<>(Material.class);
+    private org.bukkit.block.data.BlockData tileData(Material material){
+        return tiles.computeIfAbsent(material,m->m.createBlockData());
+    }
     private volatile Lab lab;
     private NullRealm realm;
     private final EndStage endStage=new EndStage();
@@ -106,6 +110,17 @@ public final class Absolute extends JavaPlugin implements Listener {
         long started=System.nanoTime();
         risingStone=Material.CRYING_OBSIDIAN.createBlockData();
         getLogger().info(String.format(Locale.ROOT,"Prepared awakening stone in %.3f ms",(System.nanoTime()-started)/1e6));
+        // Exercise the cold display conversion path without adding an entity to any world.
+        World training=Bukkit.getWorld(WORLD);
+        if(training!=null){
+            long before=System.nanoTime();
+            BlockDisplay sample=training.createEntity(new Location(training,0,80,0),BlockDisplay.class);
+            sample.setBlock(tileData(Material.GOLD_BLOCK));
+            sample.setTransformationMatrix(new org.joml.Matrix4f().scale(.5f));
+            sample.setBrightness(new Display.Brightness(14,0));
+            getLogger().info(String.format(Locale.ROOT,"Prepared unspawned court display in %.3f ms",
+                (System.nanoTime()-before)/1e6));
+        }
         realm=new NullRealm(this);
         getServer().getPluginManager().registerEvents(endStage,this);
         if(new java.io.File(Bukkit.getWorldContainer(),EndStage.NAME+"/"+EndStage.MARKER).isFile())
@@ -207,6 +222,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(lab!=null && lab.m.tick()>=113 && lab.m.tick()<=199)
                 lab.recordLift(lab.m.tick(),taskTime);
             if(lab!=null && lab.waiting)lab.recordWaiting(taskTime);
+            if(lab!=null && lab.ending.age()==1)lab.firstFrame=taskTime;
             if(lab!=null && lab.m.finale.active() && taskTime>=50_000_000L)
                 getLogger().warning("Slow finale update at elapsed tick "+lab.m.finale.elapsed(lab.m.tick())+" ("+taskTime/1e6+" ms)");
             if(lab!=null && !lab.waiting && taskTime>=50_000_000L && lab.m.tick()<=400)
@@ -656,7 +672,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     case CROWN -> accents[i];
                 };
                 court.add(pos.getWorld().spawn(pos,BlockDisplay.class,d->{
-                    d.setPersistent(false);d.setBlock(tile.createBlockData());
+                    d.setPersistent(false);d.setBlock(tileData(tile));
                     d.setDisplayWidth(5);d.setDisplayHeight(5);
                     if(piece.finish()==EndCourt.Finish.CROWN)d.setBrightness(new Display.Brightness(14,0));
                     d.setTransformationMatrix(new org.joml.Matrix4f()
@@ -678,7 +694,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     case IDLE -> piece.finish()==EndCourt.Finish.CROWN?accents[school]:Material.POLISHED_BLACKSTONE;
                 };
                 BlockDisplay part=court.get(k);
-                part.setBlock(tile.createBlockData());
+                part.setBlock(tileData(tile));
                 part.setBrightness(new Display.Brightness(state==Pillars.State.DISABLED?5:state==Pillars.State.IDLE?11:15,0));
             }
         }
@@ -1064,7 +1080,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location at=realm.at(0,0).add(piece.x(),piece.y(),piece.z());
             BlockDisplay display=at.getWorld().spawn(at,BlockDisplay.class,d->{
                 d.setPersistent(false);
-                d.setBlock(tile.createBlockData());
+                d.setBlock(tileData(tile));
                 d.setBrightness(new Display.Brightness(switch(piece.surface()){
                     case VOID -> 0;
                     case LAMP, CORONA -> 15;
@@ -1364,7 +1380,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void fragment(Location floor,Material tile){
             BlockDisplay piece=floor.getWorld().spawn(floor.clone().add(.5,1,.5),BlockDisplay.class,d->{
-                d.setPersistent(false);d.setBlock(tile.createBlockData());
+                d.setPersistent(false);d.setBlock(tileData(tile));
                 d.setTeleportDuration(2);d.setInterpolationDuration(2);
             });
             rubble.put(floor,piece);
@@ -1464,30 +1480,46 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         ItemDisplay relic;
+        Chronicle completedTrial;
+        UUID heartWinner;
+        long snapshotTime,commitTime,firstFrame;
+        void announceTrial(){
+            for(Player player:audience()){
+                var earned=completedTrial.honours(player.getUniqueId(),player==boss);
+                if(!earned.isEmpty())player.sendMessage("Achievements • "+String.join(" • ",earned));
+            }
+            say("The sanctuary remembers. Use /absolute history in the lab.");
+            boss.sendMessage("Shattered Axiom awaits you. Use /absolute claim back in the lab.");
+            if(heartWinner!=null){
+                Player recipient=Bukkit.getPlayer(heartWinner);
+                if(recipient!=null)say(recipient.getName()+" earned the Heart of Creation. Claim it in the lab with /absolute claim.");
+            }
+        }
         void aftermath(){
             Aftermath.Beat beat=ending.advance();
             int age=ending.age();
             if(age==1){
                 if(trial)try {
-                    UUID winner=trialParty.winner();
-                    Chronicle archive=result(Legacy.State.COMPLETE);
-                    legacy.complete(boss.getUniqueId(),winner,archive);
-                    for(Player player:audience()){
-                        var earned=archive.honours(player.getUniqueId(),player==boss);
-                        if(!earned.isEmpty())player.sendMessage("Achievements • "+String.join(" • ",earned));
-                    }
-                    say("The sanctuary remembers. Use /absolute history in the lab.");
-                    boss.sendMessage("Shattered Axiom awaits you. Use /absolute claim back in the lab.");
-                    if(winner!=null){
-                        Player recipient=Bukkit.getPlayer(winner);
-                        if(recipient!=null)say(recipient.getName()+" earned the Heart of Creation. Claim it in the lab with /absolute claim.");
-                    }
-                    getLogger().info(legacy.status());
+                    long before=System.nanoTime();
+                    heartWinner=trialParty.winner();
+                    completedTrial=result(Legacy.State.COMPLETE);
+                    long ready=System.nanoTime();
+                    legacy.complete(boss.getUniqueId(),heartWinner,completedTrial);
+                    snapshotTime=ready-before;
+                    commitTime=System.nanoTime()-ready;
                 } catch(Exception ex){trialError(ex);say("Trial completion failed. Check console.");reset();return;}
                 if(trial)reconcile(boss);
                 for(Player p:audience())p.hideBossBar(bar);
                 boss.getInventory().setHeldItemSlot(8);
                 bladeTick(m.tick());
+            }
+            // Only presentation waits. The authoritative lock is durable on tick one.
+            if(age==5 && completedTrial!=null){
+                long before=System.nanoTime();
+                announceTrial();
+                getLogger().info(String.format(Locale.ROOT,
+                    "End trial COMPLETE #%d • first update %.3f ms, snapshot %.3f ms, commit %.3f ms, notices %.3f ms",
+                    completedTrial.attempt(),firstFrame/1e6,snapshotTime/1e6,commitTime/1e6,(System.nanoTime()-before)/1e6));
             }
             switch(beat){
                 case EXTINGUISH -> {
@@ -2425,7 +2457,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     default -> Material.OCHRE_FROGLIGHT;
                 };
                 masonry.add(structure.getWorld().spawn(structure,BlockDisplay.class,d->{
-                    d.setPersistent(false);d.setBlock(tile.createBlockData());
+                    d.setPersistent(false);d.setBlock(tileData(tile));
                     d.setBrightness(new Display.Brightness(tile==Material.OCHRE_FROGLIGHT?15:10,0));
                     d.setDisplayWidth(14);d.setDisplayHeight(6);
                 }));

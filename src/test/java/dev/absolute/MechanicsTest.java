@@ -215,6 +215,13 @@ public class MechanicsTest {
         {
             var court=EndCourt.design();
             check(court.size()==91);
+            for(int k=0;k<court.size();k++){
+                var piece=court.get(k);
+                check(piece.school()==k%7 && piece.finish()==court.get(k-k%7).finish());
+                if(k>=7 && k<70)check(piece.radius()>=court.get(k-7).radius());
+                if(k>=77)check(piece.finish()==EndCourt.Finish.CROWN);
+            }
+            System.out.println("PASS: all seven End paths expand in layers before the crowns appear");
             var crowns=new java.util.HashSet<String>();
             for(int i=0;i<7;i++){
                 int paths=0;

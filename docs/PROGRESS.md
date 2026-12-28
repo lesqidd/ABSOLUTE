@@ -406,3 +406,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Automated clients — both fighters survived in shelter. The vessel received the title and penalty cues. All three returned to their starting positions. Two claims produced one echo shard named Shattered Axiom and an already-delivered response. A second trial was refused.
 - Restart — after a clean stop and restart, the same test account retained one relic. The server loaded COMPLETE and DELIVERED, refused both a duplicate claim and another activation, and reported 16 maximum HP on stage and 20 after exit.
 - Human client and independent review — still open. The automated clients used fallback items. Packed visuals, perceived timing and sound balance need in-game review. Production remains disabled.
+
+## 0.49.0 — End court and trial timing
+
+- Seven paths now expand in layers, with the crowns last. The limit stays at two pieces per tick. The plugin prepares an unspawned block display in the lab at startup and reuses court block data. Trial completion still saves on the first ending tick. Notices move to tick five.
+- Simulation — Java 21 clean Gradle build passed 52 groups, including layer order, outward progression and crown placement.
+- Server — two fresh Paper 1.21.11 build 133 trials with the shortcut and accelerated awakening and survival. External authentication and version lookups failed. The first completion updates took 44.602 and 30.249 ms. One partial and one full court run measured scenery peaks of 17.044 and 61.538 ms. Startup display preparation took 957 and 543 ms. See PERFORMANCE.md for scope and command latency.
+- Automated clients — three offline clients per trial. Both groups returned to their original lab positions. Both vessels received the delayed notices, claimed one Shattered Axiom and were refused a duplicate. Stage checks found no remaining item or block displays after reset.
+- Human client and independent review — pending. Real frame rate, pack appearance and sound balance remain unverified. Production is disabled.

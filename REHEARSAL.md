@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.48.0 • End boss rehearsal
+# ABSOLUTE • 0.49.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -9,7 +9,7 @@ Leave `legacy-trial: false` for normal practice. To test the ending on a disposa
 1. Follow the End instructions below. In step 3 use `/absolute rehearsal legacy` in place of `/absolute rehearsal end`. Only the configured vessel with `absolute.lab` can start.
 2. Enrol all fighters first. Typing `ABSOLUTE` with Axiom ready reserves the attempt and closes trial registration. An operator can check `/absolute legacy status`. Resetting before the trigger leaves it unused.
 3. A reset or vessel disconnect after activation interrupts the attempt. After an interruption or wipe, once idle, an operator can run `/absolute legacy recover` to let that same UUID start again from the beginning. A restart with an active record also requires recovery.
-4. The first aftermath tick locks the trial, even if an operator used the finale shortcut. Completed records cannot be recovered. The vessel loses four maximum HP in the End stage, leaving eight hearts at vanilla defaults. Other modifiers still count. Leaving the stage removes the penalty without healing lost HP.
+4. The first aftermath tick locks the trial, even if an operator used the finale shortcut. Reward messages follow four ticks later. If interrupted after the lock, check `/absolute history` and `/absolute claim` back in the lab. Completed records cannot be recovered. The vessel loses four maximum HP in the End stage, leaving eight hearts at vanilla defaults. Other modifiers still count. Leaving the stage removes the penalty without healing lost HP.
 
 The lab record lives in `plugins/Absolute/rehearsal-only/end-trial.txt`. Keep it with its lab backup. A missing file means a fresh trial. A malformed file or mismatched lab UUID disables the trial. For a clean repeat, use a separate disposable server copy. Disabling the setting suspends the effect and preserves the record. All trial records and keepsakes are confined to the test server.
 
@@ -55,6 +55,8 @@ The rehearsal puts a human player in charge of the boss encounter. The vessel ke
 The dedicated stage has no dragon. A normal stronghold portal still leads to the normal End. For the planned live event, enrolled players would enter the event arena while the vessel is ready, then regain normal End access after the fight. The portal handoff, vanilla progression, rewards and permanent consequences still require production testing. Keep the normal End and its save data intact.
 
 ## Walk into the End rehearsal
+
+On a fresh lab, an operator can run `/absolute realm create` before inviting fighters. Wait for landing checks to finish. This moves initial Null Realm generation out of the rehearsal start command.
 
 1. In the disposable `absolute_lab` world, an operator runs `/absolute end create`. Stand on a flat stone floor with a clear five-block-wide area and run `/absolute end gate`. This marks a temporary entrance without changing blocks.
 2. The configured vessel runs `/absolute end enter`, then `/absolute rehearsal end` on the central pad. Hold Axiom to keep the ring visible in the lab.
@@ -232,7 +234,7 @@ Watch the two incomplete rings turn in opposite directions from 10 seconds into 
 
 ## Before the reveal
 
-The End court builds two pieces per tick over 46 ticks. The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
+The End court builds up to two pieces per tick over 46 ticks. Seven paths spread out from the altar together. Once the floor is complete, the pillars and their crowns appear. The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
 
 Speak to the party in your own words. No dialogue is sent on your behalf. Hold Axiom and type `ABSOLUTE` to begin whenever you want, including during the sequence. The boss bar appears on activation. If everyone leaves before the sequence finishes, the next group starts fresh.
 
@@ -396,7 +398,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.48.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.49.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

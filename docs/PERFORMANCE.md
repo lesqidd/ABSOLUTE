@@ -108,3 +108,19 @@ Each build ran once on a newly launched loopback Paper 1.21.11 build 133 server 
 | 0.43.0 | Awakening | 428 | 3.172 / 21.086 | 1.178 / 18.701 | 162 / 131 |
 
 Across all 372 waiting ticks up to activation, including the interval after profile clear, the 0.43.0 plugin reported separate peaks of 12.230 ms for the entrance, 22.884 ms for court construction and 1.145 ms for remaining work. The peaks can occur on different ticks. The slowest awakening update was at tick 118. The observed gathering times fell while the awakening plugin p95 and maximum rose slightly. These short samples do not establish a consistent improvement or resolve the earlier 71.663 ms outlier. No client frame times were measured.
+
+## 0.49.0 • End court and one-use trial
+
+Paper 1.21.11 build 133, Java 21, three active processors, 1,400 MiB heap, view distance 4, simulation distance 3. Each run used a fresh loopback lab with three offline Mineflayer clients. The vessel triggered the finale during Energy. Tick sprint covered awakening and most of the survival timer. The ending ran at normal speed. These tests exclude the Null Realm crossing, real damage and client rendering.
+
+The scenery timer covers the scheduled two-piece batches during the waiting phase. It excludes world creation, rehearsal command latency, startup and any batches after activation. The completion timer covers the scheduled update at the first aftermath tick. Snapshot includes winner selection and roster construction. Commit includes grant construction and the durable record write. Notice delivery runs four ticks later. All timings are milliseconds.
+
+| Run | Waiting ticks | Startup display preparation | Scenery peak | First ending update | Snapshot | Commit | Notices |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.48.0 | 48 | — | 222.923 | 72.332 | — | — | — |
+| 0.49.0 A | 16 | 956.992 | 17.044 | 44.602 | 8.507 | 26.710 | 0.814 |
+| 0.49.0 B | 124 | 542.955 | 61.538 | 30.249 | 10.907 | 16.068 | 1.126 |
+
+Run A activated before the 46-tick build finished. Its scenery peak covers only the first 16 ticks. Run B waited for the Axiom prompt before allowing the court to finish. The server counted 10 then 91 block displays. The prompt was present when polled 6.397 seconds after sending the start command, which includes first-time Null Realm preparation and client scheduling. Measure world creation and landing checks individually before attributing this delay.
+
+Both completion samples finished under 50 ms. The full waiting sample still exceeded that budget. Display preparation shifts cold work to startup and the small samples do not establish an improvement in total cost. Keep the trial write synchronous until crash safety is demonstrated for any replacement.

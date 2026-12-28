@@ -35,6 +35,11 @@ final class EndCourt {
                 pieces.add(new Piece(i,Finish.CROWN,x,top+h,7,w,t,.46,roll,0));
             }
         }
-        return List.copyOf(pieces);
+        // Build one radial layer at a time so all seven paths emerge together.
+        int layers=pieces.size()/7;
+        var ordered=new ArrayList<Piece>(pieces.size());
+        for(int layer=0;layer<layers;layer++)
+            for(int school=0;school<7;school++)ordered.add(pieces.get(school*layers+layer));
+        return List.copyOf(ordered);
     }
 }
