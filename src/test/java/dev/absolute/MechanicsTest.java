@@ -110,6 +110,27 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            var m=new Mechanics(true);
+            check(m.awaken());
+            for(int t=0;t<400;t++)m.advance(2);
+            for(int i=0;i<72;i++)m.hit(false);
+            check(m.hp()==80 && m.unlocked(6) && !m.finale.active());
+            for(int i=0;i<7;i++){
+                for(int age=0;age<=236;age++){
+                    var p=RealmScene.fragment(age,-1,i);
+                    check(p.scale()>=.21 && p.scale()<=1 && Math.hypot(p.x(),p.y())<8);
+                    if(age>=36)check(Math.hypot(p.x(),p.y())>7 && p.scale()<.23);
+                    var closed=RealmScene.fragment(age+15,15,i);
+                    check(closed.scale()==1 && closed.x()==0 && closed.y()==0 && closed.turn()==0);
+                }
+            }
+            for(int i=0;i<8;i++)m.hit(false);
+            check(m.finale.active() && !m.finale.begin(m.tick()+1));
+            for(int t=0;t<60;t++)m.advance(2);
+            check(m.finale.seconds(m.tick())==60 && !m.finale.intro(m.tick()));
+            System.out.println("PASS: Causality at 10 percent, eclipse bounds and single refusal");
+        }
+        {
             int[] batches=new int[4];
             for(int t=0;t<240;t++){
                 int group=RealmScene.activeArch(t);

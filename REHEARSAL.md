@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.45.0 • End boss rehearsal
+# ABSOLUTE • 0.46.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -276,6 +276,12 @@ Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold 
 | VI | 200 or below | Dimensions |
 | VII | 80 or below | Causality |
 
+## The final ten percent
+
+At or below 10% HP the boss bar turns red. Select slot 7 to use Causality. In the Null Realm, look north and up. The black eclipse separates into seven orbiting fragments, exposing a magma core. Its sparks reverse direction. These are visual cues. Keep fighting and follow the active pillar objective.
+
+At zero HP the eclipse starts closing immediately, even if the fragments were still separating. The gold rim returns on the first heartbeat. After the three-second refusal, the purple bar counts down 60 seconds of survival. This sequence adds no damage or extra survival time.
+
 ## Ground effects
 
 To redirect Celestial Collapse, select Gravity (2), press F, switch to Matter (3) and left-click. While the fragments gather, turn and right-click once with either slot selected. The ring moves 14 blocks from the original casting position along your new horizontal aim. If you skip the redirect it stays at the original target. The landing point locks at tick 30. Impact occurs at tick 80 and scores 10 on fighters inside the radius and within two blocks vertically.
@@ -390,7 +396,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.45.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.46.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

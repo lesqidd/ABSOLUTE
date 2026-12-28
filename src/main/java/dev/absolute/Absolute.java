@@ -1000,6 +1000,30 @@ public final class Absolute extends JavaPlugin implements Listener {
             say("Transfer interrupted. Returning the party to the lab.");
             reset();
         }
+        int causalityStart=-1;
+        final List<BlockDisplay> sky=new ArrayList<>();
+        void shiftEclipse(int tick){
+            if(causalityStart<0)return;
+            int age=tick-causalityStart,refusal=m.finale.elapsed(tick);
+            if(refusal>15 || (refusal!=1 && refusal!=15 && age%4!=0))return;
+            for(int i=0;i<sky.size();i++){
+                BlockDisplay part=sky.get(i);
+                if(i>=RealmScene.DISK){
+                    Material material=refusal>=15?Material.OCHRE_FROGLIGHT:Material.MAGMA_BLOCK;
+                    if(part.getBlock().getMaterial()!=material)part.setBlock(material.createBlockData());
+                    continue;
+                }
+                var pose=RealmScene.fragment(age,refusal,i);
+                var piece=RealmScene.PIECES.get(i);
+                float side=(float)(piece.width()*pose.scale());
+                part.setInterpolationDuration(refusal==15?1:4);
+                part.setTransformationMatrix(new org.joml.Matrix4f().rotateX((float)RealmScene.TILT)
+                    .translate((float)pose.x(),(float)pose.y(),0)
+                    .rotateZ((float)(piece.roll()+pose.turn()))
+                    .scale(side,side,(float)piece.depth()).translate(-.5f,-.5f,-.5f));
+                part.setInterpolationDelay(0);
+            }
+        }
         int scenery,arrivalTick=-1;
         final List<BlockDisplay> ruins=new ArrayList<>();
         org.joml.Matrix4f scenePose(int index,int tick){
@@ -1049,7 +1073,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 d.setTransformationMatrix(scenePose(scenery,m.tick()));
             });
             props.add(display);
-            if(scenery>=RealmScene.SKY)ruins.add(display);
+            if(scenery>=RealmScene.SKY)ruins.add(display);else sky.add(display);
         }
         void eclipse(int t){
             if(!realm.owns(altar.getWorld()) || t<400)return;
@@ -1061,6 +1085,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     addScenery(piece);scenery++;
                 }
             }
+            shiftEclipse(t);
             driftArch(t);
             int age=t-arrivalTick;
             if(arrivalTick>=0 && age>=1 && age<=RealmScene.CLOSE && age%2==0){
@@ -1078,10 +1103,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t%5!=0)return;
             Location centre=realm.at(0,-RealmScene.NORTH).add(0,RealmScene.ELEVATION,0);
             for(int i=0;i<56;i++){
-                var spark=RealmScene.corona(t,i);
+                boolean broken=causalityStart>=0 && !m.finale.active();
+                var spark=RealmScene.corona(broken?2*causalityStart-t:t,i);
                 Location at=centre.clone().add(spark.x(),spark.y(),spark.z());
                 particles++;
-                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,i%8<2?ink[i/8]:flare);
+                at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,broken?(i%8<2?flare:ink[6]):(i%8<2?ink[i/8]:flare));
             }
             if(m.finale.active())return;
             for(int i=0;i<12;i++){
@@ -1262,6 +1288,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!m.progression.phased)return;
             while(announced<m.progression.highest()){
                 announced++;
+                if(announced==6 && !m.finale.active()){
+                    causalityStart=m.tick();
+                    bar.color(BossBar.Color.RED);
+                    boss.sendMessage("Causality • slot 7 is ready. You still control the fight.");
+                }
                 say("Phase "+(announced+1)+" • "+labels[announced]+" unlocked"+
                     (announced==3?" • Step available in slot 8":""));
                 sound(Sound.BLOCK_BEACON_POWER_SELECT);
@@ -2649,6 +2680,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             int age=f.age(t);
             if(f.intro(t)){impacts.clear();refusalTick(f.elapsed(t));return true;}
             if(f.elapsed(t)==Finale.INTRO){
+                bar.color(BossBar.Color.PURPLE);
                 for(Player p:audience())p.showBossBar(bar);
                 var refusal=net.kyori.adventure.title.Title.title(Component.text("OUTCOME REJECTED"),Component.text("The Absolute refuses to die."));
                 boss.showTitle(refusal);scores.keySet().forEach(p->p.showTitle(refusal));

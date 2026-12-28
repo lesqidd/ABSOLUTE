@@ -9,6 +9,18 @@ final class RealmScene {
     record Piece(Surface surface,double x,double y,double z,double width,double height,
                  double depth,double yaw,double roll){}
     static final int DISK=7;
+    // Offsets lie in the tilted plane of the eclipse. The refusal closes it on beat one.
+    record Fragment(double x,double y,double scale,double turn){}
+    static Fragment fragment(int age,int refusal,int index){
+        int elapsed=age-Math.max(0,refusal);
+        double open=Mechanics.smooth((elapsed-index*2)/24d)
+            *(1-Mechanics.smooth(refusal/15d));
+        double phase=elapsed*Math.PI/100;
+        double angle=index*2*Math.PI/DISK+phase;
+        double radius=open*(7.4+.38*Math.sin(phase*2+index));
+        return new Fragment(radius*Math.cos(angle),radius*Math.sin(angle),
+            1-.78*open,open*(.52+.33*Math.sin(angle)));
+    }
     static final int SKY=2*DISK, ARCH=9, PERIOD=12;
     static final int ELEVATION=18, NORTH=20;
     static final double TILT=Math.atan2(ELEVATION-1.6,NORTH), RADIUS=10;
