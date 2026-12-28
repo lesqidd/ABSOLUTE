@@ -24,6 +24,7 @@ final class Collapse {
     static double gather(int age,int index){
         return smooth((age-2*(index%5))/(double)(GATHER-2*(index%5)));
     }
+    static int reverseAge(int elapsed){return Debris.DURATION-2*Math.clamp(elapsed,0,40);}
     static int fractureAge(int age,double distance){
         int delay=(int)Math.clamp(Math.round(distance),0,24);
         return (int)Math.round(Math.max(0,age-delay)*Debris.DURATION/(double)(Debris.DURATION-delay));

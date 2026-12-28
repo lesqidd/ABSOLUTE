@@ -110,6 +110,28 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            var wave=new Horizon();
+            var id=new java.util.UUID(1,2);
+            check(wave.first(id)&&!wave.first(id));
+            check(!Horizon.dangerous(35,-2,0,0)&&!Horizon.dangerous(97,-16,0,0));
+            check(!Horizon.dangerous(96,-16.01,0,0)&&!Horizon.dangerous(96,-16,0,1.61));
+            for(int t=36;t<=96;t++){
+                double a=Horizon.gap(t),r=Horizon.radius(t);
+                check(!Horizon.dangerous(t,r*Math.cos(a),r*Math.sin(a),0));
+                check(Horizon.dangerous(t,-r*Math.cos(a),-r*Math.sin(a),0));
+                check(Horizon.gap(t)>=Horizon.gap(t-1));
+            }
+            System.out.println("PASS: moving gap, height, reach, warning and single-hit limit");
+            for(int t=0;t<=40;t++){
+                check(Collapse.reverseAge(t)==80-t*2);
+                for(int d=0;d<=24;d++){
+                    int age=Collapse.fractureAge(Collapse.reverseAge(t),d);
+                    check(Debris.pose(age,d).equals(Debris.pose(Collapse.fractureAge(80-t*2,d),d)));
+                }
+            }
+            System.out.println("PASS: reversed fracture poses and two-second reconstruction");
+        }
+        {
             check(!Collapse.canRedirect(80,false)&&Collapse.canRedirect(79,false));
             check(Collapse.canRedirect(51,false)&&!Collapse.canRedirect(50,false)&&!Collapse.canRedirect(70,true));
             check(Collapse.progress(30)==0 && Collapse.progress(80)==1);

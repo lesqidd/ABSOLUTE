@@ -306,3 +306,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133 with offline accounts. The server JAR for the plugin matched the packaged plugin byte for byte. External version and authentication requests failed. Awakening and the gap between casts used tick sprint. Combo timing ran at normal speed.
 - Automated clients — vessel and three fighters. A 90-degree redirect moved the hit from the original lane to the new target, scoring 10 only on the fighter there. Block display counts went from 14 to 38 and back to 14. Fracture spared the fighter at 12 blocks and scored 8 on the fighter at 18 blocks. Reset cleared all block and item displays. Repeating the fill over the 41 by 41 stone floor changed zero blocks.
 - Open checks — human visual review, uneven terrain, high latency, larger groups and independent review. Production remains disabled.
+
+## 0.37.0 — Event Horizon and Perfect Reconstruction
+
+- Event Horizon expands from two to sixteen blocks over three seconds after a 36-tick warning. The safe sector rotates 90 degrees. Perfect Reconstruction replays the last seam backwards over 40 ticks, skipping unloaded chunks, changed block types and obstructed spaces. It changes no world blocks.
+- Simulation — Java 21 clean build passed 40 check groups including wave timing, reach, gap tracking, single-hit scoring and reverse playback timing.
+- Server — isolated Paper 1.21.11 build 133 with matching plugin JAR and offline accounts. External authentication and version checks failed. Tick sprint covered awakening and gaps between combinations. Attacks and shelter ran at normal speed.
+- Automated clients — one vessel and three stationary fighters. Only the exposed fighter at 14 blocks scored 6 from the wave. The opening at 12 and the position at 18 were safe. Fracture scored 8 at 18. Changing one of 19 stone tiles to gold reduced replay to 18 fragments. Both casts returned to 14 baseline displays. Gold survived. Lance scored zero against both sheltered fighters and 6 each after expiry. Reset left no block or item displays.
+- Human testing and independent review remain open. Check gap visibility in motion, latency and uneven terrain. Production remains disabled.

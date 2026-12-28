@@ -684,7 +684,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 matter.form=Matter.Form.EMPTY;landing=entry=exit=null;linked=null;
                 verdict=charge=null;rewind=null;memory=null;timeline=new Timeline<>();
                 shots.clear();marks.clear();impact=0;seamStart=orbStart=null;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 trails.clear();fields.clear();attacks.clear();combo.cancel();
                 preload=realm.preload();
                 say("Phase VI • The seam opens. Stand on solid ground for transfer.");
@@ -1001,6 +1001,10 @@ public final class Absolute extends JavaPlugin implements Listener {
             return labels[slot]+" unlocks at "+m.progression.threshold(slot)+" HP";
         }
         final Map<Location,BlockDisplay> rubble=new LinkedHashMap<>();
+        record Fragment(Material tile,int index){}
+        final Map<Location,Fragment> lastSeam=new LinkedHashMap<>();
+        final Map<Location,Integer> replayIndices=new HashMap<>();
+        boolean rebuilding;
         int burstAt;
         Vector fractureAxis;
         Location fractureOrigin;
@@ -1016,7 +1020,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 viewer.sendBlockChange(floor,cracked?Material.CRACKED_DEEPSLATE_BRICKS.createBlockData():floor.getBlock().getBlockData());
         }
         void clearRubble(){
-            fractureOrigin=null;fractureAxis=null;
+            fractureOrigin=null;fractureAxis=null;rebuilding=false;replayIndices.clear();
             if(rubble.isEmpty())return;
             for(BlockDisplay piece:rubble.values())piece.remove();
             surface(boss,false);
@@ -1026,6 +1030,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         void burst(int t,Location centre,Vector axis){
             clearRubble();burstAt=t;
             fractureAxis=axis;
+            if(axis!=null)lastSeam.clear();
             fractureOrigin=axis==null?null:centre.clone();
             Vector side=axis==null?null:new Vector(axis.getZ(),0,-axis.getX());
             for(int j=0;j<Debris.CAP;j++){
@@ -1049,12 +1054,35 @@ public final class Absolute extends JavaPlugin implements Listener {
                     case GRASS_BLOCK,DIRT,STONE,END_STONE,BLACKSTONE,DEEPSLATE,POLISHED_DEEPSLATE -> true;
                     default -> false;
                 })continue;
-                BlockDisplay piece=floor.getWorld().spawn(floor.clone().add(.5,1,.5),BlockDisplay.class,d->{
-                    d.setPersistent(false);d.setBlock(tile.createBlockData());
-                    d.setTeleportDuration(2);d.setInterpolationDuration(2);
-                });
-                rubble.put(floor,piece);
+                if(axis!=null)lastSeam.put(floor,new Fragment(tile,rubble.size()));
+                fragment(floor,tile);
             }
+            showRubble(t);
+        }
+        void fragment(Location floor,Material tile){
+            BlockDisplay piece=floor.getWorld().spawn(floor.clone().add(.5,1,.5),BlockDisplay.class,d->{
+                d.setPersistent(false);d.setBlock(tile.createBlockData());
+                d.setTeleportDuration(2);d.setInterpolationDuration(2);
+            });
+            rubble.put(floor,piece);
+        }
+        void reconstruct(int t){
+            if(lastSeam.isEmpty())return;
+            clearRubble();
+            burstAt=t;rebuilding=true;
+            fractureOrigin=structure.clone();fractureAxis=structureAxis.clone();
+            for(var original:lastSeam.entrySet()){
+                Location floor=original.getKey();
+                Fragment saved=original.getValue();
+                if(!floor.isChunkLoaded() || floor.getBlock().getType()!=saved.tile()
+                    || !floor.getBlock().getRelative(0,1,0).isPassable())continue;
+                replayIndices.put(floor,saved.index());
+                fragment(floor,saved.tile());
+            }
+            lastSeam.clear();
+            showRubble(t);
+        }
+        void showRubble(int t){
             surface(boss,true);
             for(Player p:scores.keySet())surface(p,true);
             drift(t);
@@ -1062,13 +1090,15 @@ public final class Absolute extends JavaPlugin implements Listener {
         void drift(int t){
             int age=t-burstAt;
             if(rubble.isEmpty())return;
-            if(age>=Debris.DURATION){clearRubble();return;}
+            if(age>=(rebuilding?40:Debris.DURATION)){clearRubble();return;}
+            if(rebuilding)age=Collapse.reverseAge(age);
             if(age%2!=0)return;
             boolean gathering=orbStart!=null && impact>t;
             Location core=gathering?collapseCentre(age):null;
             int i=0;
             for(var entry:rubble.entrySet()){
                 BlockDisplay d=entry.getValue();
+                if(rebuilding)i=replayIndices.get(entry.getKey());
                 Location centre=entry.getKey().clone().add(.5,1,.5);
                 double a=i*2.4;
                 int local=age;
@@ -1554,7 +1584,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 landing=entry=exit=verdict=charge=null;linked=null;rewind=null;
                 riftA=riftB=fracture=shelter=null;memory=null;timeline=new Timeline<>();
                 matter.form=Matter.Form.EMPTY;marks.clear();impact=0;seamStart=orbStart=null;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
                 for(Player p:audience())p.hideBossBar(bar);
             }
@@ -1961,6 +1991,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 case REBUILD -> {
                     structure=brokenRoute==null?origin:brokenRoute;
                     if(brokenAxis!=null)structureAxis=brokenAxis;
+                    if(brokenRoute!=null)reconstruct(now);
                     brokenRoute=null;brokenAxis=null;
                     say("Perfect Reconstruction • the repaired white path shields fighters for eight seconds.");
                 }
@@ -2046,7 +2077,49 @@ public final class Absolute extends JavaPlugin implements Listener {
                     p.setVelocity(inward.multiply(.12).setY(p.getVelocity().getY()));
             }
         }
+        Horizon horizon;
+        Location horizonOrigin;
+        Vector horizonAxis;
+        int horizonStart;
+        void horizonTick(int t){
+            if(horizon==null)return;
+            int age=t-horizonStart;
+            if(age>Horizon.END){horizon=null;return;}
+            double gap=Horizon.gap(age),radius=Horizon.radius(age);
+            if(age==Horizon.WARNING)sound(Sound.BLOCK_RESPAWN_ANCHOR_CHARGE);
+            if(age%2==0){
+                double heading=Math.atan2(horizonAxis.getX(),horizonAxis.getZ());
+                int n=age<Horizon.WARNING?24:Math.max(16,(int)Math.ceil(radius*3));
+                for(int i=0;i<=n;i++){
+                    double a=heading+gap+Horizon.HALF_GAP+Math.PI*1.5*i/n;
+                    double r=age<Horizon.WARNING?2+2*(1-smooth(age/(double)Horizon.WARNING)):radius;
+                    dot(horizonOrigin.clone().add(r*Math.sin(a),.35+.18*Math.cos(a*3-age*.25),r*Math.cos(a)),age>=Horizon.WARNING);
+                }
+                for(int sign:new int[]{-1,1}){
+                    double a=heading+gap+sign*Horizon.HALF_GAP;
+                    for(int j=2;j<=16;j+=2){
+                        Location at=horizonOrigin.clone().add(j*Math.sin(a),.15,j*Math.cos(a));
+                        particles++;at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,ink[2]);
+                    }
+                }
+                for(int j=0;j<7;j++){
+                    double a=j*2*Math.PI/7+age*.18,r=.7+.2*Math.cos(age*.22);
+                    Location at=horizonOrigin.clone().add(r*Math.sin(a),.9+.45*Math.cos(2*a),r*Math.cos(a));
+                    particles++;at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,ink[1]);
+                }
+            }
+            if(age<Horizon.WARNING)return;
+            for(Player p:List.copyOf(scores.keySet())){
+                Vector v=p.getLocation().subtract(horizonOrigin).toVector();
+                double side=v.getX()*horizonAxis.getZ()-v.getZ()*horizonAxis.getX();
+                if(!Horizon.dangerous(age,v.dot(horizonAxis),side,v.getY()))continue;
+                double length=v.length();
+                if(clearDistance(horizonOrigin,v.normalize(),length)>=length && horizon.first(p.getUniqueId()))
+                    score(p,6,CastEffect.GRAVITY);
+            }
+        }
         void hazardTick(int t){
+            horizonTick(t);
             structureTick(t);
             if(t%5==0)for(Player p:scores.keySet())
                 trails.computeIfAbsent(p,k->new Timeline<>()).sample(t,p.getLocation(),0);
@@ -2145,11 +2218,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                     say("Temporal Displacement • leave the marked echoes.");
                 }
                 case HORIZON -> {
-                    for(int i=2;i<12;i++){
-                        Attack spoke=new Attack(origin,aim.clone().rotateAroundY(i*Math.PI/6),now+36,16);
-                        spoke.source=CastEffect.GRAVITY;spoke.hit=shared;spoke.comboCast=true;attacks.add(spoke);
-                    }
-                    say("Event Horizon • move between the marked spokes.");
+                    horizon=new Horizon();horizonOrigin=origin;horizonAxis=aim;horizonStart=now;
+                    say("Event Horizon • follow the gap between the green rays or get beyond 16 blocks.");
                 }
                 case SEVERANCE -> {
                     Location far=origin.clone().add(aim.clone().multiply(12)).add(side.clone().multiply(5));
@@ -2236,7 +2306,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
                 clearRubble();attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;
+                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 seamStart=orbStart=null;
                 say(realm.owns(altar.getWorld())?"Absolute Zero • shelter in any white island ring.":"Absolute Zero • return to the white ring at the altar.");
                 boss.getInventory().setHeldItemSlot(8);bladeTick(t);

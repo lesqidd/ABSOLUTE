@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.36.0 • End boss rehearsal
+# ABSOLUTE • 0.37.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -170,14 +170,14 @@ Select the first slot, press F, select its partner and click within three second
 
 | Slots | Combination | Fighter response |
 |---|---|---|
-| 1 + 2 | Event Horizon | Dodge ten fixed spokes during the 1.8-second warning. One score per fighter. |
+| 1 + 2 | Event Horizon | After a 1.8-second warning, the white wave expands from 2 to 16 blocks over three seconds. Move between the green rays as the opening turns a quarter circle, or run beyond 16 blocks. Each fighter can score 6 once. |
 | 1 + 4 | Reality Severance | Avoid the eight-block approach and the offset 22-block exit. They fire at 1.6 and 2.4 seconds and share one hit per fighter. |
 | 1 + 6 | Astral Rupture | Three parallel lanes fire 0.7 seconds apart. Watch for a white floor ring at each gate shortly before impact. Each lane can score separately. |
 | 2 + 3 | Celestial Collapse | Loose stone gathers for 1.5 seconds. The vessel can redirect once. When the target locks, leave the five-block circle within 2.5 seconds. |
 | 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. Debris splits outward in a travelling wave. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
 | 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
 | 2 + 6 | Prison of Infinity | Sneak to resist the inward pull. Aim at a white exit within four blocks and swing twice at least 0.4 seconds apart. Follow the opened lane. Fighters still caught at expiry score eight simulated damage. |
-| 3 + 5 | Perfect Reconstruction | Follow the white path over the last World Fracture seam. Without a recorded seam, a 24-block practice path appears straight ahead. Stay within two blocks of the centre line. |
+| 3 + 5 | Perfect Reconstruction | Watch fragments retrace the last World Fracture in reverse for two seconds. Changed block types are skipped. Follow the white path for eight seconds of shelter from simulated hits. Without a recorded seam, a 24-block practice path appears straight ahead. Stay within two blocks of the centre line. |
 | 3 + 7 | Forgotten Monument | Stand within three blocks of the six white pillars’ centre, eight blocks ahead of the caster. |
 | 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
 
@@ -359,7 +359,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.36.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.37.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
