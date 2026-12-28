@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.46.0 • End boss rehearsal
+# ABSOLUTE • 0.47.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -206,7 +206,7 @@ On slot 7, right-click to absorb half of each incoming hit rounded down for thre
 
 ## Testing the finale
 
-Use /absolute rehearsal finale with absolute.lab during combat to start the three-second refusal before the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning. Fighters should gather within four blocks of the altar at ground level. In the Null Realm, each satellite island also has a shelter at its centre. At 53 seconds the wave automatically expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
+Use /absolute rehearsal finale with absolute.lab during combat to start the three-second refusal before the timer, or fight to zero simulated HP. Try the command twice and verify the timer continues. Normal combat lasts another 35 seconds. Slot 9 then becomes selected. Click once to sound the warning before the swing prompt. When “Swing now” appears at 51.5 seconds elapsed, left-click in slot 9 within one second to drop the blade. If you miss the cue the blade drops automatically at 52.5 seconds. Both releases keep the same impact time. Fighters should gather within four blocks of the altar at ground level. In the Null Realm, each satellite island also has a shelter at its centre. The action bar shows an arrow relative to your facing and the distance to the ring edge. Stay on the paths and watch for “Sheltered” in green. If you are too high or low, return to ground level. Check your position until the wave passes you. At 53 seconds the wave expands for seven seconds. Exposed fighters receive 20 simulated damage once. Check the scores, empty hotbar and original selected slot after cleanup. Repeat with a manual reset mid-countdown. All timings assume 20 TPS.
 
 ## Reality Stability
 
@@ -396,7 +396,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.46.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.47.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

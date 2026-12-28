@@ -207,6 +207,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(lab!=null && lab.m.tick()>=113 && lab.m.tick()<=199)
                 lab.recordLift(lab.m.tick(),taskTime);
             if(lab!=null && lab.waiting)lab.recordWaiting(taskTime);
+            if(lab!=null && lab.m.finale.active() && taskTime>=50_000_000L)
+                getLogger().warning("Slow finale update at elapsed tick "+lab.m.finale.elapsed(lab.m.tick())+" ("+taskTime/1e6+" ms)");
             if(lab!=null && !lab.waiting && taskTime>=50_000_000L && lab.m.tick()<=400)
                 getLogger().warning("Slow awakening update at tick "+lab.m.tick()+" ("+taskTime/1e6+" ms)");
         }
@@ -1940,6 +1942,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 double r=(1.1+pull*1.9)*(1-gather);
                 Location at=centre.clone().add(r*Math.cos(a),r*.23*Math.sin(a*2)+gather*(i-3)*.52,r*Math.sin(a));
                 at.setPitch(0);
+                if(i==3 && zeroSwing>=0){
+                    double fall=Finale.bladeDrop(age,zeroSwing);
+                    at.subtract(0,3.8*fall,0);
+                    at.setPitch((float)(90*fall));
+                }
                 Display shard=props.get(i);
                 shard.teleport(at);
                 if(age>=900&&i!=3)shard.setViewRange(0);
@@ -2278,6 +2285,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         int verdictAt;
         Location verdict,charge;
         boolean strikeCued;
+        int zeroSwing=-1;
         final Set<UUID> resolved=new HashSet<>();
         void installControls(){
             for(int i=0;i<9;i++){
@@ -2698,15 +2706,30 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(realm.owns(altar.getWorld())?"Absolute Zero • shelter in any white island ring.":"Absolute Zero • return to the white ring at the altar.");
                 boss.getInventory().setHeldItemSlot(8);bladeTick(t);
             }
-            if(age==866)cue("converge",Sound.BLOCK_BEACON_ACTIVATE);
-            if(age%2==0&&!f.strike(t))alignFinal(age);
-            if(t%5==0){
-                if(realm.owns(altar.getWorld())){
-                    for(int[] pad:Journey.SHELTERS)ring(realm.at(pad[0],pad[1]),4,true);
-                }else ring(altar,4,true);
+            if(age==Finale.SWING){
+                boss.getInventory().setHeldItemSlot(8);
+                boss.sendActionBar(Component.text("Swing now • Absolute Zero"));
             }
+            if(age==Finale.AUTO && zeroSwing<0)zeroSwing=age;
+            if(age%5==0){
+                boolean inRealm=realm.owns(altar.getWorld());
+                for(Player fighter:scores.keySet()){
+                    if(resolved.contains(fighter.getUniqueId()))continue;
+                    Location offset=fighter.getLocation().subtract(altar);
+                    String guide=Finale.guide(offset.getX(),offset.getY(),offset.getZ(),offset.getYaw(),inRealm);
+                    String time=age<Finale.IMPACT?" • Wave in "+((Finale.IMPACT-age+19)/20)+"s":" • Wave moving";
+                    fighter.sendActionBar(Component.text(guide+time).color(guide.startsWith("Sheltered")?
+                        net.kyori.adventure.text.format.NamedTextColor.GREEN:net.kyori.adventure.text.format.NamedTextColor.YELLOW));
+                }
+            }
+            if(age==866)cue("converge",Sound.BLOCK_BEACON_ACTIVATE);
+            if((age%2==0||age>=Finale.SWING)&&!f.strike(t))alignFinal(age);
+            if(realm.owns(altar.getWorld())){
+                int[] pad=Journey.SHELTERS[age%Journey.SHELTERS.length];
+                ring(realm.at(pad[0],pad[1]),4,true);
+            }else if(t%5==0)ring(altar,4,true);
             if(f.strike(t) && !f.complete(t)){
-                if(age==1060){
+                if(age==Finale.IMPACT){
                     for(int i=0;i<7;i++)props.get(i).remove();
                     cue("zero",Sound.ENTITY_GENERIC_EXPLODE);
                 }
@@ -2742,6 +2765,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                 return;
             }
             if(school==8){
+                int age=m.finale.age(t);
+                if(age>=Finale.SWING && age<Finale.IMPACT){
+                    if(!right && zeroSwing<0){
+                        zeroSwing=age;
+                        boss.sendActionBar(Component.text("Absolute Zero • released"));
+                    }
+                    return;
+                }
                 if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
                     strikeCued=true;if(!getConfig().getBoolean("custom-sfx",false))sound(Sound.BLOCK_BEACON_ACTIVATE);
                     say("Absolute Zero • take shelter inside a white ring!");
@@ -3044,6 +3075,15 @@ public final class Absolute extends JavaPlugin implements Listener {
                 return rift<0 && (!pulse || radius>=range);
             }
         }
+    }
+    // Paper may omit a left-click interaction when a swing faces an entity.
+    // The slot, release window and cast deduplication keep this fallback single-use.
+    @EventHandler(ignoreCancelled=true)
+    public void finalSwing(PlayerAnimationEvent e){
+        if(lab==null || e.getPlayer()!=lab.boss || e.getAnimationType()!=PlayerAnimationType.ARM_SWING
+            || lab.school()!=8 || lab.zeroSwing>=0)return;
+        int age=lab.m.finale.age(lab.m.tick());
+        if(age>=Finale.SWING && age<Finale.AUTO && lab.ready())lab.cast(false);
     }
     @EventHandler public void sealHit(org.bukkit.event.player.PlayerAnimationEvent e){
         if(lab==null || !lab.scores.containsKey(e.getPlayer()) ||

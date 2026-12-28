@@ -110,6 +110,19 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            check(Finale.bearing(0,1,0).equals("↑") && Finale.bearing(-1,0,0).equals("→"));
+            check(Finale.bearing(0,-1,180).equals("↑") && Finale.bearing(1,0,0).equals("←"));
+            check(Finale.destination(16,6)==0 && Finale.destination(17,1)==1);
+            for(int x=-38;x<=38;x++)for(int z=-38;z<=38;z++)if(RealmLayout.island(x,z)){
+                check(Finale.guide(x,0,z,0,true).startsWith("Sheltered")==Journey.protectedAt(x,0,z));
+            }
+            check(Finale.guide(0,2,0,0,false).startsWith("Exposed"));
+            for(int launch=1030;launch<=1050;launch++){
+                check(Finale.bladeDrop(launch,launch)==0 && Finale.bladeDrop(1060,launch)==1);
+            }
+            System.out.println("PASS: shelter bearings, bridge routing, height and blade release timing");
+        }
+        {
             var m=new Mechanics(true);
             check(m.awaken());
             for(int t=0;t<400;t++)m.advance(2);
