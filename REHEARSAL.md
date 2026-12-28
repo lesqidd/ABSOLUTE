@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.40.0 • End boss rehearsal
+# ABSOLUTE • 0.41.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -230,6 +230,14 @@ The included Axiom-States.png shows the geometry from the front. Test both hands
 
 Watch the two incomplete rings turn in opposite directions from 10 seconds into awakening. The title appears at 20 seconds. The broken blade is a temporary rehearsal state. Reset should remove it and the next run starts dormant. The Gradle generateAxiom task builds the geometry, textures and preview from src/pack/java/AxiomPack.java.
 
+## Reading the End arena
+
+From the entrance, follow the broken dark paths inward to a seven-sided gold altar. The vessel’s starting direction points at Energy. Each path leads to a suspended obsidian shaft with a different crown. Look for the fork (Energy), stacked bars (Gravity), stepped cubes (Matter), twin uprights (Space), hourglass (Time), offset diamonds (Dimensions) and converging tips (Causality).
+
+When combat begins, the inlays along the active path and the crown turn gold while charging and white when the objective opens. Aim at the glowing amethyst target below the shaft. A successful strike briefly turns the inlays purple. A disabled pillar leaves cracked stone along its route.
+
+The gaps are visual. The floor stays intact and you can shoot and walk through the scenery. Only the End rehearsal uses this overlay. The separate Null Realm keeps its own island layout.
+
 ## Seven pillar circuit
 
 Use a flat area with overhead clearance. Seven display pillars appear seven blocks from the altar. Follow the particle trail from the altar to the active objective. The action bar shows the task and any countdown. Obsidian means idle, gold means charging, glowing amethyst with white particles means vulnerable, a sea lantern confirms a hit, and cracked bricks mark completion. Swing within four blocks with a clear view of the core. Allow at least 0.6 seconds between valid hits. The next pillar charges for two seconds.
@@ -374,7 +382,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.40.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.41.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

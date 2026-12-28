@@ -194,7 +194,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 current.update();
                 fighterCount=current.scores.size();
                 for(Display d:current.props)if(d.isValid())displayCount++;
-                displayCount+=current.stones.size()+current.rubble.size();
+                displayCount+=current.court.size()+current.stones.size()+current.rubble.size();
             }
             sampled=true;
         }catch(RuntimeException e){
@@ -620,6 +620,60 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             return point;
         }
+        final List<EndCourt.Piece> plan=EndCourt.design();
+        final List<BlockDisplay> court=new ArrayList<>();
+        final Material[] accents={Material.OCHRE_FROGLIGHT,Material.PURPUR_BLOCK,Material.WAXED_COPPER_BLOCK,
+            Material.SEA_LANTERN,Material.GOLD_BLOCK,Material.AMETHYST_BLOCK,Material.PEARLESCENT_FROGLIGHT};
+        void clearCourt(){
+            court.forEach(Display::remove);
+            court.clear();
+        }
+        void buildCourt(){
+            if(!endTrial || crossedRealm)return;
+            int end=Math.min(plan.size(),court.size()+4);
+            while(court.size()<end){
+                var piece=plan.get(court.size());
+                int i=piece.school();
+                Vector axis=flat(altar).rotateAroundY(i*Math.PI*2/7);
+                Vector side=new Vector(axis.getZ(),0,-axis.getX());
+                double heading=Math.atan2(axis.getX(),axis.getZ());
+                Location pos=altar.clone().add(axis.multiply(piece.radius())).add(side.multiply(piece.side()))
+                    .add(0,piece.height(),0);
+                pos.setYaw(0);pos.setPitch(0);
+                Material tile=switch(piece.finish()){
+                    case GILT -> Material.GOLD_BLOCK;
+                    case STONE -> Material.DEEPSLATE_TILES;
+                    case INLAY -> Material.POLISHED_BLACKSTONE;
+                    case PILLAR -> Material.OBSIDIAN;
+                    case CROWN -> accents[i];
+                };
+                court.add(pos.getWorld().spawn(pos,BlockDisplay.class,d->{
+                    d.setPersistent(false);d.setBlock(tile.createBlockData());
+                    d.setDisplayWidth(5);d.setDisplayHeight(5);
+                    if(piece.finish()==EndCourt.Finish.CROWN)d.setBrightness(new Display.Brightness(14,0));
+                    d.setTransformationMatrix(new org.joml.Matrix4f()
+                        .rotateY((float)(heading+piece.yaw())).rotateZ((float)piece.roll())
+                        .scale((float)piece.width(),(float)piece.tall(),(float)piece.depth()).translate(-.5f,-.5f,-.5f));
+                }));
+            }
+        }
+        void lightCourt(int school,Pillars.State state){
+            for(int k=0;k<court.size();k++){
+                var piece=plan.get(k);
+                if(piece.school()!=school)continue;
+                if(piece.finish()!=EndCourt.Finish.CROWN && piece.finish()!=EndCourt.Finish.INLAY)continue;
+                Material tile=switch(state){
+                    case DISABLED -> Material.CRACKED_DEEPSLATE_BRICKS;
+                    case VULNERABLE -> Material.SEA_LANTERN;
+                    case CHARGING -> Material.GOLD_BLOCK;
+                    case INTERRUPTED -> Material.AMETHYST_BLOCK;
+                    case IDLE -> piece.finish()==EndCourt.Finish.CROWN?accents[school]:Material.POLISHED_BLACKSTONE;
+                };
+                BlockDisplay part=court.get(k);
+                part.setBlock(tile.createBlockData());
+                part.setBrightness(new Display.Brightness(state==Pillars.State.DISABLED?5:state==Pillars.State.IDLE?11:15,0));
+            }
+        }
         void raisePillars(){
             for(int i=0;i<7;i++)raisePillar(i);
             say(m.pillars.instruction());
@@ -647,6 +701,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Pillars.State state=puzzle.state(i,t);
                 if(shown[i]!=state || (i==active&&shownProgress!=puzzle.progress())){
                     shown[i]=state;
+                    lightCourt(i,state);
                     if(i==active)shownProgress=puzzle.progress();
                     nodes[i].teleport(target(i).subtract(.5,.5,.5));
                     nodes[i].setGlowing(state==Pillars.State.VULNERABLE);
@@ -847,6 +902,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             getLogger().info(String.format(Locale.ROOT,"Journey • %d arrivals, save wait %.1f ms including tick interval, slowest teleport %.2f ms",
                 party.size(),waitNanos/1e6,slowestMove/1e6));
             crossedRealm=true;
+            clearCourt();
             for(Display d:props)d.remove();
             props.clear();Arrays.fill(ornaments,null);Arrays.fill(shown,null);shownProgress=-1;
             altar=realm.at(0,0);altar.setYaw(boss.getLocation().getYaw());
@@ -1026,6 +1082,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
             boss.getPersistentDataContainer().remove(previousSlot);
             for(Player p:List.copyOf(scores.keySet()))leave(p);
+            clearCourt();
             for(Display d:props)d.remove();
             impacts.clear();shots.clear();returnHome(boss);
         }
@@ -1234,6 +1291,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             switch(beat){
                 case EXTINGUISH -> {
+                    lightCourt(ending.pillar(),Pillars.State.DISABLED);
                     BlockDisplay node=nodes[ending.pillar()];
                     if(node!=null&&node.isValid()){
                         node.setGlowing(false);
@@ -1362,6 +1420,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             for(Player p:List.copyOf(scores.keySet()))if(!near(p)||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)leave(p);
             if(finishDefeat())return;
             if(paused()){journeyTick();return;}
+            buildCourt();
             m.advance(scores.size());transition();phaseCue();drift(m.tick());
             if(m.phase()==Phase.CLEARED){aftermath();return;}
             eclipse(m.tick());

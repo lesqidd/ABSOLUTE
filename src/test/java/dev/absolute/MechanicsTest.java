@@ -110,6 +110,25 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            var court=EndCourt.design();
+            check(court.size()==91);
+            var crowns=new java.util.HashSet<String>();
+            for(int i=0;i<7;i++){
+                int paths=0;
+                String shape="";
+                for(var p:court)if(p.school()==i){
+                    check(p.width()>0&&p.depth()>0&&p.tall()>0);
+                    if(p.finish()==EndCourt.Finish.INLAY)paths++;
+                    if(p.finish()==EndCourt.Finish.PILLAR || p.finish()==EndCourt.Finish.CROWN){
+                        check(p.height()-p.tall()/2>(i==1?4.7:2.3));
+                        if(p.finish()==EndCourt.Finish.CROWN)shape+=p.side()+"/"+p.roll()+"/"+p.tall();
+                    }else check(p.height()+p.tall()/2<.06 && p.radius()+p.depth()/2<21);
+                }
+                check(paths==4 && crowns.add(shape));
+            }
+            System.out.println("PASS: seven crown silhouettes, path limits and pillar target clearance");
+        }
+        {
             var pads=new java.util.HashSet<ArrivalGate.Pad>();
             for(int i=0;i<48;i++){
                 var pad=ArrivalGate.pad(i);
