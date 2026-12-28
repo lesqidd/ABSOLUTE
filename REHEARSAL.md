@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.41.0 • End boss rehearsal
+# ABSOLUTE • 0.42.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -230,6 +230,14 @@ The included Axiom-States.png shows the geometry from the front. Test both hands
 
 Watch the two incomplete rings turn in opposite directions from 10 seconds into awakening. The title appears at 20 seconds. The broken blade is a temporary rehearsal state. Reset should remove it and the next run starts dormant. The Gradle generateAxiom task builds the geometry, textures and preview from src/pack/java/AxiomPack.java.
 
+## Before the reveal
+
+The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
+
+Speak to the party in your own words. No dialogue is sent on your behalf. Hold Axiom and type `ABSOLUTE` to begin whenever you want, including during the sequence. The boss bar appears on activation. If everyone leaves before the sequence finishes, the next group starts fresh.
+
+Set `gathering-delay-seconds` in config.yml to 0–600 to change the wait, or -1 to skip the sequence. Existing configs default to 4. The gathering uses built-in effects on the Players channel and respects `cue-volume`. The encounter never starts automatically.
+
 ## Reading the End arena
 
 From the entrance, follow the broken dark paths inward to a seven-sided gold altar. The vessel’s starting direction points at Energy. Each path leads to a suspended obsidian shaft with a different crown. Look for the fork (Energy), stacked bars (Gravity), stepped cubes (Matter), twin uprights (Space), hourglass (Time), offset diamonds (Dimensions) and converging tips (Causality).
@@ -382,7 +390,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.41.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.42.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

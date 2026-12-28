@@ -1,6 +1,6 @@
 import java.util.Base64
 plugins { java }
-version = "0.41.0-rehearsal"
+version = "0.42.0-rehearsal"
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 repositories {
     mavenCentral()

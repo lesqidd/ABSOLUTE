@@ -110,6 +110,26 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            Gathering g=new Gathering(4);
+            for(int t=0;t<180;t++)check(g.advance(false)==-1);
+            for(int t=0;t<80;t++)check(g.advance(true)==-1);
+            check(g.advance(true)==0 && g.advance(false)==-1);
+            int pulses=0;
+            for(int t=-80;t<=160;t++){
+                int frame=g.advance(true);
+                check(frame==Math.max(-1,t));
+                if(Gathering.pulse(frame)>=0)check(Gathering.pulse(frame)==pulses++);
+            }
+            check(pulses==7 && g.advance(false)==-1 && g.advance(true)==-1);
+            check(new Gathering(-1).advance(true)==-1 && new Gathering(0).advance(true)==0);
+            for(int i=0;i<7;i++){
+                check(Gathering.point(i*16,i).radius()==19);
+                check(Gathering.point(112,i).radius()==7);
+                check(Gathering.point(160,i).radius()==0);
+            }
+            System.out.println("PASS: gathering delay, cancellation, seven responses and quiet ending");
+        }
+        {
             var court=EndCourt.design();
             check(court.size()==91);
             var crowns=new java.util.HashSet<String>();

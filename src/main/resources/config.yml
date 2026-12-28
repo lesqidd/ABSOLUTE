@@ -4,3 +4,5 @@ shard-pack: false
 custom-sfx: false
 cue-volume: 0.7
 legacy-trial: false
+# Delay after the first fighter joins the End stage. Set -1 to skip the arrival sequence.
+gathering-delay-seconds: 4

@@ -466,7 +466,9 @@ public final class Absolute extends JavaPlugin implements Listener {
                 } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
                 if(!current.m.awaken()){reset();return;}
                 closeEntrance();
+                current.endGathering();
                 current.waiting=false;
+                if(current.endTrial)for(Player member:current.audience())member.showBossBar(current.bar);
                 current.say("Seven seals answer Axiom.");
             } else if(lab==current)current.boss.sendMessage("Hold your practice Axiom at the altar.");
         });
@@ -672,6 +674,61 @@ public final class Absolute extends JavaPlugin implements Listener {
                 BlockDisplay part=court.get(k);
                 part.setBlock(tile.createBlockData());
                 part.setBrightness(new Display.Brightness(state==Pillars.State.DISABLED?5:state==Pillars.State.IDLE?11:15,0));
+            }
+        }
+        final Gathering gathering=new Gathering(getConfig().getInt("gathering-delay-seconds",4));
+        boolean resonating;
+        void hush(Player p){
+            if(!resonating || !p.isOnline())return;
+            p.stopSound(Sound.BLOCK_AMETHYST_BLOCK_RESONATE,SoundCategory.PLAYERS);
+            p.stopSound(Sound.BLOCK_BEACON_DEACTIVATE,SoundCategory.PLAYERS);
+        }
+        void endGathering(){
+            if(!resonating)return;
+            for(Player p:audience())hush(p);
+            for(int i=0;i<7;i++)lightCourt(i,Pillars.State.IDLE);
+            resonating=false;
+        }
+        void gatheringTick(){
+            if(court.size()!=plan.size())return;
+            if(scores.isEmpty()){endGathering();gathering.advance(false);return;}
+            int t=gathering.advance(true);
+            if(t<0)return;
+            if(t==Gathering.END){
+                endGathering();
+                boss.sendActionBar(Component.text("The altar is quiet. Speak when ready."));
+                return;
+            }
+            resonating=true;
+            int pulse=Gathering.pulse(t);
+            if(pulse>=0)lightCourt(pulse,Pillars.State.CHARGING);
+            if(t==Gathering.DRAW)for(int i=0;i<7;i++)lightCourt(i,Pillars.State.VULNERABLE);
+            if(pulse>=0 || t==Gathering.DRAW){
+                boolean draw=t==Gathering.DRAW;
+                float volume=(float)Math.clamp(getConfig().getDouble("cue-volume",.7),0d,1d);
+                if(volume>0)for(Player p:audience()){
+                    Location source=p.getLocation();
+                    if(!draw){
+                        Vector towards=altar.clone().add(flat(altar).rotateAroundY(pulse*Math.PI*2/7).multiply(7))
+                            .toVector().subtract(source.toVector());
+                        if(towards.lengthSquared()>4)source.add(towards.normalize().multiply(2));
+                    }
+                    p.playSound(source,draw?Sound.BLOCK_BEACON_DEACTIVATE:Sound.BLOCK_AMETHYST_BLOCK_RESONATE,
+                        SoundCategory.PLAYERS,volume*(draw?.48f:.32f),draw?.7f:.83f);
+                }
+            }
+            if(t%2!=0)return;
+            for(int i=0;i<7 && i*Gathering.STEP<=t;i++){
+                Vector axis=flat(altar).rotateAroundY(i*Math.PI*2/7);
+                Vector side=new Vector(axis.getZ(),0,-axis.getX());
+                for(int j=0;j<4 && t-j>=i*Gathering.STEP;j++){
+                    if(t<Gathering.DRAW && t>=(i+1)*Gathering.STEP && j>0)break;
+                    var point=Gathering.point(t-j,i);
+                    Location at=altar.clone().add(axis.clone().multiply(point.radius()))
+                        .add(side.clone().multiply(point.offset())).add(0,point.height(),0);
+                    particles++;
+                    at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,j==0?flare:ink[i]);
+                }
             }
         }
         void raisePillars(){
@@ -1029,7 +1086,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             boss.getPersistentDataContainer().set(previousSlot,PersistentDataType.INTEGER,originalSlot);
             boss.getInventory().setItemInMainHand(blade);
             bladeTick(0);
-            boss.showBossBar(bar);
+            if(!endTrial)boss.showBossBar(bar);
             boss.sendMessage("Hold Axiom and type ABSOLUTE. Fighters use /absolute join.");
         }
         void join(Player p,boolean damage){
@@ -1048,7 +1105,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 p.sendMessage(damage?"Real ability damage enabled. Use /absolute leave to stop.":"Simulated ability hits only.");
             }
             surface(p,true);
-            scores.putIfAbsent(p,0);if(!m.finale.intro(m.tick()))p.showBossBar(bar);
+            scores.putIfAbsent(p,0);
+            if(waiting && endTrial){
+                p.sendMessage("You can return with /absolute leave.");
+                return;
+            }
+            if(!m.finale.intro(m.tick()))p.showBossBar(bar);
             p.sendMessage("Follow the active pillar’s white trail. "+m.pillars.instruction());
         }
         void leave(Player p){leave(p,false);}
@@ -1059,7 +1121,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say("Trial • "+trialParty.summary());
             }
             realHits.remove(p);
-            if(scores.remove(p)!=null){silence(p);surface(p,false);p.hideBossBar(bar);}
+            if(scores.remove(p)!=null){hush(p);silence(p);surface(p,false);p.hideBossBar(bar);}
             frozen.remove(p);
             nextHit.remove(p);trails.remove(p);
             if(exiled==p)returnExile();
@@ -1076,7 +1138,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 getLogger().info(legacy.status());
             } catch(Exception ex){trialError(ex);}
             landVessel();
-            clearMonument();clearRubble();silence(boss);boss.hideBossBar(bar);
+            endGathering();clearMonument();clearRubble();silence(boss);boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
@@ -1421,6 +1483,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(finishDefeat())return;
             if(paused()){journeyTick();return;}
             buildCourt();
+            if(waiting && endTrial)gatheringTick();
             m.advance(scores.size());transition();phaseCue();drift(m.tick());
             if(m.phase()==Phase.CLEARED){aftermath();return;}
             eclipse(m.tick());
