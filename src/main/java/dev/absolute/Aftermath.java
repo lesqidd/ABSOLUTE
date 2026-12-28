@@ -12,6 +12,18 @@ final class Aftermath {
         return new Pose(x*remaining-z*.22*arc, y+(height(FALL)-y)*t+1.8*arc,
             z*remaining+x*.22*arc);
     }
+    // Snapshot after scores are shown. Departures cannot put a player back in line.
+    static final class Returns<T> {
+        private final java.util.ArrayDeque<T> line;
+        Returns(java.util.Collection<T> fighters){line=new java.util.ArrayDeque<>(fighters);}
+        T next(java.util.Set<T> enrolled){
+            while(!line.isEmpty()){
+                T fighter=line.removeFirst();
+                if(enrolled.contains(fighter))return fighter;
+            }
+            return null;
+        }
+    }
     private int age;
     int age(){return age;}
     int pillar(){return (age-10)/5;}

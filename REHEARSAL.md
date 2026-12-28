@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.51.0 • End boss rehearsal
+# ABSOLUTE • 0.52.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -312,7 +312,7 @@ All fifteen effects use original procedural synthesis, without music or external
 
 ## The Fallen Absolute • eight-second ending
 
-After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. Each core releases a shard that arcs back to the altar. At 2.8 seconds the seven shards meet above the altar and the broken blade drops. At 3.8 seconds it lands and its name appears. The Fallen Absolute title follows at 4.8 seconds. Ordinary practice shows eight cosmetic hearts. The one-use trial tells the vessel whether the two-heart penalty is active here or applies on returning to the End stage. Outside the one-use trial, health, attributes, rewards and activation rights stay unchanged. The scoreboard summary and reset follow at eight seconds. A manual reset should cancel the ending and remove all remaining shards and the blade immediately.
+After the survival timer reaches zero, watch the seven pillar cores go dark one at a time. Each core releases a shard that arcs back to the altar. At 2.8 seconds the seven shards meet above the altar and the broken blade drops. At 3.8 seconds it lands and its name appears. The Fallen Absolute title follows at 4.8 seconds. Ordinary practice shows eight cosmetic hearts. The one-use trial tells the vessel whether the two-heart penalty is active here or applies on returning to the End stage. Outside the one-use trial, health, attributes, rewards and activation rights stay unchanged. The scoreboard appears at eight seconds. For a party returning to the lab, fighters leave one per tick and the vessel leaves last. With 12 fighters, allow 13 more ticks (about 0.65 seconds at 20 TPS) before starting again. If a landing is blocked, follow the return prompt. A manual reset should cancel the ending and remove all remaining shards and the blade immediately.
 
 The six new effects use distinct heartbeat transients, a metal catch, seven approaching fragments, a stone pressure wave and a blade settling against rock. Use the resource pack in this release for the complete set. The default custom-sfx setting is false.
 
@@ -398,7 +398,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.51.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.52.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
@@ -414,7 +414,7 @@ The effect marks an accepted cast. An interrupted ability can still fail after t
 
 ## The Null Realm crossing
 
-Start /absolute rehearsal journey in the lab and bring the vessel to 25% health. Keep everyone on solid ground. The seam widens over three seconds as sparks draw inward. Seven coloured cracks fan out from its base. On the End stage the corresponding crowns and path inlays go dark in sequence. The cracks do not change blocks or deal damage. The action bar reports progress if the crossing takes longer. Each player crosses after all return points have been saved. After the vessel arrives, the seam closes behind them over 1.7 seconds as a ring spreads across the centre. Use /absolute status to compare HP, stability, roster and completed pillars before and after the transfer. Combat resumes immediately.
+Start /absolute rehearsal journey in the lab and bring the vessel to 25% health. In Phase V the plugin starts loading the destination chunks. At the seam it requests them again if the first load has finished and checks the landing points before transfer. Keep everyone on solid ground. The seam widens over three seconds as sparks draw inward. Seven coloured cracks fan out from its base. On the End stage the corresponding crowns and path inlays go dark in sequence. The cracks do not change blocks or deal damage. The action bar reports progress if the crossing takes longer. Each player crosses after all return points have been saved. After the vessel arrives, the seam closes behind them over 1.7 seconds as a ring spreads across the centre. Use /absolute status to compare HP, stability, roster and completed pillars before and after the transfer. Combat resumes immediately.
 
 Look north and up from the central island. The 20-block dark disc tilts toward you. Its gold rim uses display entities so it remains visible with particles turned down. Seven coloured groups of sparks sweep around it. Four broken arches drift over the gaps between islands, each a quarter cycle behind the next. Watch one for 12 seconds to see the full movement. Lanterns and loose shards rock independently. They are temporary scenery with no collision. Stay on the bridges. The arches provide no footing or combat cover. Reset removes the scenery without regenerating the world. Manual practice in the realm also builds the scenery once combat starts.
 

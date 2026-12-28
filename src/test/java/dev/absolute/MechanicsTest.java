@@ -538,6 +538,17 @@ public class MechanicsTest {
             check(Math.hypot(end.x(),end.z())<1e-8 && Math.abs(end.y()-Aftermath.height(56))<1e-8);
         }
         System.out.println("PASS: seven staggered shard arcs meet at the sword drop");
+        {
+            var active=new java.util.LinkedHashSet<Integer>();
+            for(int i=0;i<48;i++)active.add(i);
+            var line=new Aftermath.Returns<>(active);
+            active.remove(5);
+            active.add(49);
+            for(int i=0;i<48;i++)if(i!=5)check(line.next(active)==i);
+            check(line.next(active)==null && line.next(active)==null);
+            check(new Aftermath.Returns<Integer>(java.util.List.of()).next(active)==null);
+            System.out.println("PASS: staged lab returns skip departures and reject late additions and repeats");
+        }
         Aftermath scene=new Aftermath();
         int pillarsOut=0,landings=0,completions=0;
         for(int i=1;i<=200;i++){

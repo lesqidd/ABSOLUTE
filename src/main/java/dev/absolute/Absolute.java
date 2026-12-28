@@ -990,7 +990,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                 shots.clear();marks.clear();impact=0;seamStart=orbStart=null;
                 clearMonument();refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 trails.clear();fields.clear();attacks.clear();combo.cancel();
-                preload=realm.preload();
+                // Refresh unless the earlier request is still loading. Pads are verified before use.
+                if(preload==null || preload.isDone())preload=realm.preload();
                 say("Phase VI • The seam opens. Stand on solid ground for transfer.");
                 cue("seam",Sound.BLOCK_END_PORTAL_SPAWN);
             }
@@ -1378,6 +1379,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(!m.progression.phased)return;
             while(announced<m.progression.highest()){
                 announced++;
+                if(announced==4 && journey && !crossedRealm && !m.finale.active() && preload==null)
+                    preload=realm.preload();
                 if(announced==6 && !m.finale.active()){
                     causalityStart=m.tick();
                     bar.color(BossBar.Color.RED);
@@ -1567,6 +1570,24 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(recipient!=null)say(recipient.getName()+" earned the Heart of Creation. Claim it in the lab with /absolute claim.");
             }
         }
+        Aftermath.Returns<Player> exits;
+        long exitPeak;
+        int exitCount;
+        void returnTick(){
+            Player fighter=exits.next(scores.keySet());
+            if(fighter==null){
+                long started=System.nanoTime();
+                reset();
+                getLogger().info(String.format(Locale.ROOT,
+                    "Return • %d fighter attempts, peak %.3f ms, vessel and cleanup %.3f ms",
+                    exitCount,exitPeak/1e6,(System.nanoTime()-started)/1e6));
+                return;
+            }
+            long started=System.nanoTime();
+            leave(fighter);
+            exitCount++;
+            exitPeak=Math.max(exitPeak,System.nanoTime()-started);
+        }
         void aftermath(){
             Aftermath.Beat beat=ending.advance();
             int age=ending.age();
@@ -1629,7 +1650,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 case END -> {
                     say("Rehearsal complete • simulated damage taken");
                     scores.forEach((p,n)->say(p.getName()+" • "+n));
-                    reset();return;
+                    if(returning.isEmpty() || scores.isEmpty())reset();
+                    else {
+                        exits=new Aftermath.Returns<>(scores.keySet());
+                        boss.sendActionBar(Component.text("Returning fighters to the lab • you leave last"));
+                    }
+                    return;
                 }
                 default -> {}
             }
@@ -1737,6 +1763,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         final Location[] stoneBases=new Location[7];
         void update(){
+            if(exits!=null){returnTick();return;}
             if(finishDefeat())return;
             if(staging()){
                 if(!authorized(boss)||boss.isDead()||!boss.isOnline()||party.size()!=scores.size()+1){abortJourney();return;}

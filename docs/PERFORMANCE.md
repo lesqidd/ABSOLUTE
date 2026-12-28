@@ -161,3 +161,13 @@ In the first run, only awakening used tick sprint. The mixed-speed profile canno
 A second run restarted the same server and used normal speed throughout. All 12 fighters qualified together again. Entry confirmations arrived from 0.993 to 1.556 seconds. Peak queue depth was 12, and the longest extra wait was 11 ticks. Pad selection peaked at 2.918 ms, transfer at 44.126 ms and enrolment at 1.229 ms. The entrance peak was 45.990 ms. During the 116-tick entry sample the server averaged 19.99 TPS with p95 and maximum of 31.982 and 78.879 ms. Plugin p95 and maximum were 18.185 and 46.043 ms. The longer gathering interval included a 69.988 ms scenery peak. Awakening tick 50 took 98.895 ms.
 
 The normal-speed run's final rolling 1,200-tick sample averaged 20.00 TPS. Server p95 and maximum were 16.046 and 163.849 ms. Plugin p95 and maximum were 5.937 and 98.895 ms. All 13 arrived in the Null Realm with a 32.6 ms return-save wait including polling and 11.03 ms peak teleport time. Both tests used simulated hits, two active attackers and a manual phase-six reset. Neither tested a 12-fighter finale or client frame rates.
+
+## 0.52.0 • 12-fighter finale
+
+Isolated Paper 1.21.11 build 133 servers with Java 21, three active processors, 1,400 MiB heap, view distance 4 and simulation distance 3. Each fresh lab used one vessel and 12 offline Mineflayer fighters at normal tick speed. The gate admitted one per tick. Only two fighters attacked. Damage to fighters was simulated. Client rendering and audio were not tested.
+
+The first run reached Phase VII before the attack script stopped early. Entrance processing peaked at 98.054 ms, court construction at 69.491 ms and the combined waiting update at 167.632 ms. Awakening tick 160 took 75.177 ms. The Phase VI crossing saved 13 returns in 75.9 ms including tick polling and the slowest teleport took 16.44 ms. The rolling 1,200-tick sample through the crossing averaged 20.00 TPS with a 107.324 ms server maximum.
+
+The completed second run measured 46.569 ms peak entrance work and a 67.566 ms awakening update. The crossing recorded 123.2 ms waiting for return saves including polling and a 57.55 ms slowest transfer. The rolling 1,200-tick sample through that stage averaged 19.97 TPS with server and plugin maxima of 223.181 and 134.183 ms. Early requests do not guarantee a sub-50 ms crossing.
+
+During a 1,150-tick sample of survival, the server averaged 20.00 TPS. Server p95 and maximum were 10.341 and 78.335 ms. Plugin p95 and maximum were 3.544 and 28.147 ms. This sample ended before the last two outer hits. The slowest individual fighter exit took 11.852 ms, and the final vessel return and cleanup took 11.074 ms. These are scoped timings and exclude other work on those ticks.
