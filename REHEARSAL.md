@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.35.0 • End boss rehearsal
+# ABSOLUTE • 0.36.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -173,8 +173,8 @@ Select the first slot, press F, select its partner and click within three second
 | 1 + 2 | Event Horizon | Dodge ten fixed spokes during the 1.8-second warning. One score per fighter. |
 | 1 + 4 | Reality Severance | Avoid the eight-block approach and the offset 22-block exit. They fire at 1.6 and 2.4 seconds and share one hit per fighter. |
 | 1 + 6 | Astral Rupture | Three parallel lanes fire 0.7 seconds apart. Watch for a white floor ring at each gate shortly before impact. Each lane can score separately. |
-| 2 + 3 | Celestial Collapse | A particle sphere arcs to a fixed point 14 blocks ahead. Exit the five-block circle within three seconds. |
-| 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
+| 2 + 3 | Celestial Collapse | Loose stone gathers for 1.5 seconds. The vessel can redirect once. When the target locks, leave the five-block circle within 2.5 seconds. |
+| 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. Debris splits outward in a travelling wave. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
 | 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
 | 2 + 6 | Prison of Infinity | Sneak to resist the inward pull. Aim at a white exit within four blocks and swing twice at least 0.4 seconds apart. Follow the opened lane. Fighters still caught at expiry score eight simulated damage. |
 | 3 + 5 | Perfect Reconstruction | Follow the white path over the last World Fracture seam. Without a recorded seam, a 24-block practice path appears straight ahead. Stay within two blocks of the centre line. |
@@ -247,7 +247,11 @@ Use /absolute rehearsal phases in place of /absolute rehearsal start, then hold 
 
 ## Ground effects
 
-Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass blocks, dirt, stone, end stone, blackstone, deepslate or polished deepslate. At most 24 temporary display fragments rise and settle over four seconds. The white bridge is excluded from the seam effect. The vessel and enrolled fighters see cracked tiles. Collision and world blocks stay unchanged. Cleanup refreshes the viewer from current server block data. Test leaving mid-effect, resetting, joining late and triggering the finale lock. No permanent block edits or crash recovery journal are included.
+To redirect Celestial Collapse, select Gravity (2), press F, switch to Matter (3) and left-click. While the fragments gather, turn and right-click once with either slot selected. The ring moves 14 blocks from the original casting position along your new horizontal aim. If you skip the redirect it stays at the original target. The landing point locks at tick 30. Impact occurs at tick 80 and scores 10 on fighters inside the radius and within two blocks vertically.
+
+For World Fracture, select Matter (3), press F, switch to Space (4) and click. During the 50-tick warning, move onto the white bridge 10–14 blocks ahead or get more than two blocks to either side. The hit check resolves once at the end of the warning. The following ripple moves along the seam without further hits.
+
+Test World Fracture (3 + 4) or Celestial Collapse (2 + 3) over level grass blocks, dirt, stone, end stone, blackstone, deepslate or polished deepslate. At most 24 temporary fragments are active at once. Collapse gathers fragments from near the caster and replaces them with landing debris on impact. Impact debris settles over four seconds. The white bridge is excluded from the seam effect. The vessel and enrolled fighters see cracked tiles. Collision and world blocks stay unchanged. Cleanup refreshes the viewer from current server block data. Test leaving mid-effect, resetting, joining late and triggering the finale lock. No permanent block edits or crash recovery journal are included.
 
 ## Journey • automatic Phase VI transfer
 
@@ -355,7 +359,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.35.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.36.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

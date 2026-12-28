@@ -1002,12 +1002,21 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         final Map<Location,BlockDisplay> rubble=new LinkedHashMap<>();
         int burstAt;
+        Vector fractureAxis;
+        Location fractureOrigin;
+        boolean redirected;
+        Location collapseCentre(int age){
+            double u=Collapse.progress(age);
+            return orbStart.clone().add(marks.getFirst().toVector().subtract(orbStart.toVector()).multiply(u))
+                .add(0,Collapse.height(age),0);
+        }
         void surface(Player viewer,boolean cracked){
             if(!viewer.isOnline()||viewer.getWorld()!=altar.getWorld())return;
             for(Location floor:rubble.keySet())if(floor.isChunkLoaded())
                 viewer.sendBlockChange(floor,cracked?Material.CRACKED_DEEPSLATE_BRICKS.createBlockData():floor.getBlock().getBlockData());
         }
         void clearRubble(){
+            fractureOrigin=null;fractureAxis=null;
             if(rubble.isEmpty())return;
             for(BlockDisplay piece:rubble.values())piece.remove();
             surface(boss,false);
@@ -1016,6 +1025,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void burst(int t,Location centre,Vector axis){
             clearRubble();burstAt=t;
+            fractureAxis=axis;
+            fractureOrigin=axis==null?null:centre.clone();
             Vector side=axis==null?null:new Vector(axis.getZ(),0,-axis.getX());
             for(int j=0;j<Debris.CAP;j++){
                 double angle=j*Math.PI/12, radius=2+j%4;
@@ -1029,6 +1040,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                     sample.getBlockY()<=sample.getWorld().getMinHeight())continue;
                 Location floor=sample.getBlock().getLocation().subtract(0,1,0);
                 if(rubble.containsKey(floor)||!sample.getBlock().isPassable())continue;
+                if(axis!=null){
+                    double forward=floor.clone().add(.5,1,.5).subtract(centre).toVector().dot(axis);
+                    if(!Hazards.seam(forward,0,0) || Math.abs(forward-12)<2.71)continue;
+                }
                 Material tile=floor.getBlock().getType();
                 if(!switch(tile){
                     case GRASS_BLOCK,DIRT,STONE,END_STONE,BLACKSTONE,DEEPSLATE,POLISHED_DEEPSLATE -> true;
@@ -1049,17 +1064,38 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(rubble.isEmpty())return;
             if(age>=Debris.DURATION){clearRubble();return;}
             if(age%2!=0)return;
+            boolean gathering=orbStart!=null && impact>t;
+            Location core=gathering?collapseCentre(age):null;
             int i=0;
             for(var entry:rubble.entrySet()){
                 BlockDisplay d=entry.getValue();
-                Debris.Pose pose=Debris.pose(age,i);
+                Location centre=entry.getKey().clone().add(.5,1,.5);
                 double a=i*2.4;
-                Location centre=entry.getKey().clone().add(.5+Math.cos(a)*pose.drift(),1+pose.lift(),.5+Math.sin(a)*pose.drift());
+                int local=age;
+                if(fractureAxis!=null){
+                    Vector delta=centre.toVector().subtract(fractureOrigin.toVector());
+                    local=Collapse.fractureAge(age,delta.dot(fractureAxis));
+                    double side=delta.getX()*fractureAxis.getZ()-delta.getZ()*fractureAxis.getX();
+                    a=Math.atan2(-fractureAxis.getX(),fractureAxis.getZ())+(side<0?Math.PI:0);
+                }
+                Debris.Pose pose=Debris.pose(local,i);
+                float size=(float)((.38+.08*(i%4))*(1-smooth((local-64)/16d)));
+                double turn=pose.rotation();
+                if(gathering){
+                    var v=Collapse.shell(age,i);
+                    double u=Collapse.gather(age,i);
+                    centre.add((core.getX()+v.x()-centre.getX())*u,
+                        (core.getY()+v.y()-centre.getY())*u,(core.getZ()+v.z()-centre.getZ())*u);
+                    turn=age*.11;
+                    size=(float)(.42*(1-.5*Collapse.progress(age)));
+                }else{
+                    centre.add(Math.cos(a)*pose.drift(),pose.lift(),Math.sin(a)*pose.drift());
+                    if(fractureAxis!=null)size*=smooth(local/6d);
+                }
                 d.teleport(centre);
-                float size=(float)((.38+.08*(i%4))*(1-smooth((age-64)/16d)));
                 d.setInterpolationDelay(0);
                 d.setTransformationMatrix(new org.joml.Matrix4f().rotateY((float)a)
-                    .rotateX((float)pose.rotation()).scale(size).translate(-.5f,-.5f,-.5f));
+                    .rotateX((float)turn).scale(size).translate(-.5f,-.5f,-.5f));
                 i++;
             }
         }
@@ -2015,16 +2051,18 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(t%5==0)for(Player p:scores.keySet())
                 trails.computeIfAbsent(p,k->new Timeline<>()).sample(t,p.getLocation(),0);
             if(impact==0)return;
+            if(orbStart!=null && impact-t==Collapse.FLIGHT){
+                say("Celestial Collapse • target locked. Leave the five-block ring!");
+                sound(Sound.BLOCK_BEACON_POWER_SELECT);
+            }
             if(t%4==0){
-                for(Location point:marks)ring(point,orbStart==null?3:5,false);
+                for(Location point:marks)ring(point,orbStart==null?3:Collapse.RADIUS,false);
                 if(orbStart!=null){
-                    double u=smooth(1-(impact-t)/60d);
-                    Location centre=orbStart.clone().add(marks.getFirst().toVector().subtract(orbStart.toVector()).multiply(u))
-                        .add(0,1+6*Math.sin(Math.PI*u),0);
-                    for(int i=0;i<24;i++){
-                        double y=(i+.5)/12-1;
-                        double a=i*2.4+t*.1,r=Math.sqrt(1-y*y);
-                        dot(centre.clone().add(r*Math.cos(a),y,r*Math.sin(a)),i%3==0);
+                    int age=Collapse.TOTAL-(impact-t);
+                    Location centre=collapseCentre(age);
+                    for(int i=0;i<Debris.CAP;i++){
+                        var v=Collapse.shell(age,i);
+                        dot(centre.clone().add(v.x(),v.y(),v.z()),i%3==0);
                     }
                 }
                 if(seamStart!=null){
@@ -2047,7 +2085,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
                 for(Location point:marks){
                     Vector d=loc.toVector().subtract(point.toVector());
-                    if(Hazards.zone(d.getX(),d.getY(),d.getZ(),orbStart==null?3:5)){
+                    if(Hazards.zone(d.getX(),d.getY(),d.getZ(),orbStart==null?3:Collapse.RADIUS)){
                         score(p,orbStart==null?7:10,orbStart==null?CastEffect.TIME:CastEffect.GRAVITY);break;
                     }
                 }
@@ -2084,9 +2122,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 case PRISON, REBUILD, MONUMENT -> beginStructure(recipe,now,origin,aim);
                 case COLLAPSE -> {
                     orbStart=origin;
-                    marks.add(origin.clone().add(aim.clone().multiply(14)));
-                    impact=now+60;
-                    say("Celestial Collapse • leave the five-block ring!");
+                    redirected=false;
+                    marks.add(origin.clone().add(aim.clone().multiply(Collapse.RANGE)));
+                    impact=now+Collapse.TOTAL;
+                    burst(now,orbStart,null);
+                    say("Celestial Collapse • watch the moving target.");
+                    boss.sendMessage("Right-click once in slot 2 or 3 to redirect before launch.");
                 }
                 case SEAM -> {
                     seamStart=origin;seamAxis=aim;impact=now+50;
@@ -2234,6 +2275,15 @@ public final class Absolute extends JavaPlugin implements Listener {
             // Entity interaction and its fallback click may arrive together.
             if(t==(right?lastRight:lastLeft))return;
             if(right)lastRight=t;else lastLeft=t;
+            if(right && (school==1 || school==2) && orbStart!=null && impact-t>Collapse.FLIGHT){
+                if(Collapse.canRedirect(impact-t,redirected)){
+                    marks.set(0,orbStart.clone().add(flat(boss.getLocation()).multiply(Collapse.RANGE)));
+                    redirected=true;
+                    say("Collapse redirected • leave the new ring!");
+                    ring(marks.getFirst(),Collapse.RADIUS,false);
+                }
+                return;
+            }
             if(school==8){
                 if(m.finale.locked(t)&&!m.finale.strike(t)&&!strikeCued){
                     strikeCued=true;if(!getConfig().getBoolean("custom-sfx",false))sound(Sound.BLOCK_BEACON_ACTIVATE);

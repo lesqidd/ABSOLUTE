@@ -298,3 +298,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — Paper 1.21.11 build 133 on loopback. Auth key and version checks failed. Normal-speed awakening and six-second combat samples used a vessel and five automated fighters. The final tested plugin JAR matched the packaged JAR by SHA-256.
 - Automated clients — both final runs recorded eight simulated hits and 18,740 particle packets across all six clients, down from 27,664 in 0.34.0. The final reset cleared all item and block displays. See PERFORMANCE.md for timings, including an earlier 103.708 ms server spike.
 - Preview — silent slow-motion visualisation of the seven computed paths. The glow and framing are illustrative. Human testing, independent review, full client playback of the six non-Energy impact types, larger groups and long profiling runs remain open. Production remains disabled.
+
+## 0.36.0 — Redirectable Collapse and travelling Fracture
+
+- Gravity + Matter gathers up to 24 temporary fragments over 30 ticks. One right-click in slot 2 or 3 changes the destination before launch. The five-block landing ring stays fixed for the final 50 ticks. Matter + Space splits debris outward along a 24-block seam with a safe bridge. Both effects use displays and client cracks, leaving collision and world blocks intact.
+- Simulation — Java 21 build and 38 passing check groups, including redirect cutoff, repeat input rejection, shell bounds, trajectory and seam restoration timing.
+- Server — isolated Paper 1.21.11 build 133 with offline accounts. The server JAR for the plugin matched the packaged plugin byte for byte. External version and authentication requests failed. Awakening and the gap between casts used tick sprint. Combo timing ran at normal speed.
+- Automated clients — vessel and three fighters. A 90-degree redirect moved the hit from the original lane to the new target, scoring 10 only on the fighter there. Block display counts went from 14 to 38 and back to 14. Fracture spared the fighter at 12 blocks and scored 8 on the fighter at 18 blocks. Reset cleared all block and item displays. Repeating the fill over the 41 by 41 stone floor changed zero blocks.
+- Open checks — human visual review, uneven terrain, high latency, larger groups and independent review. Production remains disabled.

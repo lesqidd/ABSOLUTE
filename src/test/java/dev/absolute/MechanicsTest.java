@@ -110,6 +110,28 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            check(!Collapse.canRedirect(80,false)&&Collapse.canRedirect(79,false));
+            check(Collapse.canRedirect(51,false)&&!Collapse.canRedirect(50,false)&&!Collapse.canRedirect(70,true));
+            check(Collapse.progress(30)==0 && Collapse.progress(80)==1);
+            check(Collapse.height(30)==4.5 && Math.abs(Collapse.height(80)-.5)<1e-6);
+            for(int i=0;i<Debris.CAP;i++){
+                check(Collapse.gather(0,i)==0 && Collapse.gather(30,i)==1);
+                for(int t=0;t<=80;t++){
+                    var point=Collapse.shell(t,i);
+                    check(Math.hypot(point.x(),Math.hypot(point.y(),point.z()))<=1.251);
+                    check(Collapse.progress(t)>=Collapse.progress(t-1));
+                    check(Collapse.height(t)>=.5 && Collapse.height(t)<=8.5);
+                }
+            }
+            System.out.println("PASS: redirect cutoff, single-use lock, gathering and collapse arc");
+            for(int distance=0;distance<=24;distance++){
+                check(Collapse.fractureAge(distance,distance)==0);
+                check(Collapse.fractureAge(80,distance)==Debris.DURATION);
+                for(int t=1;t<=80;t++)check(Collapse.fractureAge(t,distance)>=Collapse.fractureAge(t-1,distance));
+            }
+            System.out.println("PASS: travelling seam delay and shared restoration deadline");
+        }
+        {
             var bursts=new Impact();
             var viewer=new java.util.UUID(0,48);
             for(int i=1;i<=48;i++)bursts.add(new Impact.Hit(new java.util.UUID(0,i),CastEffect.ENERGY,50,1,0,0));
