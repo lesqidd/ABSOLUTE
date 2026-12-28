@@ -122,6 +122,64 @@ public final class Absolute extends JavaPlugin implements Listener {
     private long taskTime;
     private int particles,displayCount,fighterCount;
     private boolean sampled;
+    private Location entrance;
+    private final ArrivalGate arrivals=new ArrivalGate();
+    private int gateClock;
+    void closeEntrance(){entrance=null;arrivals.clear();}
+    Location freeArrival(){
+        for(int i=0;i<ArrivalGate.CAP;i++){
+            var pad=ArrivalGate.pad(i);
+            Location at=endStage.centre().add(pad.x(),0,pad.z());
+            if(NullRealm.clear(at) && at.getWorld().getNearbyPlayers(at,1.5).isEmpty())
+                return at.setDirection(new Vector(-pad.x(),0,-pad.z()));
+        }
+        return null;
+    }
+    void entranceTick(Lab session){
+        if(entrance==null || !session.endTrial || !session.waiting || session.trial)return;
+        if(!entrance.isChunkLoaded() || !session.ready() || session.scores.size()>=ArrivalGate.CAP){
+            arrivals.clear();return;
+        }
+        if(++gateClock%3==0){
+            ring(entrance,2,true);
+            for(int i=0;i<21;i++){
+                double a=i*Math.PI*2/7+gateClock*.055,r=.45+.55*(i/7);
+                dot(entrance.clone().add(r*Math.cos(a),.12+.1*Math.sin(gateClock*.15+i),r*Math.sin(a)),false);
+            }
+        }
+        Set<UUID> present=new HashSet<>();
+        for(Player p:entrance.getWorld().getNearbyPlayers(entrance,3)){
+            if(lab!=session || entrance==null || session.scores.size()>=ArrivalGate.CAP)break;
+            Location d=p.getLocation().subtract(entrance);
+            if(!ArrivalGate.inside(d.getX(),d.getY(),d.getZ()) || p.isDead() || !p.isOnGround()
+                || p.getGameMode()==GameMode.SPECTATOR || realm.pending(p) || p.isInsideVehicle()
+                || !p.getPassengers().isEmpty())continue;
+            UUID id=p.getUniqueId();
+            present.add(id);
+            int held=arrivals.step(id,gateClock,p.isSneaking());
+            if(held==0){
+                if(gateClock%10==0)p.sendActionBar(Component.text("Sneak for 1s to join the End rehearsal • simulated hits"));
+                continue;
+            }
+            if(held<ArrivalGate.HOLD){
+                if(held%4==1)p.sendActionBar(Component.text("Entering the End • "+held*5+"% • release to cancel"));
+                continue;
+            }
+            if(held!=ArrivalGate.HOLD)continue;
+            Location at=endStage.ready()?freeArrival():null;
+            if(at==null || !realm.enterAt(p,at)){
+                p.sendMessage("Entry blocked. Check the floor and release sneak before retrying.");continue;
+            }
+            if(lab==session && session.waiting && session.near(p))session.join(p,false);
+            if(lab!=session || !session.scores.containsKey(p)){
+                if(!realm.exit(p))p.sendMessage("Use /absolute end exit to return.");
+                continue;
+            }
+            p.sendActionBar(Component.text("The End • /absolute leave to return"));
+            p.playSound(at,Sound.BLOCK_PORTAL_TRAVEL,.25f,1.35f);
+        }
+        arrivals.retain(present);
+    }
     void runFrame(){
         sampled=false;
         if(lab==null && bench==null)return;
@@ -131,6 +189,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(bench!=null)bench.frame();
             else{
                 Lab current=lab;
+                entranceTick(current);
+                if(lab!=current)return;
                 current.update();
                 fighterCount=current.scores.size();
                 for(Display d:current.props)if(d.isValid())displayCount++;
@@ -201,6 +261,7 @@ public final class Absolute extends JavaPlugin implements Listener {
     }
     public void onDisable(){reset();legacy=null;Bukkit.getOnlinePlayers().forEach(this::reconcile);if(realm!=null)realm.shutdown();}
     private void reset(){
+        closeEntrance();
         monument.clear();
         if(bench!=null){bench.close();bench=null;}
         Lab old=lab;
@@ -301,6 +362,20 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         if(!(s instanceof Player p))return false;
+        if(action.equals("end gate")){
+            if(!p.hasPermission("absolute.lab"))p.sendMessage("Missing absolute.lab.");
+            else if(!p.getWorld().getName().equals(WORLD) || lab!=null || bench!=null || !endStage.ready())
+                p.sendMessage("Create the End stage first and place the gate in an idle absolute_lab.");
+            else{
+                Location at=p.getLocation().toCenterLocation().subtract(0,.5,0);
+                if(!NullRealm.clear(at))p.sendMessage("Stand on solid lab ground with two clear blocks above.");
+                else{
+                    entrance=at;arrivals.clear();
+                    p.sendMessage("Gate placed. Start /absolute rehearsal end at the altar. Fighters sneak in the ring for one second.");
+                }
+            }
+            return true;
+        }
         if(action.equals("leave")){depart(p);return true;}
         if((action.equals("realm exit")||action.equals("end exit")) && (rehearsalWorld(p.getWorld()) ||
                 (realm.pending(p) && p.getWorld().getName().equals(WORLD)))){
@@ -390,6 +465,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     getLogger().info(legacy.status());
                 } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
                 if(!current.m.awaken()){reset();return;}
+                closeEntrance();
                 current.waiting=false;
                 current.say("Seven seals answer Axiom.");
             } else if(lab==current)current.boss.sendMessage("Hold your practice Axiom at the altar.");

@@ -330,3 +330,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133 with the packaged JAR and offline accounts. External authentication and version lookups failed. Tick sprint accelerated awakening and the waits between casts. Beam timing ran at normal speed.
 - Automated clients — one vessel and three fighters 12 blocks downrange. Three simulated hits of 6 arrived in order, 699 ms apart for both intervals. With a stone wall seven blocks down the middle lane only the two outer fighters were hit. Reset before the third volley fired cancelled all three hits and cleared block, item and text displays.
 - Human playtesting and independent review remain open. Check that players can count the marks at distance and distinguish cues in combat. Production and vanilla End progression remain disabled in this build.
+
+## 0.40.0 — Walk-in End rehearsal
+
+- An operator can place a temporary entrance ring in absolute_lab with /absolute end gate. The configured vessel opens it by holding Axiom during the ordinary End gathering phase. Fighters hold sneak for 20 ticks to join with simulated hits. Up to 48 candidate landing positions face the central altar. Activation and reset remove the ring.
+- Simulation — Java 21 clean build passed 43 check groups, including distinct pad positions, the ring boundary and interrupted holds.
+- Server — isolated Paper 1.21.11 build 133 with offline accounts and a matching plugin JAR. External version and authentication checks failed. Created the End stage and Null Realm, tested without tick sprint and found no loaded dragon in the stage after reset. Entry awarded and announced the vanilla “The End?” advancement on this test server.
+- Automated clients — two fighters entered together and landed three blocks apart. The third released sneak early and stayed in the lab. The roster showed two fighters and zero real damage enrolments. One returned by /absolute leave. The third tried again after activation and stayed in the lab. Reset returned the vessel and remaining fighter to their original blocks.
+- Open checks — human visual review, independent review, full groups and third-party teleport cancellation. Release sneak before leaving to avoid another crossing while the ring is active. Normal portals are unchanged. Production remains disabled.

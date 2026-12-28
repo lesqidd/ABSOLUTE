@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.39.0 • End boss rehearsal
+# ABSOLUTE • 0.40.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -53,6 +53,15 @@ An operator can inspect owner UUIDs, serials and delivery state with `/absolute 
 The rehearsal puts a human player in charge of the boss encounter. The vessel keeps their own appearance and controls the attacks. The plugin runs the boss health bar, phase changes, pillar objectives and finale. At 25% HP the enrolled party crosses into the Null Realm. At zero HP the refusal starts a survival challenge. The last 25 seconds are Absolute Zero.
 
 The dedicated stage has no dragon. A normal stronghold portal still leads to the normal End. For the planned live event, enrolled players would enter the event arena while the vessel is ready, then regain normal End access after the fight. The portal handoff, vanilla progression, rewards and permanent consequences still require production testing. Keep the normal End and its save data intact.
+
+## Walk into the End rehearsal
+
+1. In the disposable `absolute_lab` world, an operator runs `/absolute end create`. Stand on a flat stone floor with a clear five-block-wide area and run `/absolute end gate`. This marks a temporary entrance without changing blocks.
+2. The configured vessel runs `/absolute end enter`, then `/absolute rehearsal end` on the central pad. Hold Axiom to keep the ring visible in the lab.
+3. Fighters stand inside the white ring and hold sneak for one second. Release early to cancel. A successful crossing enrols you with simulated hits and faces you toward the altar from about 22 blocks away. Use `/absolute leave` to return. The usual Minecraft hazards still apply.
+4. Type `ABSOLUTE` as the vessel to close the ring and begin the transformation. Reset also clears the entrance. Place a new one for the next run.
+
+This ring only runs during the ordinary End rehearsal. Use the manual route below for spectator access, real damage opt-in or legacy trials. The ring does not replace stronghold portals. Entering this stage can grant and announce the vanilla “The End?” advancement on the test server. Release sneak before using `/absolute leave` so you do not start another crossing when you return to the ring.
 
 ## Playing the End boss
 
@@ -365,7 +374,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.39.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.40.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

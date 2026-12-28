@@ -110,6 +110,21 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            var pads=new java.util.HashSet<ArrivalGate.Pad>();
+            for(int i=0;i<48;i++){
+                var pad=ArrivalGate.pad(i);
+                check(pads.add(pad) && Math.abs(Math.hypot(pad.x(),pad.z())-22)<.8);
+            }
+            check(ArrivalGate.inside(2,0,0)&&!ArrivalGate.inside(2.01,0,0)&&!ArrivalGate.inside(0,1,0));
+            var gate=new ArrivalGate();
+            var id=new java.util.UUID(0,47);
+            for(int t=1;t<=20;t++)check(gate.step(id,t,true)==t);
+            check(gate.step(id,21,false)==0 && gate.step(id,22,true)==1);
+            gate.retain(java.util.Set.of());
+            check(gate.step(id,50,true)==1);
+            System.out.println("PASS: End entrance pads, hold, release and interrupted entry");
+        }
+        {
             for(int i=0;i<3;i++){
                 check(Rupture.delay(i)==new int[]{32,46,60}[i]);
                 check(Rupture.width(i,Rupture.delay(i))==0);
