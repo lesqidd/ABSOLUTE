@@ -322,3 +322,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133, matching rehearsal JAR, offline accounts. External authentication and version checks failed. Tick sprint accelerated awakening and the cooldown between casts. Assembly and protection ran at normal speed.
 - Automated clients — one vessel and three fighters. Lance was blocked at the centre and at three blocks. At five blocks it scored 6. After expiry it scored 6 on all three. The server reported Forming at 2s, Shelter at 8s and 3s, and no timer during collapse. Reset during the second cast left zero block, text or item displays. The floor remained unchanged.
 - Human playtesting and independent review remain open. Check countdown readability from inside the ring, client interpolation and visibility on uneven ground. Production remains disabled.
+
+## 0.39.0 — Astral Rupture
+
+- Three pairs of rifts mark the ends of parallel lanes. One to three marks show firing order. Each rim brightens 12 ticks before firing and the cue rises in pitch with each lane. The far end follows the first solid obstruction up to 26 blocks. After firing the gate shrinks for eight ticks with no further hit checks.
+- Simulation — Java 21 clean build and 42 passing groups. Checked timing, opening and collapse widths, lane spacing and reach.
+- Server — isolated Paper 1.21.11 build 133 with the packaged JAR and offline accounts. External authentication and version lookups failed. Tick sprint accelerated awakening and the waits between casts. Beam timing ran at normal speed.
+- Automated clients — one vessel and three fighters 12 blocks downrange. Three simulated hits of 6 arrived in order, 699 ms apart for both intervals. With a stone wall seven blocks down the middle lane only the two outer fighters were hit. Reset before the third volley fired cancelled all three hits and cleared block, item and text displays.
+- Human playtesting and independent review remain open. Check that players can count the marks at distance and distinguish cues in combat. Production and vanilla End progression remain disabled in this build.

@@ -2285,13 +2285,13 @@ public final class Absolute extends JavaPlugin implements Listener {
                     say("Reality Severance • leave both linked lanes.");
                 }
                 case RUPTURE -> {
-                    for(int i=0;i<3;i++){
-                        Location start=origin.clone().add(side.clone().multiply(5*(i-1)));
-                        Attack beam=new Attack(start,aim,now+32+i*14,26);
-                        beam.source=CastEffect.DIMENSIONS;beam.portal=beam.comboCast=true;
+                    for(int i=0;i<Rupture.LANES;i++){
+                        Location start=origin.clone().add(side.clone().multiply(Rupture.offset(i)));
+                        Attack beam=new Attack(start,aim,now+Rupture.delay(i),Rupture.RANGE);
+                        beam.source=CastEffect.DIMENSIONS;beam.rift=i;beam.comboCast=true;
                         attacks.add(beam);
                     }
-                    say("Astral Rupture • three beams, one after another. Watch the white gates.");
+                    say("Astral Rupture • count the marks above each rift. Dodge 1, then 2, then 3.");
                 }
                 case PARADOX -> {
                     Attack replay=new Attack(memory.origin.clone(),memory.direction==null?null:memory.direction.clone(),now+40,memory.range);
@@ -2624,9 +2624,45 @@ public final class Absolute extends JavaPlugin implements Listener {
             boolean blocked;
             int damage=6;
             CastEffect source=CastEffect.ENERGY;
+            int rift=-1;
+            double firedReach;
+            void rifts(int remaining,double reach){
+                Vector across=new Vector(direction.getZ(),0,-direction.getX());
+                double width=Rupture.width(rift,remaining);
+                for(int end=0;end<2;end++){
+                    Location centre=origin.clone().add(direction.clone().multiply(end*reach)).add(0,1,0);
+                    if(end==1 && reach<1)break;
+                    for(int j=0;j<16;j++){
+                        double a=j*Math.PI/8+(end==0?1:-1)*remaining*.09;
+                        Location point=centre.clone().add(across.clone().multiply(width*Math.cos(a)))
+                            .add(0,Math.sin(a)*width/1.15,0);
+                        dot(point,remaining<=Rupture.CHARGE || j%8==0);
+                    }
+                    if(remaining>0)for(int j=0;j<=rift;j++){
+                        Location mark=centre.clone().add(across.clone().multiply(Rupture.pip(rift,j))).add(0,1.55,0);
+                        dot(mark,true);
+                        dot(mark.add(0,.2,0),true);
+                    }
+                }
+                if(remaining>0 && remaining<=Rupture.CHARGE){
+                    double front=reach*(1-remaining/(double)Rupture.CHARGE);
+                    for(int sign:new int[]{-1,1})
+                        dot(origin.clone().add(direction.clone().multiply(front)).add(across.clone().multiply(sign*1.15)).add(0,1,0),true);
+                }
+            }
             boolean echo,portal,comboCast;
             Attack(Location o,Vector d,int t,double r){origin=o;direction=d;fire=t;range=r;}
             boolean step(int t){
+                if(rift>=0){
+                    int remaining=fire-t;
+                    if(remaining<0){
+                        if(-remaining>=Rupture.FADE)return true;
+                        if(remaining%2==0)rifts(remaining,firedReach);
+                        return false;
+                    }
+                    if(remaining==Rupture.CHARGE || remaining==0)
+                        origin.getWorld().playSound(origin,remaining==0?Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE:Sound.BLOCK_AMETHYST_BLOCK_CHIME,.65f,.8f+.25f*rift);
+                }
                 if(t==fire && !echo && !comboCast)memory=this;
                 if(portal && t<=fire && t%3==0){
                     gate(origin,direction);
@@ -2639,13 +2675,18 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
                 boolean pulse=direction==null;
                 double reach=range;
-                if(!pulse && (t%3==0 || t>=fire)){
+                boolean draw=rift>=0?(fire-t)%3==0:t%3==0||t>=fire;
+                if(!pulse && draw){
                     double clear=clearDistance(origin,direction,Math.max(range,gateDistance));
                     if(t==fire)blocked=clear<gateDistance;
                     reach=Math.min(range,clear);
                 }
                 double radius=Math.min(range,Math.max(0,(t-fire)*.5));
-                if(t%3==0||t>=fire){
+                if(draw){
+                    if(rift>=0){
+                        rifts(fire-t,reach);
+                        if(t==fire)firedReach=reach;
+                    }
                     if(pulse)ring(origin,t<fire?range:radius,t>=fire);
                     else for(int i=0;i<=reach;i++){
                         Location line=origin.clone().add(direction.clone().multiply(i));
@@ -2667,7 +2708,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     }
                     if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage),source);
                 }
-                return !pulse || radius>=range;
+                return rift<0 && (!pulse || radius>=range);
             }
         }
     }

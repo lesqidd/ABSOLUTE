@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.38.0 • End boss rehearsal
+# ABSOLUTE • 0.39.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -47,6 +47,12 @@ Only a completed one-use trial assigns rewards. Once the rehearsal is idle, retu
 Install the matching pack and enable `shard-pack` for the custom models before claiming. The fallback items are an echo shard and prismarine crystals. Both keepsakes are cosmetic, transferable and subject to ordinary item loss and crafting. Losing a claimed item does not reopen the claim.
 
 An operator can inspect owner UUIDs, serials and delivery state with `/absolute legacy status`. Back up the lab record together with player data. If delivery stops at `ISSUING`, keep the original item in the recipient's inventory and repeat the claim. The plugin checks the serial before confirming. If it cannot find that item, delivery stays paused for manual inspection. Do not delete the record to retry.
+
+## How the dragon replacement works
+
+The rehearsal puts a human player in charge of the boss encounter. The vessel keeps their own appearance and controls the attacks. The plugin runs the boss health bar, phase changes, pillar objectives and finale. At 25% HP the enrolled party crosses into the Null Realm. At zero HP the refusal starts a survival challenge. The last 25 seconds are Absolute Zero.
+
+The dedicated stage has no dragon. A normal stronghold portal still leads to the normal End. For the planned live event, enrolled players would enter the event arena while the vessel is ready, then regain normal End access after the fight. The portal handoff, vanilla progression, rewards and permanent consequences still require production testing. Keep the normal End and its save data intact.
 
 ## Playing the End boss
 
@@ -172,7 +178,7 @@ Select the first slot, press F, select its partner and click within three second
 |---|---|---|
 | 1 + 2 | Event Horizon | After a 1.8-second warning, the white wave expands from 2 to 16 blocks over three seconds. Move between the green rays as the opening turns a quarter circle, or run beyond 16 blocks. Each fighter can score 6 once. |
 | 1 + 4 | Reality Severance | Avoid the eight-block approach and the offset 22-block exit. They fire at 1.6 and 2.4 seconds and share one hit per fighter. |
-| 1 + 6 | Astral Rupture | Three parallel lanes fire 0.7 seconds apart. Watch for a white floor ring at each gate shortly before impact. Each lane can score separately. |
+| 1 + 6 | Astral Rupture | Count the marks above the paired rifts. One, two and three marks mean the lane fires at 1.6, 2.3 and 3 seconds respectively. The rim turns white 0.6 seconds before firing. Move between lanes or behind solid cover. Each beam can score 6 once per fighter. |
 | 2 + 3 | Celestial Collapse | Loose stone gathers for 1.5 seconds. The vessel can redirect once. When the target locks, leave the five-block circle within 2.5 seconds. |
 | 3 + 4 | World Fracture | Avoid a 24-block simulated seam after 2.5 seconds. Debris splits outward in a travelling wave. White marks the safe crossing 10–14 blocks ahead. No terrain changes. |
 | 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
@@ -359,7 +365,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.38.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.39.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

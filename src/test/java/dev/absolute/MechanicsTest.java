@@ -110,6 +110,18 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            for(int i=0;i<3;i++){
+                check(Rupture.delay(i)==new int[]{32,46,60}[i]);
+                check(Rupture.width(i,Rupture.delay(i))==0);
+                check(Rupture.width(i,12)==1.15 && Rupture.width(i,0)==1.15);
+                check(Rupture.width(i,-4)==.575 && Rupture.width(i,-8)==0);
+                check(Rupture.pip(i,0)==-Rupture.pip(i,i));
+                for(int j=0;j<3;j++)check(Mechanics.lane(12,Rupture.offset(i)-Rupture.offset(j),Rupture.RANGE)==(i==j));
+            }
+            check(!Mechanics.lane(12,0,8) && !Mechanics.lane(27,0,Rupture.RANGE));
+            System.out.println("PASS: ordered rift timing, gate width, lane separation and cover");
+        }
+        {
             Refuge shelter=new Refuge(Combo.MONUMENT,0);
             for(int age=0;age<=216;age++){
                 check(shelter.protects(age,3,0,0)==MonumentMotion.label(age).startsWith("Shelter"));
