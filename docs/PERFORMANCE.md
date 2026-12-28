@@ -124,3 +124,20 @@ The scenery timer covers the scheduled two-piece batches during the waiting phas
 Run A activated before the 46-tick build finished. Its scenery peak covers only the first 16 ticks. Run B waited for the Axiom prompt before allowing the court to finish. The server counted 10 then 91 block displays. The prompt was present when polled 6.397 seconds after sending the start command, which includes first-time Null Realm preparation and client scheduling. Measure world creation and landing checks individually before attributing this delay.
 
 Both completion samples finished under 50 ms. The full waiting sample still exceeded that budget. Display preparation shifts cold work to startup and the small samples do not establish an improvement in total cost. Keep the trial write synchronous until crash safety is demonstrated for any replacement.
+
+## 0.50.0 • preparing the End
+
+Two fresh isolated Paper 1.21.11 build 133 servers with Java 21, three active processors, 1,400 MiB heap, view distance 4 and simulation distance 3. Each used three offline Mineflayer clients. No resource pack rendering or audio playback was measured.
+
+The operator creates the stage before starting a rehearsal. Opening the Null Realm still runs on the server thread. Paper loads six distinct chunks asynchronously. A scheduled task checks completion once per tick for up to 600 ticks. Chunk wait is elapsed wall time including polling, not server CPU time. The plugin rechecks the pads at rehearsal start and again during the normal crossing. The stage command, player movement and world generation are excluded from the later session and equip timings.
+
+| Run | Realm open ms | Chunk wait ms | Verify ms | Checks and session ms | Equip ms | Court peak ms |
+|---|---:|---:|---:|---:|---:|---:|
+| One-use trial | 248.598 | 2553.296 | 2.878 | 190.165 | 83.187 | 26.452 |
+| Gate and crossing | 362.191 | 2730.181 | 0.898 | 127.113 | 57.420 | 14.290 |
+
+The first client observed the stage ready by 3.218 seconds after setup, including a duplicate request that was refused while loading. It received the Axiom prompt 316 ms after starting the legacy rehearsal. The earlier 0.49.0 poll at 6.397 seconds included initial realm preparation. The two measurements cover different work. Setup is earlier and still incurs synchronous world opening, session construction and equipment work.
+
+The 2 ms court pacing check runs after each display. It can postpone a second display but cannot interrupt a slow first one. Both court peaks were below 50 ms. Gate processing reached 139.023 ms in the second run. The first run had a 103.957 ms awakening update at tick 1 and a 52.224 ms finale update logged after the 34.730 ms initial completion frame. The second JVM began startup during the first ending. Repeat on dedicated hardware before treating these observations as capacity estimates.
+
+The second run's 1,172-tick finale sample averaged 20.00 TPS over 58.5 seconds. Server p95 and maximum were 7.355 and 199.231 ms. Plugin p95 and maximum were 2.562 and 90.601 ms. The plugin peak occurred at survival tick 984. These peaks may occur on separate ticks. No cause was isolated.

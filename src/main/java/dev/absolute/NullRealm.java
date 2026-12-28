@@ -38,8 +38,16 @@ final class NullRealm extends ChunkGenerator {
         return CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new));
     }
     boolean owns(World w){return world!=null && w==world;}
-    boolean prepare(){
-        if(world!=null)return verify();
+    boolean prepare(){return open() && verify();}
+    CompletableFuture<Void> loadChecks(){
+        return CompletableFuture.allOf(RealmLayout.CHECK_CHUNKS.stream()
+            .map(c->world.getChunkAtAsync(c.x(),c.z(),true)).toArray(CompletableFuture[]::new));
+    }
+    boolean checksLoaded(){
+        return world!=null && RealmLayout.CHECK_CHUNKS.stream().allMatch(c->world.isChunkLoaded(c.x(),c.z()));
+    }
+    boolean open(){
+        if(world!=null)return Bukkit.getWorld(NAME)==world;
         if(Bukkit.getWorld("absolute_lab")==null || Bukkit.getWorld(NAME)!=null)return false;
         File folder=new File(Bukkit.getWorldContainer(),NAME);
         if(folder.exists() && !new File(folder,"absolute-rehearsal-v1").isFile())return false;
@@ -51,12 +59,13 @@ final class NullRealm extends ChunkGenerator {
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,false);
         world.setGameRule(GameRule.DO_MOB_SPAWNING,false);
         world.setTime(18000);
-        return verify();
+        return true;
     }
     boolean verify(){
-        for(int[] a:new int[][]{{0,0},{30,0},{-30,0},{0,30},{0,-30},{30,4}})
-            if(!clear(at(a[0],a[1])))return false;
-        return world.getBlockAt(20,80,20).getType().isAir();
+        for(var a:RealmLayout.LANDINGS)
+            if(!clear(at(a.x(),a.z())))return false;
+        var gap=RealmLayout.VOID_CHECK;
+        return world.getBlockAt(gap.x(),80,gap.z()).getType().isAir();
     }
     @Override public void generateNoise(WorldInfo info, Random random,int cx,int cz,ChunkData data){
         if(Math.abs(cx)>3 || Math.abs(cz)>3)return;

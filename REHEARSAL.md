@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.49.0 • End boss rehearsal
+# ABSOLUTE • 0.50.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -56,9 +56,9 @@ The dedicated stage has no dragon. A normal stronghold portal still leads to the
 
 ## Walk into the End rehearsal
 
-On a fresh lab, an operator can run `/absolute realm create` before inviting fighters. Wait for landing checks to finish. This moves initial Null Realm generation out of the rehearsal start command.
+Run `/absolute end create` before inviting fighters. This opens both disposable stages and requests the six chunks covering the landing pads and the gap between islands. Wait for **End rehearsal ready**. The earlier **End stage open** message means preparation is still running. If checks time out after 600 ticks or fail, inspect the lab and retry the same command. Repeating it during preparation does not start another load. The plugin checks landing safety again before the fight and at the crossing.
 
-1. In the disposable `absolute_lab` world, an operator runs `/absolute end create`. Stand on a flat stone floor with a clear five-block-wide area and run `/absolute end gate`. This marks a temporary entrance without changing blocks.
+1. After the ready message, an operator in `absolute_lab` should stand on a flat stone floor with a clear five-block-wide area and run `/absolute end gate`. This marks a temporary entrance without changing blocks.
 2. The configured vessel runs `/absolute end enter`, then `/absolute rehearsal end` on the central pad. Hold Axiom to keep the ring visible in the lab.
 3. Fighters stand inside the white ring and hold sneak for one second. Release early to cancel. A successful crossing enrols you with simulated hits and faces you toward the altar from about 22 blocks away. Use `/absolute leave` to return. The usual Minecraft hazards still apply.
 4. Type `ABSOLUTE` as the vessel to close the ring and begin the transformation. Reset also clears the entrance. Place a new one for the next run.
@@ -69,7 +69,7 @@ This ring only runs during the ordinary End rehearsal. Use the manual route belo
 
 Use a separate lab server with disposable inventories. Start with the lab setup below and keep all nine vessel hotbar slots empty.
 
-1. An operator runs /absolute end create. The plugin requires absolute_lab and creates its own absolute_end_stage world. It refuses an existing unmarked folder.
+1. An operator runs /absolute end create and waits for End rehearsal ready. The plugin requires absolute_lab and creates its own absolute_end_stage world. It refuses an existing unmarked folder.
 2. Each player stands on solid, level lab ground and runs /absolute end enter. Move off the centre after arriving so the vessel has room. The island is centred at X 256.5, Y 81, Z 0.5.
 3. The configured vessel stands within two blocks of the centre and runs /absolute rehearsal end. Fighters use /absolute join for simulated hits. Survival fighters who want real ability damage must instead run /absolute join damage before enrolling. An already enrolled fighter must leave and re-enter to change modes.
 4. Hold Axiom and type ABSOLUTE. The vessel uses the scaled boss HP bar. Fighter hits advance the phases. At 25% boss health the party travels to the Null Realm.
@@ -234,7 +234,7 @@ Watch the two incomplete rings turn in opposite directions from 10 seconds into 
 
 ## Before the reveal
 
-The End court builds up to two pieces per tick over 46 ticks. Seven paths spread out from the altar together. Once the floor is complete, the pillars and their crowns appear. The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
+The End court builds up to two pieces per tick over at least 46 ticks. If the first piece takes 2 ms or more, the next waits until the following tick. Seven paths spread out from the altar together. Once the floor is complete, the pillars and their crowns appear. The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
 
 Speak to the party in your own words. No dialogue is sent on your behalf. Hold Axiom and type `ABSOLUTE` to begin whenever you want, including during the sequence. The boss bar appears on activation. If everyone leaves before the sequence finishes, the next group starts fresh.
 
@@ -398,7 +398,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.49.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.50.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

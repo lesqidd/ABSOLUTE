@@ -300,8 +300,53 @@ public final class Absolute extends JavaPlugin implements Listener {
     private boolean authorized(Player p){
         return p.hasPermission("absolute.lab") && p.getName().equalsIgnoreCase(getConfig().getString("authorized-name","LeSqid"));
     }
+    private boolean warming;
+    private void warmRealm(CommandSender sender){
+        if(warming){sender.sendMessage("Null Realm landing checks already in progress.");return;}
+        warming=true;
+        sender.sendMessage("End stage open. Preparing Null Realm landing points.");
+        new org.bukkit.scheduler.BukkitRunnable(){
+            java.util.concurrent.CompletableFuture<Void> pending;
+            long start,opened;
+            int ticks;
+            public void run(){
+                try{
+                    if(pending==null){
+                        start=System.nanoTime();
+                        if(!realm.open()){finish(false);return;}
+                        opened=System.nanoTime();
+                        pending=realm.loadChecks();
+                    }
+                    if(++ticks>600 || pending.isCompletedExceptionally()){finish(false);return;}
+                    if(!pending.isDone())return;
+                    long loaded=System.nanoTime();
+                    boolean valid=realm.checksLoaded() && realm.verify();
+                    getLogger().info(String.format(Locale.ROOT,
+                        "End preparation • open %.3f ms, chunk wait %.3f ms, verify %.3f ms, valid %s",
+                        (opened-start)/1e6,(loaded-opened)/1e6,(System.nanoTime()-loaded)/1e6,valid));
+                    finish(valid);
+                }catch(RuntimeException ex){
+                    getLogger().log(java.util.logging.Level.WARNING,"End preparation failed",ex);
+                    finish(false);
+                }
+            }
+            void finish(boolean ok){
+                cancel();
+                warming=false;
+                String message=ok?"End rehearsal ready. Six landing points verified. Use /absolute end enter.":
+                    "Null Realm unavailable. Check ownership and landing points, then retry /absolute end create.";
+                if(!ok)getLogger().warning(message);
+                if(!(sender instanceof Player p) || p.isOnline())sender.sendMessage(message);
+            }
+        }.runTaskTimer(this,1,1);
+    }
     public boolean onCommand(CommandSender s,Command c,String l,String[] args){
         String action=String.join(" ",args).toLowerCase(Locale.ROOT);
+        if(warming && Set.of("realm enter","realm create","rehearsal end","rehearsal legacy",
+            "rehearsal journey","profile bench").contains(action)){
+            s.sendMessage("Null Realm landing checks in progress. Wait for the ready message.");
+            return true;
+        }
         if(action.equals("history") || action.equals("achievements") || action.equals("monument")){
             if(legacy==null || legacy.history().isEmpty()){s.sendMessage("No trial history recorded.");return true;}
             if(s instanceof Player viewer && !viewer.getWorld().getName().equals(WORLD)){
@@ -367,7 +412,9 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         if(action.equals("end create")){
             if(!s.hasPermission("absolute.lab"))s.sendMessage("Missing absolute.lab.");
-            else s.sendMessage(endStage.prepare()?"End rehearsal ready. Use /absolute end enter.":"End stage unavailable. Check ownership and dragon state.");
+            else if(lab!=null || bench!=null)s.sendMessage("Finish the current practice before preparing the End.");
+            else if(!endStage.prepare())s.sendMessage("End stage unavailable. Check ownership and dragon state.");
+            else warmRealm(s);
             return true;
         }
         if(action.equals("realm create")){
@@ -442,6 +489,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 || p.getLocation().distanceSquared(endStage.centre())>4))){
                 p.sendMessage("Use /absolute end enter, stand on the central pad and use /absolute rehearsal end.");return true;
             }
+            long checkStart=System.nanoTime();
             if(journey&&((!end&&!p.getWorld().getName().equals(WORLD))||!realm.prepare())){
                 p.sendMessage("Start journey on solid ground in absolute_lab with a valid realm.");return true;
             }
@@ -450,7 +498,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             lab=new Lab(p,journey||action.equals("rehearsal phases"),journey);
             lab.trial=trial;
             if(trial)p.sendMessage("One-use End trial • enrol fighters before ABSOLUTE locks the roster.");
+            long checked=System.nanoTime();
             lab.start();
+            if(journey)getLogger().info(String.format(Locale.ROOT,
+                "Journey setup • checks and session %.3f ms, equip %.3f ms",
+                (checked-checkStart)/1e6,(System.nanoTime()-checked)/1e6));
             return true;
         }
         if(action.equals("join") || action.equals("join damage")){
@@ -654,6 +706,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void buildCourt(){
             if(!endTrial || crossedRealm)return;
+            long batchStart=System.nanoTime();
             int end=Math.min(plan.size(),court.size()+2);
             while(court.size()<end){
                 var piece=plan.get(court.size());
@@ -679,6 +732,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                         .rotateY((float)(heading+piece.yaw())).rotateZ((float)piece.roll())
                         .scale((float)piece.width(),(float)piece.tall(),(float)piece.depth()).translate(-.5f,-.5f,-.5f));
                 }));
+                if(System.nanoTime()-batchStart>=2_000_000L)break;
             }
         }
         void lightCourt(int school,Pillars.State state){

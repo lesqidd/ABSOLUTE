@@ -213,6 +213,15 @@ public class MechanicsTest {
             System.out.println("PASS: gathering delay, cancellation, seven responses and quiet ending");
         }
         {
+            check(RealmLayout.CHECK_CHUNKS.size()==6);
+            for(var spot:RealmLayout.LANDINGS){
+                check(RealmLayout.island(spot.x(),spot.z()));
+                check(RealmLayout.CHECK_CHUNKS.contains(new RealmLayout.Point(
+                    Math.floorDiv(spot.x(),16),Math.floorDiv(spot.z(),16))));
+            }
+            var gap=RealmLayout.VOID_CHECK;
+            check(!RealmLayout.island(gap.x(),gap.z()) && RealmLayout.CHECK_CHUNKS.contains(gap.chunk()));
+            System.out.println("PASS: six distinct preparation chunks cover all pads and the void check");
             var court=EndCourt.design();
             check(court.size()==91);
             for(int k=0;k<court.size();k++){
