@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.37.0 • End boss rehearsal
+# ABSOLUTE • 0.38.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -178,12 +178,12 @@ Select the first slot, press F, select its partner and click within three second
 | 4 + 5 | Temporal Displacement | Leave three-block circles at up to six positions recorded 3–5 seconds ago. With no history, a practice target appears eight blocks ahead. Overlap counts once. Three-second warning. |
 | 2 + 6 | Prison of Infinity | Sneak to resist the inward pull. Aim at a white exit within four blocks and swing twice at least 0.4 seconds apart. Follow the opened lane. Fighters still caught at expiry score eight simulated damage. |
 | 3 + 5 | Perfect Reconstruction | Watch fragments retrace the last World Fracture in reverse for two seconds. Changed block types are skipped. Follow the white path for eight seconds of shelter from simulated hits. Without a recorded seam, a 24-block practice path appears straight ahead. Stay within two blocks of the centre line. |
-| 3 + 7 | Forgotten Monument | Stand within three blocks of the six white pillars’ centre, eight blocks ahead of the caster. |
+| 3 + 7 | Forgotten Monument | Six pillars assemble eight blocks ahead of the caster. During “Forming” you are still exposed. When “Shelter” appears, stay within three blocks of the centre. Protection ends when the timer disappears, even while the stones are falling. |
 | 5 + 7 | Paradox | First fire a normal lane or pulse. Within ten seconds replay it from its original position with a two-second warning. Dodge the same lane or jump the pulse. Combination attacks cannot replace the recording. |
 
 The prison, path and monument take two seconds to form and last eight more seconds. Stay within two vertical blocks of the effect. Path and monument protection applies to simulated attack scores only. The prison uses a local six-block ring, with no dimension transfer. No terrain edits occur. Test on open ground with room to move. The refusal clears these effects. Any new structures also clear at 25 seconds remaining.
 
-To check cleanup, reset during an active prison, start a new rehearsal and confirm both exits require two hits again. For shelter testing, cast Lance through a fighter inside the monument, then retry after expiry. Confirm only the second hit adds to their score.
+To check cleanup, reset during an active prison, start a new rehearsal and confirm both exits require two hits again. For shelter testing, cast Lance through a fighter inside the monument, then retry after expiry. Confirm only the second hit adds to their score. Repeat outside the white ring to confirm both hits count. Reset while the pillars form and check that the timer and all 18 pieces disappear. The pillars have no collision.
 
 During the last six seconds of awakening, watch seven lights spiral inward. After awakening, switch slots and check the halo trail changes colour. With the pack enabled, the selected slot shows Axiom while the other slots keep vanilla icons. The shard pack is optional.
 
@@ -359,7 +359,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.37.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.38.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

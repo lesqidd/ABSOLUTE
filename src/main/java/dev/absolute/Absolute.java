@@ -684,7 +684,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 matter.form=Matter.Form.EMPTY;landing=entry=exit=null;linked=null;
                 verdict=charge=null;rewind=null;memory=null;timeline=new Timeline<>();
                 shots.clear();marks.clear();impact=0;seamStart=orbStart=null;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
+                clearMonument();refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 trails.clear();fields.clear();attacks.clear();combo.cancel();
                 preload=realm.preload();
                 say("Phase VI • The seam opens. Stand on solid ground for transfer.");
@@ -944,7 +944,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 getLogger().info(legacy.status());
             } catch(Exception ex){trialError(ex);}
             landVessel();
-            clearRubble();silence(boss);boss.hideBossBar(bar);
+            clearMonument();clearRubble();silence(boss);boss.hideBossBar(bar);
             release();endSpeed();
             clearStones();
             strip(boss);boss.getInventory().setHeldItemSlot(originalSlot);
@@ -1584,7 +1584,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 landing=entry=exit=verdict=charge=null;linked=null;rewind=null;
                 riftA=riftB=fracture=shelter=null;memory=null;timeline=new Timeline<>();
                 matter.form=Matter.Form.EMPTY;marks.clear();impact=0;seamStart=orbStart=null;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
+                clearMonument();refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 for(BlockDisplay node:nodes)if(node!=null)node.setGlowing(false);
                 for(Player p:audience())p.hideBossBar(bar);
             }
@@ -1995,7 +1995,10 @@ public final class Absolute extends JavaPlugin implements Listener {
                     brokenRoute=null;brokenAxis=null;
                     say("Perfect Reconstruction • the repaired white path shields fighters for eight seconds.");
                 }
-                case MONUMENT -> say("Forgotten Monument • shelter within the white pillars once they rise.");
+                case MONUMENT -> {
+                    raiseMonument(now);
+                    say("Forgotten Monument • enter the ring when the countdown says Shelter.");
+                }
                 case PRISON -> say("Prison of Infinity • sneak to resist. Strike a white exit twice and run through it.");
                 default -> throw new IllegalArgumentException();
             }
@@ -2026,7 +2029,62 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             return false;
         }
+        final List<BlockDisplay> masonry=new ArrayList<>();
+        TextDisplay countdown;
+        int monumentStart;
+        void clearMonument(){
+            masonry.forEach(Display::remove);
+            masonry.clear();
+            if(countdown!=null){countdown.remove();countdown=null;}
+        }
+        void raiseMonument(int now){
+            clearMonument();
+            monumentStart=now;
+            for(int i=0;i<MonumentMotion.PIECES;i++){
+                Material tile=switch(i%3){
+                    case 0 -> Material.CHISELED_POLISHED_BLACKSTONE;
+                    case 1 -> Material.POLISHED_DEEPSLATE;
+                    default -> Material.OCHRE_FROGLIGHT;
+                };
+                masonry.add(structure.getWorld().spawn(structure,BlockDisplay.class,d->{
+                    d.setPersistent(false);d.setBlock(tile.createBlockData());
+                    d.setBrightness(new Display.Brightness(tile==Material.OCHRE_FROGLIGHT?15:10,0));
+                    d.setDisplayWidth(14);d.setDisplayHeight(6);
+                }));
+            }
+            countdown=structure.getWorld().spawn(structure.clone().add(0,3.7,0),TextDisplay.class,d->{
+                d.setPersistent(false);d.setBillboard(Display.Billboard.CENTER);
+                d.setShadowed(true);d.text(Component.text(MonumentMotion.label(0)));
+            });
+            animateMonument(now);
+        }
+        void animateMonument(int now){
+            if(masonry.isEmpty())return;
+            int age=now-monumentStart;
+            if(age>=MonumentMotion.END){clearMonument();return;}
+            if(age>=200 && countdown!=null){
+                countdown.remove();countdown=null;
+                sound(Sound.BLOCK_DEEPSLATE_BREAK);
+            }
+            if(countdown!=null && age%20==0){
+                countdown.text(Component.text(MonumentMotion.label(age)).color(net.kyori.adventure.text.format.TextColor.color(age<40?0xDAB8FF:age>=140?0xFFD078:0xADFFDF)));
+                if(age==40)sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
+            }
+            if(age%2!=0 || (age>40 && age<=200))return;
+            for(int i=0;i<masonry.size();i++){
+                var pose=MonumentMotion.pose(age,i);
+                BlockDisplay d=masonry.get(i);
+                float width=i%3==1?.65f:.92f;
+                d.setInterpolationDuration(age==0?0:2);
+                d.setTransformationMatrix(new org.joml.Matrix4f()
+                    .translate((float)pose.x(),(float)pose.y(),(float)pose.z())
+                    .rotateY((float)(-(i/3)*Math.PI/3)).rotateZ((float)pose.roll())
+                    .scale((float)pose.scale()).scale(width,1,width).translate(-.5f,-.5f,-.5f));
+                d.setInterpolationDelay(0);
+            }
+        }
         void structureTick(int t){
+            animateMonument(t);
             if(refuge==null)return;
             int left=refuge.remaining(t);
             if(left==0){
@@ -2044,10 +2102,6 @@ public final class Absolute extends JavaPlugin implements Listener {
                     }
                 }else if(refuge.type==Combo.MONUMENT){
                     ring(structure,3,active);
-                    for(int i=0;i<6;i++){
-                        double a=i*Math.PI/3;
-                        for(int y=0;y<=8;y++)dot(structure.clone().add(3*Math.cos(a),.4*y*progress,3*Math.sin(a)),active);
-                    }
                 }else{
                     ring(structure,6,false);
                     for(int i=0;i<2;i++){
@@ -2306,7 +2360,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(age==700){
                 release();endSpeed();returnExile();clearStones();
                 clearRubble();attacks.clear();fields.clear();combo.cancel();marks.clear();trails.clear();impact=0;
-                refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
+                clearMonument();refuge=null;structure=brokenRoute=null;structureAxis=brokenAxis=null;horizon=null;lastSeam.clear();
                 seamStart=orbStart=null;
                 say(realm.owns(altar.getWorld())?"Absolute Zero • shelter in any white island ring.":"Absolute Zero • return to the white ring at the altar.");
                 boss.getInventory().setHeldItemSlot(8);bladeTick(t);

@@ -314,3 +314,11 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133 with matching plugin JAR and offline accounts. External authentication and version checks failed. Tick sprint covered awakening and gaps between combinations. Attacks and shelter ran at normal speed.
 - Automated clients — one vessel and three stationary fighters. Only the exposed fighter at 14 blocks scored 6 from the wave. The opening at 12 and the position at 18 were safe. Fracture scored 8 at 18. Changing one of 19 stone tiles to gold reduced replay to 18 fragments. Both casts returned to 14 baseline displays. Gold survived. Lance scored zero against both sheltered fighters and 6 each after expiry. Reset left no block or item displays.
 - Human testing and independent review remain open. Check gap visibility in motion, latency and uneven terrain. Production remains disabled.
+
+## 0.38.0 — Forgotten Monument
+
+- Matter + Causality assembles six illuminated pillars from 18 temporary block displays. A floating countdown distinguishes the two seconds of assembly from the eight seconds of protection. The stones fall apart for 16 ticks after protection ends. They have no collision and do not modify terrain.
+- Simulation — Java 21 clean build, 41 passing groups. Checked geometry, radius, timer alignment and disappearance at the end of the collapse.
+- Server — isolated Paper 1.21.11 build 133, matching rehearsal JAR, offline accounts. External authentication and version checks failed. Tick sprint accelerated awakening and the cooldown between casts. Assembly and protection ran at normal speed.
+- Automated clients — one vessel and three fighters. Lance was blocked at the centre and at three blocks. At five blocks it scored 6. After expiry it scored 6 on all three. The server reported Forming at 2s, Shelter at 8s and 3s, and no timer during collapse. Reset during the second cast left zero block, text or item displays. The floor remained unchanged.
+- Human playtesting and independent review remain open. Check countdown readability from inside the ring, client interpolation and visibility on uneven ground. Production remains disabled.

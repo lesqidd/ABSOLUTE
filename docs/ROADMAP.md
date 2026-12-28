@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.37.0
+# ABSOLUTE release tracker • rehearsal 0.38.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -10,7 +10,7 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 4 | Axiom and transformation | Seven glyphs, staggered fracture, shorter four-block lift, shoulder fan, regalia and twin waves | Check both hands and all viewing angles, refine ascension and fragment movement |
 | 5 | Combat, Energy and Gravity | Simulated scoring and opt-in capped real damage | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |
 | 6 | Matter, Space, Time and Dimensions | Direct combat inputs, elliptical gate checks and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
-| 7 | Causality and combinations | Ten pair previews, redirectable Collapse, travelling Fracture, rotating Horizon gap, reversed Fracture debris, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
+| 7 | Causality and combinations | Ten pair previews, redirectable Collapse, travelling Fracture, rotating Horizon gap, reversed Fracture debris, timed Monument shelter, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
 | 8 | Environment and pillars | Seven objectives, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |
 | 9 | Null Realm and finale | Floating ruins, eclipse, staged crossing, rollback and return tests | Test live cancellation, reconnects, escape routes and actual survival outcomes |
 | 10 | Assets and audio | Axiom pack, seven cast, two crossing and six finale effects and previews | Verify cue balance, wearable art and pack delivery, verify on clean clients |

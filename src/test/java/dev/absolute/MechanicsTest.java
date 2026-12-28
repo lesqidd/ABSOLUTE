@@ -110,6 +110,25 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            Refuge shelter=new Refuge(Combo.MONUMENT,0);
+            for(int age=0;age<=216;age++){
+                check(shelter.protects(age,3,0,0)==MonumentMotion.label(age).startsWith("Shelter"));
+                check(!shelter.protects(age,3.01,0,0));
+                for(int i=0;i<18;i++){
+                    var piece=MonumentMotion.pose(age,i);
+                    check(piece.scale()>=0 && piece.scale()<=1);
+                    if(age>=40 && age<200){
+                        check(Math.abs(Math.hypot(piece.x(),piece.z())-3)<1e-6);
+                        check(Math.abs(piece.y()-(.5+i%3))<1e-6 && piece.scale()==1);
+                    }
+                    if(age==216)check(piece.scale()==0);
+                }
+            }
+            check(MonumentMotion.label(40).equals("Shelter • 8s") && MonumentMotion.label(199).equals("Shelter • 1s"));
+            check(MonumentMotion.label(200).isEmpty());
+            System.out.println("PASS: monument assembly, countdown alignment and collapse");
+        }
+        {
             var wave=new Horizon();
             var id=new java.util.UUID(1,2);
             check(wave.first(id)&&!wave.first(id));
