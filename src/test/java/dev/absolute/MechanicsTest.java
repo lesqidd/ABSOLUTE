@@ -491,16 +491,27 @@ public class MechanicsTest {
         check(stats.report().contains("peak particles 0")&&stats.report().contains("20.00 TPS"));
         stats.clear();check(stats.size()==0&&stats.seconds()==0);
         System.out.println("PASS: p95 rank, rolling window, TPS and cleared samples");
+        for(int i=0;i<7;i++){
+            int start=10+5*i;
+            double y=i==1?4:1.6;
+            var origin=new Aftermath.Pose(7,y,-2);
+            check(Aftermath.shardPose(start,i,7,y,-2).equals(origin));
+            var mid=Aftermath.shardPose((start+56)/2,i,7,y,-2);
+            check(mid.y()>Math.max(y,Aftermath.height(56)));
+            var end=Aftermath.shardPose(56,i,7,y,-2);
+            check(Math.hypot(end.x(),end.z())<1e-8 && Math.abs(end.y()-Aftermath.height(56))<1e-8);
+        }
+        System.out.println("PASS: seven staggered shard arcs meet at the sword drop");
         Aftermath scene=new Aftermath();
         int pillarsOut=0,landings=0,completions=0;
         for(int i=1;i<=200;i++){
             var beat=scene.advance();
             if(beat==Aftermath.Beat.EXTINGUISH)check(scene.pillar()==pillarsOut++);
-            if(beat==Aftermath.Beat.RELIC){check(i==62);landings++;}
+            if(beat==Aftermath.Beat.RELIC){check(i==76);landings++;}
             if(beat==Aftermath.Beat.END){check(i==160);completions++;}
         }
         check(pillarsOut==7&&landings==1&&completions==1&&new Aftermath().age()==0);
-        check(Aftermath.height(42)>Aftermath.height(61)&&Aftermath.height(62)==.32);
+        check(Aftermath.height(56)>Aftermath.height(75)&&Aftermath.height(76)==.32);
         System.out.println("PASS: seven extinguished pillars, single relic impact and ending cleanup trigger");
         journey();
         System.out.println("PASS: return file reopen, distinct landing pads, capacity, five shelters and island routes");

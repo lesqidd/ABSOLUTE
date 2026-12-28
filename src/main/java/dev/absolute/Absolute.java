@@ -1433,6 +1433,36 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         final Aftermath ending=new Aftermath();
+        final ItemDisplay[] remnants=new ItemDisplay[7];
+        final Vector[] origins=new Vector[7];
+        void releaseShard(int index,Location from){
+            origins[index]=from.toVector().subtract(altar.toVector());
+            ItemStack shard=new ItemStack(Material.AMETHYST_SHARD);
+            if(customBlade)shard.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"shard")));
+            remnants[index]=from.getWorld().spawn(from,ItemDisplay.class,d->{
+                d.setPersistent(false);
+                d.setItemStack(shard);
+                d.setBrightness(new Display.Brightness(15,15));
+                d.setTeleportDuration(1);
+                d.setTransformationMatrix(new org.joml.Matrix4f().scale(.72f));
+            });
+            props.add(remnants[index]);
+        }
+        void gatherShards(int age){
+            for(int i=0;i<remnants.length;i++){
+                ItemDisplay shard=remnants[i];
+                if(shard==null || !shard.isValid())continue;
+                Vector v=origins[i];
+                var pose=Aftermath.shardPose(age,i,v.getX(),v.getY(),v.getZ());
+                Location at=altar.clone().add(pose.x(),pose.y(),pose.z());
+                at.setYaw(age*12f+i*51f);
+                shard.teleport(at);
+                if(age%2==0){
+                    at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,ink[i]);
+                    particles++;
+                }
+            }
+        }
         ItemDisplay relic;
         void aftermath(){
             Aftermath.Beat beat=ending.advance();
@@ -1466,10 +1496,13 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(node!=null&&node.isValid()){
                         node.setGlowing(false);
                         node.setBlock(Material.OBSIDIAN.createBlockData());
-                        ring(node.getLocation().add(.5,.5,.5),.8,false);
+                        Location from=node.getLocation().add(.5,.5,.5);
+                        ring(from,.8,false);
+                        releaseShard(ending.pillar(),from);
                     }
                 }
                 case FALL -> {
+                    for(ItemDisplay shard:remnants)if(shard!=null)shard.remove();
                     ItemStack broken=new ItemStack(Material.IRON_SWORD);
                     if(customBlade)broken.editMeta(meta->meta.setItemModel(new NamespacedKey(Absolute.this,"axiom_broken")));
                     relic=altar.getWorld().spawn(altar.clone().add(0,Aftermath.height(age),0),ItemDisplay.class,d->{
@@ -1478,6 +1511,8 @@ public final class Absolute extends JavaPlugin implements Listener {
                     props.add(relic);
                 }
                 case RELIC -> {
+                    relic.customName(Component.text("Shattered Axiom"));
+                    relic.setCustomNameVisible(true);
                     cue("relic",Sound.BLOCK_CHAIN_BREAK);
                     ring(altar,1.5,true);
                     say("The authorities no longer recognize you.");
@@ -1494,14 +1529,17 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
                 default -> {}
             }
-            if(relic!=null&&age<=62){
+            if(age<Aftermath.FALL)gatherShards(age);
+            if(relic!=null&&age<=Aftermath.IMPACT){
                 Location point=altar.clone().add(0,Aftermath.height(age),0);
                 point.setPitch(0);
                 relic.teleport(point);
-                relic.setTransformationMatrix(new org.joml.Matrix4f().rotateZ((float)(1.48*smooth((age-42)/20d))));
+                relic.setTransformationMatrix(new org.joml.Matrix4f().rotateZ((float)(1.48*smooth((age-Aftermath.FALL)/20d))));
             }
-            if(age>=82 && age%10==0){
-                boss.sendActionBar(Component.text("Curse preview • ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥"));
+            if(age>=Aftermath.TITLE && age%10==0){
+                boolean applied=trial && endStage.owns(boss.getWorld());
+                boss.sendActionBar(Component.text(applied?"Fallen Absolute • −2 hearts in the End trial":
+                    trial?"Fallen Absolute • −2 hearts on End stage entry":"Curse preview • ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥"));
                 for(int i=0;i<7;i++){
                     double a=i*Math.PI*2/7+age*.01;
                     dot(boss.getLocation().add(.65*Math.cos(a),.12+i*.18,.65*Math.sin(a)),false);

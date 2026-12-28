@@ -2,6 +2,16 @@ package dev.absolute;
 
 final class Aftermath {
     enum Beat { QUIET, EXTINGUISH, FALL, RELIC, TITLE, END }
+    static final int FALL=56, IMPACT=FALL+20, TITLE=IMPACT+20;
+    record Pose(double x,double y,double z) {}
+    // Local pillar coordinates relative to the altar. Later shards accelerate to catch up.
+    static Pose shardPose(int age,int index,double x,double y,double z){
+        int start=10+5*index;
+        double t=Math.clamp((age-start)/(double)(FALL-start),0,1);
+        double arc=4*t*(1-t), remaining=1-t*t;
+        return new Pose(x*remaining-z*.22*arc, y+(height(FALL)-y)*t+1.8*arc,
+            z*remaining+x*.22*arc);
+    }
     private int age;
     int age(){return age;}
     int pillar(){return (age-10)/5;}
@@ -10,15 +20,15 @@ final class Aftermath {
         age++;
         if(age>=10&&age<=40&&age%5==0)return Beat.EXTINGUISH;
         return switch(age){
-            case 42 -> Beat.FALL;
-            case 62 -> Beat.RELIC;
-            case 82 -> Beat.TITLE;
+            case FALL -> Beat.FALL;
+            case IMPACT -> Beat.RELIC;
+            case TITLE -> Beat.TITLE;
             case 160 -> Beat.END;
             default -> Beat.QUIET;
         };
     }
     static double height(int age){
-        double t=Math.clamp((age-42)/20d,0,1);
+        double t=Math.clamp((age-FALL)/(double)(IMPACT-FALL),0,1);
         return .32+2.6*(1-t*t);
     }
 }
