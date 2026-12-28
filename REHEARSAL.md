@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.42.0 • End boss rehearsal
+# ABSOLUTE • 0.43.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -232,7 +232,7 @@ Watch the two incomplete rings turn in opposite directions from 10 seconds into 
 
 ## Before the reveal
 
-The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
+The End court builds two pieces per tick over 46 ticks. The first enrolled fighter starts a four-second gathering delay once the court is built. Over the next eight seconds, seven paths light up in turn, each with a short directional sound. Their lights rise and converge above the altar. The vessel receives a private cue when the sequence ends. The altar stays quiet until you choose to act. Late arrivals do not replay the sequence.
 
 Speak to the party in your own words. No dialogue is sent on your behalf. Hold Axiom and type `ABSOLUTE` to begin whenever you want, including during the sequence. The boss bar appears on activation. If everyone leaves before the sequence finishes, the next group starts fresh.
 
@@ -372,9 +372,9 @@ At 20 TPS the awakening lasts 20 seconds. Watch from about eight blocks away, wi
 | 2–4 s | Seven coloured symbols draw in sequence, one every six ticks |
 | 4–7 s | Fragments separate from the sword hand and accelerate into orbit |
 | 7–10 s | Threads spiral in. At 8 seconds the vessel rises four blocks over 36 ticks. The stones follow. The vessel holds at the peak for four ticks |
-| 10–14 s | The vessel lands at 11.7 seconds. The two rings rotate in opposite directions as the fragments spread behind the shoulders |
-| 14–17 s | Crown and mantle assemble inside the fan |
-| 17–20 s | The fan closes. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. Neither wave deals damage. Combat starts at tick 400 |
+| 10–14 s | The vessel lands at 11.7 seconds. The rings counter-rotate. At 12.3 seconds seven coloured rays with white tips extend from the shoulder shards |
+| 14–17 s | Crown and mantle assemble inside the seven rays. Watch from the front and side as the vessel turns |
+| 17–20 s | The rays retract and the halo returns at 17.7 seconds. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. Neither wave deals damage. Combat starts at tick 400 |
 
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
 
@@ -390,7 +390,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.42.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.43.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

@@ -110,6 +110,20 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            check(Awakening.flare(234)==0 && Awakening.flare(300)==1 && Awakening.flare(358)==0);
+            for(int t=246;t<354;t+=3)for(int i=0;i<7;i++){
+                var base=Awakening.shard(t,i,0,false);
+                double previousReach=0;
+                for(int j=0;j<5;j++){
+                    var point=Awakening.ray(t,i,j,base);
+                    double reach=Math.hypot(point.x()-base.x(),point.y()-base.y());
+                    check(reach>previousReach && reach<=2.17 && point.z()<=base.z() && point.y()>0);
+                    previousReach=reach;
+                }
+            }
+            System.out.println("PASS: seven tapered rays stay behind the vessel and follow each shard");
+        }
+        {
             Gathering g=new Gathering(4);
             for(int t=0;t<180;t++)check(g.advance(false)==-1);
             for(int t=0;t<80;t++)check(g.advance(true)==-1);

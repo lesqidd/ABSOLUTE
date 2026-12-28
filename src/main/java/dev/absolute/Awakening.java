@@ -55,6 +55,19 @@ final class Awakening {
         return new Point((left?1:-1)*.42*(1-open)+open*x,
             (1-open)*(.89+.104*i)+open*y,(1-open)*(.38+i*.055)+open*z);
     }
+    // A curved extension of each shoulder shard, always behind the vessel.
+    static double flare(int t){
+        return smooth((t-234)/48d)*(1-smooth((t-322)/36d));
+    }
+    static Point ray(int t,int i,int sample,Point base){
+        double u=(sample+1)/5d,spread=flare(t);
+        double angle=(i-3)*.46;
+        double reach=u*spread*(1.6+.4*Math.cos(angle*2)+.16*Math.sin(t*.1+i));
+        double bend=angle*(1+.12*u*spread);
+        return new Point(base.x()+reach*Math.sin(bend),
+            base.y()+reach*Math.cos(bend),
+            base.z()-.55*spread*u*u);
+    }
     static double wave(int t,int layer){
         double u=Math.clamp((t-358-8*layer)/32d,0,1);
         return .75+(10-3*layer)*(1-Math.pow(1-u,2));

@@ -189,7 +189,9 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(bench!=null)bench.frame();
             else{
                 Lab current=lab;
+                current.courtTime=0;
                 entranceTick(current);
+                current.entranceTime=System.nanoTime()-start;
                 if(lab!=current)return;
                 current.update();
                 fighterCount=current.scores.size();
@@ -204,7 +206,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             taskTime=System.nanoTime()-start;
             if(lab!=null && lab.m.tick()>=113 && lab.m.tick()<=199)
                 lab.recordLift(lab.m.tick(),taskTime);
-            if(lab!=null && taskTime>=50_000_000L && lab.m.tick()<=400)
+            if(lab!=null && lab.waiting)lab.recordWaiting(taskTime);
+            if(lab!=null && !lab.waiting && taskTime>=50_000_000L && lab.m.tick()<=400)
                 getLogger().warning("Slow awakening update at tick "+lab.m.tick()+" ("+taskTime/1e6+" ms)");
         }
     }
@@ -466,6 +469,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 } catch(Exception ex){trialError(ex);current.say("Reservation failed. Check console.");reset();return;}
                 if(!current.m.awaken()){reset();return;}
                 closeEntrance();
+                current.logWaiting();
                 current.endGathering();
                 current.waiting=false;
                 if(current.endTrial)for(Player member:current.audience())member.showBossBar(current.bar);
@@ -632,7 +636,7 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void buildCourt(){
             if(!endTrial || crossedRealm)return;
-            int end=Math.min(plan.size(),court.size()+4);
+            int end=Math.min(plan.size(),court.size()+2);
             while(court.size()<end){
                 var piece=plan.get(court.size());
                 int i=piece.school();
@@ -1065,6 +1069,20 @@ public final class Absolute extends JavaPlugin implements Listener {
         void alignment(int t){
             Location center=boss.getLocation().add(0,1.85,0);
             Vector forward=flat(center),side=new Vector(forward.getZ(),0,-forward.getX());
+            if(t>=246 && t<354){
+                Location feet=boss.getLocation();
+                for(int i=0;i<7;i++){
+                    var base=Awakening.shard(t,i,m.stability.stage().ordinal(),false);
+                    for(int j=0;j<5;j++){
+                        var ray=Awakening.ray(t,i,j,base);
+                        Location point=feet.clone().add(side.getX()*ray.x()+forward.getX()*ray.z(),ray.y(),
+                            side.getZ()*ray.x()+forward.getZ()*ray.z());
+                        particles++;
+                        point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,j==4?flare:ink[i]);
+                    }
+                }
+                return;
+            }
             center.subtract(forward.multiply(.95));
             double blend=smooth((t-200)/40d)*(1-smooth((t-340)/58d));
             for(int layer=0;layer<2;layer++){
@@ -1400,6 +1418,20 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
         }
+        long entranceTime,courtTime,waitingPeak,entrancePeak,courtPeak,otherPeak;
+        int waitingTicks;
+        void recordWaiting(long elapsed){
+            waitingTicks++;
+            waitingPeak=Math.max(waitingPeak,elapsed);
+            entrancePeak=Math.max(entrancePeak,entranceTime);
+            courtPeak=Math.max(courtPeak,courtTime);
+            otherPeak=Math.max(otherPeak,elapsed-entranceTime-courtTime);
+        }
+        void logWaiting(){
+            if(endTrial && waitingTicks>0)getLogger().info(String.format(Locale.ROOT,
+                "End gathering • %d ticks, peaks in ms: total %.3f, entrance %.3f, scenery %.3f, other %.3f",
+                waitingTicks,waitingPeak/1e6,entrancePeak/1e6,courtPeak/1e6,otherPeak/1e6));
+        }
         long liftPeak,cueTime;
         int liftPeakTick;
         void recordLift(int tick,long elapsed){
@@ -1482,8 +1514,14 @@ public final class Absolute extends JavaPlugin implements Listener {
             for(Player p:List.copyOf(scores.keySet()))if(!near(p)||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)leave(p);
             if(finishDefeat())return;
             if(paused()){journeyTick();return;}
-            buildCourt();
-            if(waiting && endTrial)gatheringTick();
+            if(waiting && endTrial){
+                long start=System.nanoTime();
+                buildCourt();
+                courtTime=System.nanoTime()-start;
+                gatheringTick();
+                return;
+            }
+            if(endTrial && court.size()<plan.size() && !crossedRealm)buildCourt();
             m.advance(scores.size());transition();phaseCue();drift(m.tick());
             if(m.phase()==Phase.CLEARED){aftermath();return;}
             eclipse(m.tick());
@@ -1672,6 +1710,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         final Particle.DustOptions flare=new Particle.DustOptions(Color.WHITE,1.35f);
         final Particle.DustOptions[] ink=Arrays.stream(Awakening.TINT)
             .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.06f)).toArray(Particle.DustOptions[]::new);
+        final Particle.DustOptions[] shardDust=java.util.stream.IntStream.concat(Arrays.stream(palette),java.util.stream.IntStream.of(0xff2845))
+            .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.2f)).toArray(Particle.DustOptions[]::new);
         Location shardAt(int t,int i,int drift){
             Location feet=boss.getLocation();
             Vector f=flat(feet);
@@ -1692,8 +1732,14 @@ public final class Absolute extends JavaPlugin implements Listener {
         }
         void orbit(int t){
             int drift=m.stability.stage().ordinal();
+            Location feet=boss.getLocation();
+            Vector forward=flat(feet);
+            boolean left=boss.getMainHand()==MainHand.LEFT;
             for(int i=0;i<7;i++){
-                Location loc=shardAt(t,i,drift);
+                var v=Awakening.shard(t,i,drift,left);
+                Location loc=feet.clone().add(forward.getZ()*v.x()+forward.getX()*v.z(),v.y(),
+                    -forward.getX()*v.x()+forward.getZ()*v.z());
+                loc.setPitch(0);
                 ItemDisplay shard=(ItemDisplay)props.get(i);
                 shard.teleport(loc);
                 if(t<=400){
@@ -1704,9 +1750,9 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
                 if(t<400 || t%4==0){
                     if(drift>=3&&(i+t/8)%3==0)continue;
-                    int tint=drift>=3?0xff2845:palette[t<400?i:school()];
+                    int tint=drift>=3?palette.length:t<400?i:school();
                     particles++;loc.getWorld().spawnParticle(Particle.DUST,loc,1,0,0,0,0,
-                        new Particle.DustOptions(Color.fromRGB(tint),1.2f));
+                        shardDust[tint]);
                 }
             }
             if(t>=280 && t<400){

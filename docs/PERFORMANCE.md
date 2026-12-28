@@ -95,3 +95,16 @@ Six synthetic clients on isolated Paper 1.21.11 build 133. Java 21, three active
 | 0.35.0 final repeat | 18,740 | 8 | 6.850 / 9.807 | 1.881 / 3.260 |
 
 The vessel and fighters at 4, 8, 12, 21 and 29 blocks received 3,178, 3,210, 3,242, 3,250, 3,174 and 2,686 packets respectively on both final samples. The three closest fighters registered two hits each, the others one. The 32.3% drop includes 868 individual impact sends in each new run. The peak particle counter now mixes world calls with individual impact sends, so compare client packet totals instead. The preliminary build also had a 50.855 ms scheduled update at combat entry. The spikes were absent in the two short final combat samples. Causes remain unverified. These results do not measure client frame rates, bandwidth in bytes or large-party performance.
+
+## 0.43.0 — End gathering and awakening
+
+Each build ran once on a newly launched loopback Paper 1.21.11 build 133 server with the same saved stage, three active processors, 1,400 MiB maximum heap, view distance four and simulation distance three. Four clients connected. The vessel and two fighters entered the End while a fourth client stayed in the lab. No tick sprint. The first window starts at rehearsal creation and includes assembly, entry and the gathering. The second begins after profile clear and includes the manual trigger, the full awakening and the start of combat. All timings below are milliseconds.
+
+| Version | Window | Ticks | Server p95 / max | Plugin update p95 / max | Peak particles / displays |
+|---|---|---:|---:|---:|---:|
+| 0.42.0 | Gathering | 344 | 5.184 / 56.308 | 1.752 / 39.344 | 73 / 91 |
+| 0.42.0 | Awakening | 428 | 3.648 / 22.855 | 1.156 / 15.586 | 162 / 131 |
+| 0.43.0 | Gathering | 344 | 4.741 / 37.198 | 1.370 / 23.614 | 73 / 91 |
+| 0.43.0 | Awakening | 428 | 3.172 / 21.086 | 1.178 / 18.701 | 162 / 131 |
+
+Across all 372 waiting ticks up to activation, including the interval after profile clear, the 0.43.0 plugin reported separate peaks of 12.230 ms for the entrance, 22.884 ms for court construction and 1.145 ms for remaining work. The peaks can occur on different ticks. The slowest awakening update was at tick 118. The observed gathering times fell while the awakening plugin p95 and maximum rose slightly. These short samples do not establish a consistent improvement or resolve the earlier 71.663 ms outlier. No client frame times were measured.
