@@ -9,6 +9,20 @@ final class RealmScene {
     record Piece(Surface surface,double x,double y,double z,double width,double height,
                  double depth,double yaw,double roll){}
     static final int DISK=7;
+    static final int OPEN=60, CLOSE=34, SPAN=24;
+    record Crack(double side,double forward){}
+    static int breakAt(int school){return 4+school*6;}
+    static int extent(int age,int school){
+        return (int)Math.round(SPAN*Mechanics.smooth((age-breakAt(school))/20d));
+    }
+    static Crack crack(int school,int sample){
+        double angle=school*2*Math.PI/7;
+        double distance=sample*.65;
+        double bend=.32*Math.sin(sample*1.37+school*2)*Math.min(1,sample/3d);
+        return new Crack(Math.sin(angle)*distance+Math.cos(angle)*bend,
+            Math.cos(angle)*distance-Math.sin(angle)*bend);
+    }
+    static double closing(int age){return 3*(1-Mechanics.smooth(age/(double)CLOSE));}
     static final List<Piece> PIECES=build();
     static double seam(int tick){return 3*Mechanics.smooth((tick-8)/52d);}
     static double wave(int age){return 16*Mechanics.smooth(age/34d);}

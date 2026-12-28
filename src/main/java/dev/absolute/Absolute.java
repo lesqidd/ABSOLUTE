@@ -869,6 +869,28 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(!realm.exit(p))p.sendMessage("Return blocked. Use /absolute realm exit when the lab spawn is safe.");
             }finally{moving.remove(p);}
         }
+        void seamRim(Location middle,Vector side,double width,double height){
+            for(int i=0;i<=20;i++){
+                double x=width*Math.sin(Math.PI*i/20);
+                for(int sign=-1;sign<=1;sign+=2)
+                    dot(middle.clone().add(side.clone().multiply(sign*x)).add(0,height*i/20,0),i%4==0);
+            }
+        }
+        void splitFloor(Location middle,Vector side,Vector forward){
+            for(int i=0;i<7;i++){
+                if(seamTicks==RealmScene.breakAt(i))lightCourt(i,Pillars.State.DISABLED);
+                if(seamTicks%2!=0)continue;
+                int tip=RealmScene.extent(seamTicks,i);
+                for(int j=tip;j>0;j-=2){
+                    var offset=RealmScene.crack(i,j);
+                    Location point=middle.clone().add(side.clone().multiply(offset.side()))
+                        .add(forward.clone().multiply(offset.forward())).add(0,.1,0);
+                    if(!point.isChunkLoaded())continue;
+                    particles++;
+                    point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,j==tip?flare:ink[i]);
+                }
+            }
+        }
         void journeyTick(){
             if(seamTicks++==0){
                 impacts.clear();
@@ -884,14 +906,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             double width=RealmScene.seam(seamTicks);
             Vector forward=flat(altar),side=new Vector(forward.getZ(),0,-forward.getX());
-            Location middle=altar.clone().add(forward.multiply(3));
-            if(seamTicks%2==0)for(int i=0;i<=20;i++){
-                double x=width*Math.sin(Math.PI*i/20);
-                for(int sign:new int[]{1,-1})
-                    dot(middle.clone().add(side.clone().multiply(sign*x)).add(0,.3*i,0),i%4==0);
-            }
-            if(seamTicks<=60 && seamTicks%2==0){
-                double pull=smooth(seamTicks/60d);
+            Location middle=altar.clone().add(forward.clone().multiply(3));
+            if(seamTicks%2==0)seamRim(middle,side,width,6);
+            if(seamTicks<=RealmScene.OPEN)splitFloor(middle,side,forward);
+            if(seamTicks<=RealmScene.OPEN && seamTicks%2==0){
+                double pull=smooth(seamTicks/(double)RealmScene.OPEN);
                 for(int i=0;i<14;i++){
                     double a=i*Math.PI/7+pull*2.4;
                     double r=(1-pull)*5+.25;
@@ -900,7 +919,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                     dot(spark,i%3==0);
                 }
             }
-            if(seamTicks<60)return;
+            if(seamTicks<RealmScene.OPEN)return;
+            if(seamTicks%20==0){
+                String status=party==null?"Preparing the Null Realm":arrivalIndex==0?"Securing return points":
+                    "Crossing • "+arrivalIndex+"/"+party.size();
+                for(Player member:audience())member.sendActionBar(Component.text(status));
+            }
             if(seamTicks>260||preload.isCompletedExceptionally()){abortJourney();return;}
             if(!preload.isDone())return;
             if(party==null){
@@ -1012,7 +1036,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             int age=t-arrivalTick;
-            if(arrivalTick>=0 && age>=1 && age<=34 && age%2==0){
+            if(arrivalTick>=0 && age>=1 && age<=RealmScene.CLOSE && age%2==0){
+                if(age<RealmScene.CLOSE){
+                    Vector axis=flat(altar);
+                    double width=RealmScene.closing(age);
+                    seamRim(altar.clone().subtract(axis.clone().multiply(3)),new Vector(axis.getZ(),0,-axis.getX()),width,2*width);
+                }
                 double r=RealmScene.wave(age);
                 for(int i=0;i<36;i++){
                     double a=i*Math.PI/18;

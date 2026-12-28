@@ -110,6 +110,20 @@ public class MechanicsTest {
     }
     public static void main(String[] args) throws Exception {
         {
+            for(int i=0;i<7;i++){
+                check(RealmScene.extent(RealmScene.breakAt(i),i)==0);
+                check(RealmScene.extent(60,i)==RealmScene.SPAN);
+                for(int t=1;t<=60;t++)check(RealmScene.extent(t,i)>=RealmScene.extent(t-1,i));
+                for(int j=0;j<=RealmScene.SPAN;j++){
+                    var p=RealmScene.crack(i,j);
+                    check(Math.abs(Math.hypot(p.side(),p.forward())-.65*j)<.06);
+                }
+            }
+            check(RealmScene.closing(0)==RealmScene.seam(60) && RealmScene.closing(34)==0);
+            for(int t=1;t<=34;t++)check(RealmScene.closing(t)<RealmScene.closing(t-1));
+            System.out.println("PASS: seven fracture fronts, spread limits and closing seam");
+        }
+        {
             check(Awakening.flare(234)==0 && Awakening.flare(300)==1 && Awakening.flare(358)==0);
             for(int t=246;t<354;t+=3)for(int i=0;i<7;i++){
                 var base=Awakening.shard(t,i,0,false);
