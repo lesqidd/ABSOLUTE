@@ -141,3 +141,23 @@ The first client observed the stage ready by 3.218 seconds after setup, includin
 The 2 ms court pacing check runs after each display. It can postpone a second display but cannot interrupt a slow first one. Both court peaks were below 50 ms. Gate processing reached 139.023 ms in the second run. The first run had a 103.957 ms awakening update at tick 1 and a 52.224 ms finale update logged after the 34.730 ms initial completion frame. The second JVM began startup during the first ending. Repeat on dedicated hardware before treating these observations as capacity estimates.
 
 The second run's 1,172-tick finale sample averaged 20.00 TPS over 58.5 seconds. Server p95 and maximum were 7.355 and 199.231 ms. Plugin p95 and maximum were 2.562 and 90.601 ms. The plugin peak occurred at survival tick 984. These peaks may occur on separate ticks. No cause was isolated.
+
+## 0.51.0 • simultaneous gate entry
+
+A fresh loopback Paper 1.21.11 build 133 server used Java 21, three active processors, 1,400 MiB heap, view distance 4 and simulation distance 3. One vessel and 12 offline Mineflayer fighters used the ordinary End rehearsal. Fighters started on distinct lab blocks in the ring and crouched together. All qualified on the same tick. The gate admitted one per tick. The final entrant waited 11 additional ticks after the 20-tick hold. Client confirmations arrived 1.020 to 1.589 seconds after the test sent sneak inputs. All 13 End positions were distinct.
+
+| Gate measurement | Peak ms |
+|---|---:|
+| Dragon check and pad selection | 1.877 |
+| Return tracking and teleport | 36.985 |
+| Enrolment and arrival cues | 1.843 |
+| Whole entrance update | 37.603 |
+| Court construction | 14.712 |
+
+Peaks are independent. The 116-tick entry window ran at 20.03 TPS. Server p95 and maximum were 32.633 and 43.008 ms. Plugin update p95 and maximum were 18.042 and 37.676 ms. The previous 139.023 ms gate peak used only two fighters on a different server run. These observations do not establish a repeatable speedup or 48-client capacity. The queue limits transfers per tick but cannot interrupt a single slow transfer.
+
+In the first run, only awakening used tick sprint. The mixed-speed profile cannot be used for normal TPS comparisons. The Null Realm crossing saved 13 return points with 217.9 ms elapsed including tick polling, and the slowest teleport took 91.01 ms. The peak scheduled update in the mixed sample was 221.984 ms.
+
+A second run restarted the same server and used normal speed throughout. All 12 fighters qualified together again. Entry confirmations arrived from 0.993 to 1.556 seconds. Peak queue depth was 12, and the longest extra wait was 11 ticks. Pad selection peaked at 2.918 ms, transfer at 44.126 ms and enrolment at 1.229 ms. The entrance peak was 45.990 ms. During the 116-tick entry sample the server averaged 19.99 TPS with p95 and maximum of 31.982 and 78.879 ms. Plugin p95 and maximum were 18.185 and 46.043 ms. The longer gathering interval included a 69.988 ms scenery peak. Awakening tick 50 took 98.895 ms.
+
+The normal-speed run's final rolling 1,200-tick sample averaged 20.00 TPS. Server p95 and maximum were 16.046 and 163.849 ms. Plugin p95 and maximum were 5.937 and 98.895 ms. All 13 arrived in the Null Realm with a 32.6 ms return-save wait including polling and 11.03 ms peak teleport time. Both tests used simulated hits, two active attackers and a manual phase-six reset. Neither tested a 12-fighter finale or client frame rates.

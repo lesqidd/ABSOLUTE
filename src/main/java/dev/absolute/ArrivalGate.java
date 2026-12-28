@@ -13,10 +13,17 @@ final class ArrivalGate {
         return x*x+z*z<=4 && Math.abs(y)<.05;
     }
     private final Map<UUID,Integer> holds=new HashMap<>();
+    private final LinkedHashSet<UUID> queue=new LinkedHashSet<>();
+    int waitTicks(UUID id,int tick){return tick-holds.get(id)+1-HOLD;}
+    int queued(){return queue.size();}
+    UUID next(){return queue.isEmpty()?null:queue.removeFirst();}
     int step(UUID id,int tick,boolean crouching){
-        if(!crouching){holds.remove(id);return 0;}
-        return tick-holds.computeIfAbsent(id,key->tick)+1;
+        if(!crouching){holds.remove(id);queue.remove(id);return 0;}
+        int held=tick-holds.computeIfAbsent(id,key->tick)+1;
+        // A blocked attempt must release before joining the queue again.
+        if(held==HOLD)queue.add(id);
+        return held;
     }
-    void retain(Set<UUID> present){holds.keySet().retainAll(present);}
-    void clear(){holds.clear();}
+    void retain(Set<UUID> present){holds.keySet().retainAll(present);queue.retainAll(present);}
+    void clear(){holds.clear();queue.clear();}
 }

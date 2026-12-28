@@ -261,6 +261,26 @@ public class MechanicsTest {
             gate.retain(java.util.Set.of());
             check(gate.step(id,50,true)==1);
             System.out.println("PASS: End entrance pads, hold, release and interrupted entry");
+            gate.clear();
+            var group=new java.util.LinkedHashSet<java.util.UUID>();
+            for(int i=0;i<48;i++)group.add(new java.util.UUID(1,i));
+            for(int t=1;t<=20;t++)for(var player:group)gate.step(player,t,true);
+            check(gate.queued()==48);
+            gate.step(group.removeFirst(),21,false);
+            group.removeFirst();
+            gate.retain(group);
+            int tick=21;
+            for(var player:group){
+                check(gate.next().equals(player));
+                check(gate.waitTicks(player,tick)==tick-20);
+                gate.step(player,tick++,true);
+            }
+            check(gate.next()==null);
+            gate.clear();
+            for(int t=1;t<=20;t++)gate.step(id,t,true);
+            gate.clear();
+            check(gate.queued()==0 && gate.step(id,21,true)==1);
+            System.out.println("PASS: 48 simultaneous holds, ordered admission, cancellation, no requeue and reset");
         }
         {
             for(int i=0;i<3;i++){

@@ -139,14 +139,17 @@ public final class Absolute extends JavaPlugin implements Listener {
     private boolean sampled;
     private Location entrance;
     private final ArrivalGate arrivals=new ArrivalGate();
-    private int gateClock;
-    void closeEntrance(){entrance=null;arrivals.clear();}
+    private int gateClock,firstPad;
+    void closeEntrance(){entrance=null;firstPad=0;arrivals.clear();}
     Location freeArrival(){
         for(int i=0;i<ArrivalGate.CAP;i++){
-            var pad=ArrivalGate.pad(i);
+            int index=(firstPad+i)%ArrivalGate.CAP;
+            var pad=ArrivalGate.pad(index);
             Location at=endStage.centre().add(pad.x(),0,pad.z());
-            if(NullRealm.clear(at) && at.getWorld().getNearbyPlayers(at,1.5).isEmpty())
+            if(at.isChunkLoaded() && NullRealm.clear(at) && at.getWorld().getNearbyPlayers(at,1.5).isEmpty()){
+                firstPad=(index+1)%ArrivalGate.CAP;
                 return at.setDirection(new Vector(-pad.x(),0,-pad.z()));
+            }
         }
         return null;
     }
@@ -180,20 +183,35 @@ public final class Absolute extends JavaPlugin implements Listener {
                 if(held%4==1)p.sendActionBar(Component.text("Entering the End • "+held*5+"% • release to cancel"));
                 continue;
             }
-            if(held!=ArrivalGate.HOLD)continue;
-            Location at=endStage.ready()?freeArrival():null;
-            if(at==null || !realm.enterAt(p,at)){
-                p.sendMessage("Entry blocked. Check the floor and release sneak before retrying.");continue;
-            }
-            if(lab==session && session.waiting && session.near(p))session.join(p,false);
-            if(lab!=session || !session.scores.containsKey(p)){
-                if(!realm.exit(p))p.sendMessage("Use /absolute end exit to return.");
-                continue;
-            }
-            p.sendActionBar(Component.text("The End • /absolute leave to return"));
-            p.playSound(at,Sound.BLOCK_PORTAL_TRAVEL,.25f,1.35f);
+            if(held==ArrivalGate.HOLD && arrivals.queued()>1)
+                p.sendActionBar(Component.text("Gate queue • "+arrivals.queued()+" • keep sneaking"));
         }
         arrivals.retain(present);
+        session.gatePeak=Math.max(session.gatePeak,arrivals.queued());
+        // Poll only after every nearby player has had a chance to cancel.
+        UUID next=arrivals.next();
+        if(next==null)return;
+        Player p=Bukkit.getPlayer(next);
+        if(p==null || !p.isOnline())return;
+        long start=System.nanoTime();
+        Location at=endStage.ready()?freeArrival():null;
+        long selected=System.nanoTime();
+        session.padPeak=Math.max(session.padPeak,selected-start);
+        if(at==null || !realm.enterAt(p,at)){
+            p.sendMessage("Entry blocked. Check the floor and release sneak before retrying.");return;
+        }
+        long moved=System.nanoTime();
+        session.movePeak=Math.max(session.movePeak,moved-selected);
+        if(lab==session && session.waiting && session.near(p))session.join(p,false);
+        if(lab!=session || !session.scores.containsKey(p)){
+            if(!realm.exit(p))p.sendMessage("Use /absolute end exit to return.");
+            return;
+        }
+        p.sendActionBar(Component.text("The End • /absolute leave to return"));
+        p.playSound(at,Sound.BLOCK_PORTAL_TRAVEL,.25f,1.35f);
+        session.joinPeak=Math.max(session.joinPeak,System.nanoTime()-moved);
+        session.gateEntries++;
+        session.gateWait=Math.max(session.gateWait,arrivals.waitTicks(next,gateClock));
     }
     void runFrame(){
         sampled=false;
@@ -1633,7 +1651,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
         }
         long entranceTime,courtTime,waitingPeak,entrancePeak,courtPeak,otherPeak;
-        int waitingTicks;
+        int waitingTicks,gatePeak,gateEntries,gateWait;
+        long padPeak,movePeak,joinPeak;
         void recordWaiting(long elapsed){
             waitingTicks++;
             waitingPeak=Math.max(waitingPeak,elapsed);
@@ -1642,6 +1661,9 @@ public final class Absolute extends JavaPlugin implements Listener {
             otherPeak=Math.max(otherPeak,elapsed-entranceTime-courtTime);
         }
         void logWaiting(){
+            if(gateEntries>0)getLogger().info(String.format(Locale.ROOT,
+                "Gate • %d admitted, peak queue %d, longest extra wait %d ticks, peaks in ms: pad %.3f, transfer %.3f, enrolment %.3f",
+                gateEntries,gatePeak,gateWait,padPeak/1e6,movePeak/1e6,joinPeak/1e6));
             if(endTrial && waitingTicks>0)getLogger().info(String.format(Locale.ROOT,
                 "End gathering • %d ticks, peaks in ms: total %.3f, entrance %.3f, scenery %.3f, other %.3f",
                 waitingTicks,waitingPeak/1e6,entrancePeak/1e6,courtPeak/1e6,otherPeak/1e6));
