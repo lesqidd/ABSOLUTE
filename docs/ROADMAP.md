@@ -1,4 +1,4 @@
-# ABSOLUTE release tracker • rehearsal 0.52.0
+# ABSOLUTE release tracker • rehearsal 0.53.0
 
 The master specification lists 13 milestones. All 13 still have open work or verification. The rehearsal has started milestone 12. Its version number counts development iterations. No production launch is enabled.
 
@@ -8,7 +8,7 @@ The master specification lists 13 milestones. All 13 still have open work or ver
 | 2 | Lifecycle and recovery | Reset, persisted slot, player return checkpoints and an opt-in trial with distinct wipe and interruption records | Test authenticated identity and multi-player crashes during transfer |
 | 3 | Arena and rehearsal | Dedicated End stage, asynchronous landing chunk requests, queued entrance ring, seven-pillar gathering, dragon spawn cancellation, phases and journey | Test full player sessions, cleanup, late joins and repeated resets |
 | 4 | Axiom and transformation | Seven glyphs, staggered fracture, shorter four-block lift, seven shoulder rays, regalia and twin waves | Check both hands and all viewing angles, refine ascension and fragment movement |
-| 5 | Combat, Energy and Gravity | Simulated scoring and opt-in capped real damage | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |
+| 5 | Combat, Energy and Gravity | Simulated scoring, opt-in capped damage and private health and absorption totals | Test other combat plugins, PvP settings and terrain changes, tune actual damage and PvP handling |
 | 6 | Matter, Space, Time and Dimensions | Direct combat inputs, elliptical gate checks and simulated terrain | Test safe landings, simultaneous casts, restoration and interruption |
 | 7 | Causality and combinations | Ten pair previews, redirectable Collapse, travelling Fracture, rotating Horizon gap, reversed Fracture debris, timed Monument shelter, ordered Astral Rupture gates, refusal and stability | Finish preview-only mechanics and confirm counterplay with fighters |
 | 8 | Environment and pillars | Seven objectives, distinct crowns and reactive paths on the End stage, temporary displays and client cracks | Verify live targeting and cleanup, implement journaled edits where required |

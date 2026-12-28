@@ -939,7 +939,7 @@ public final class Absolute extends JavaPlugin implements Listener {
             return true;
         }
         final boolean journey,endTrial;
-        final Set<Player> realHits=new HashSet<>();
+        final Map<Player,HitTotals> realHits=new HashMap<>();
         int seamTicks,arrivalIndex;
         List<Player> party;
         final List<Location> arrivals=new ArrayList<>();
@@ -1293,8 +1293,8 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(m.progression.roster()>=0)p.sendMessage("Late entry • boss health is already fixed.");
             if(endTrial){
                 returning.add(p);
-                if(damage)realHits.add(p);
-                p.sendMessage(damage?"Real ability damage enabled. Use /absolute leave to stop.":"Simulated ability hits only.");
+                if(damage)realHits.put(p,new HitTotals());
+                p.sendMessage(damage?"Real hits enabled • up to 6 HP before armour. Use /absolute leave to stop.":"Simulated ability hits only.");
             }
             surface(p,true);
             scores.putIfAbsent(p,0);
@@ -1367,11 +1367,18 @@ public final class Absolute extends JavaPlugin implements Listener {
                 impacts.add(new Impact.Hit(p.getUniqueId(),source,m.tick(),at.getX(),at.getY(),at.getZ()));
             }
             int n=scores.merge(p,amount,Integer::sum);
-            if(endTrial && realHits.contains(p) && p.getGameMode()==GameMode.SURVIVAL && near(p) && !p.isDead()){
-                double before=p.getHealth();
+            HitTotals totals=realHits.get(p);
+            if(endTrial && totals!=null && p.getGameMode()==GameMode.SURVIVAL && near(p) && !p.isDead()){
+                double before=p.getHealth(),shield=p.getAbsorptionAmount();
                 double hit=practiceDamage(amount,before);
-                if(hit>0)p.damage(hit);
-                p.sendActionBar(Component.text(String.format(Locale.ROOT,"Ability hit • %.1f HP lost • Score %d",Math.max(0,before-p.getHealth()),n)));
+                // A single armour-sensitive environmental hit. No vessel melee event or PvP attribution.
+                if(hit>0)p.damage(hit,org.bukkit.damage.DamageSource.builder(
+                    org.bukkit.damage.DamageType.MOB_ATTACK_NO_AGGRO).build());
+                double after=p.getHealth(),remaining=p.getAbsorptionAmount();
+                totals.record(before,after,shield,remaining);
+                String detail=hit==0?"One heart reserved":String.format(Locale.ROOT,
+                    "%.2f HP lost • %.2f absorbed",Math.max(0,before-after),Math.max(0,shield-remaining));
+                p.sendActionBar(Component.text("Ability hit • "+detail+" • Score "+n));
             }else p.sendActionBar(Component.text("Simulated damage +"+amount+" • Total "+n));
         }
         int announced;
@@ -1649,7 +1656,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
                 case END -> {
                     say("Rehearsal complete • simulated damage taken");
-                    scores.forEach((p,n)->say(p.getName()+" • "+n));
+                    scores.forEach((p,n)->{
+                        say(p.getName()+" • "+n);
+                        HitTotals totals=realHits.get(p);
+                        if(totals!=null)p.sendMessage("Your ability hits • "+totals.summary());
+                    });
                     if(returning.isEmpty() || scores.isEmpty())reset();
                     else {
                         exits=new Aftermath.Returns<>(scores.keySet());

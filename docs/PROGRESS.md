@@ -441,3 +441,22 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — two fresh loopback Paper 1.21.11 build 133 instances with offline clients. External authentication and version requests failed. Both ran at normal tick speed. Transfer and awakening peaks still exceed 50 ms. See PERFORMANCE.md.
 - Completed automated run — one vessel, 12 fighters and 1,640 HP. Combat triggered the finale. A second start was refused. The vessel released at 51.756 seconds. Six fighters across the five rings survived for zero damage. Four at radius 10 and two at radius 35 each received one simulated 20-point hit. The bar cleared at 59.996 seconds. All 12 scores matched. Automatic return restored all 13 original lab positions, cleared the return files and left no loaded item or block displays in either arena within 1,000 blocks of origin.
 - Human visual, audio and independent review remain open. No real PvP damage, production locks or live deployment.
+
+## 0.53.0 — Opt-in ability damage
+
+- End rehearsal ability hits use one armour-sensitive MOB_ATTACK_NO_AGGRO damage request without attacker attribution. The 6 HP cap and 2 HP reserve apply before server modifiers. The public score remains simulated. Opt-in fighters get private immediate and cumulative HP and absorption changes. Healing does not reduce their totals.
+- Simulation — clean Java 21 build passed 56 groups including fractional reserve checks and separate health and absorption accounting.
+- Server — isolated Paper 1.21.11 build 133, normal difficulty, eight disposable fighters and a vessel. External authentication and version requests failed. Used the End stage, tick sprint for awakening and the operator finale shortcut. Survival and returns ran at normal speed. Corrected the natural regeneration gamerule after the initial command failed, adjusted the two low-health accounts and verified health on the server before impact.
+- Automated clients — seven opted in. The eighth joined simulated mode and could not change it by submitting a second join. All exposed fighters scored 20. Server readings matched the private results below. All nine accounts returned to their original lab blocks. No loaded item or block displays remained near the stage.
+- Human client and independent review — open. Other plugins, lethal combat, shields, totems and production PvP were not tested. Production remains disabled.
+
+| Condition | HP before | HP after | Absorption used |
+|---|---:|---:|---:|
+| Unarmoured | 20 | 14 | 0 |
+| Full diamond | 20 | 18.44 | 0 |
+| Low health | 3.5 | 2 | 0 |
+| At reserve | 2 | 2 | 0 |
+| Resistance I | 20 | 15.2 | 0 |
+| Absorption I | 20 | 18 | 4 |
+| In shelter, score 0 | 20 | 20 | 0 |
+| Simulated only | 20 | 20 | 0 |

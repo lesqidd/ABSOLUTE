@@ -80,6 +80,16 @@ final class Mechanics {
     static int awakeningPillar(int tick){
         return tick>=386 && tick<400 && tick%2==0 ? (tick-386)/2 : -1;
     }
+    static final class HitTotals {
+        private double lost,absorbed;
+        void record(double hpBefore,double hpAfter,double shieldBefore,double shieldAfter){
+            lost+=Math.max(0,hpBefore-hpAfter);
+            absorbed+=Math.max(0,shieldBefore-shieldAfter);
+        }
+        String summary(){
+            return String.format(Locale.ROOT,"%.2f HP lost • %.2f absorbed",lost,absorbed);
+        }
+    }
     static double practiceDamage(int points,double health){
         return Math.max(0,Math.min(Math.min(6,points),health-2));
     }

@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.52.0 • End boss rehearsal
+# ABSOLUTE • 0.53.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -75,7 +75,7 @@ Use a separate lab server with disposable inventories. Start with the lab setup 
 4. Hold Axiom and type ABSOLUTE. The vessel uses the scaled boss HP bar. Fighter hits advance the phases. At 25% boss health the party travels to the Null Realm.
 5. Use /absolute leave to withdraw, /absolute end exit to leave the stage, or /absolute rehearsal reset as an operator to return the enrolled party to its original lab blocks.
 
-Real ability hits request up to 6 HP per hit and reserve 2 HP before server damage modifiers. The score still shows the full simulated value. Other plugins can modify damage. Ordinary PvP, hunger, falls and other hazards still apply. The rehearsal does not reimburse lost health or durability. Use test gear. No real ability damage is enabled in the other rehearsal modes.
+Real ability hits request up to 6 HP per hit and reserve 2 HP before server damage modifiers. The public scoreboard still shows the full simulated value. With `/absolute join damage`, each hit reports your immediate HP loss and absorption used. At the end you receive private totals for those ability hits. Healing between hits does not subtract from the totals. At or below 2 HP the plugin skips the damage request. Armour, resistance, absorption, immunity frames and other plugins can change the result. The ability uses a single armour-sensitive damage source with no attacker attribution. It does not award a melee hit to the vessel. Ordinary PvP, hunger, falls and other hazards still apply. The rehearsal does not reimburse lost health or durability. Use test gear. No real ability damage is enabled in the other rehearsal modes.
 
 The plugin cancels dragon spawn events only in its own End stage. It does not remove a dragon from an existing world, complete a vanilla dragon battle, create an exit portal or issue vanilla rewards.
 
@@ -398,7 +398,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.52.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.53.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

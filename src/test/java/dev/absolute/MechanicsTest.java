@@ -653,6 +653,19 @@ public class MechanicsTest {
             }
         }
         System.out.println("PASS: seven cast shapes, ability mapping and visual bounds");
+        {
+            HitTotals totals=new HitTotals();
+            totals.record(20,18,4,0);
+            totals.record(18,20,0,4);
+            totals.record(3.5,2,0,0);
+            totals.record(2,2,0,0);
+            check(totals.summary().equals("3.50 HP lost • 4.00 absorbed"));
+            for(int i=0;i<=200;i++){
+                double hp=i/10d,hit=practiceDamage(20,hp);
+                check(hit>=0 && hit<=6 && hp-hit>=Math.min(hp,2)-1e-8);
+            }
+            System.out.println("PASS: ability HP and absorption totals, healing exclusion and fractional reserve");
+        }
         check(practiceDamage(20,20)==6 && practiceDamage(5,20)==5 && practiceDamage(6,3.5)==1.5);
         check(practiceDamage(20,2)==0 && practiceDamage(1,1)==0 && practiceDamage(-1,20)==0);
         System.out.println("PASS: rehearsal hit cap and one-heart reserve");

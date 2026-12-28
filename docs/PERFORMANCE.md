@@ -171,3 +171,7 @@ The first run reached Phase VII before the attack script stopped early. Entrance
 The completed second run measured 46.569 ms peak entrance work and a 67.566 ms awakening update. The crossing recorded 123.2 ms waiting for return saves including polling and a 57.55 ms slowest transfer. The rolling 1,200-tick sample through that stage averaged 19.97 TPS with server and plugin maxima of 223.181 and 134.183 ms. Early requests do not guarantee a sub-50 ms crossing.
 
 During a 1,150-tick sample of survival, the server averaged 20.00 TPS. Server p95 and maximum were 10.341 and 78.335 ms. Plugin p95 and maximum were 3.544 and 28.147 ms. This sample ended before the last two outer hits. The slowest individual fighter exit took 11.852 ms, and the final vessel return and cleanup took 11.074 ms. These are scoped timings and exclude other work on those ticks.
+
+## 0.53.0 • mixed damage modes
+
+One normal-speed 1,132-tick survival sample with eight automated fighters on the End stage averaged 20.00 TPS. Server p95 and maximum were 11.122 and 216.718 ms. Plugin p95 and maximum were 3.205 and 83.623 ms. The plugin reported slow updates at finale elapsed ticks 673 and 1063. Both preceded the first exposed fighter taking damage. The slowest fighter return took 19.556 ms and the vessel and cleanup took 13.762 ms. No client frame timings were collected.
