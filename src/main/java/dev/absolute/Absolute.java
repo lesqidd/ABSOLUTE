@@ -1968,9 +1968,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             Location feet=boss.getLocation();
             Vector forward=flat(feet),side=new Vector(forward.getZ(),0,-forward.getX());
             double crouch=Math.max(0,1.62-boss.getEyeHeight());
+            int casting=effect!=null && !cracked && t>=400 && castSite.getWorld()==feet.getWorld()?effect.ordinal():-1;
+            double power=casting<0?0:Regalia.surge(t-effectStart);
             for(int i=0;i<ornaments.length;i++){
                 if(t<Regalia.start(i))continue;
-                var pose=Regalia.pose(i,t,age,strain,crouch);
+                var pose=Regalia.respond(Regalia.pose(i,t,age,strain,crouch),i,casting,power);
                 Location at=feet.clone().add(side.clone().multiply(pose.side()))
                     .add(forward.clone().multiply(pose.forward())).add(0,pose.y(),0);
                 at.setPitch(0);at.setYaw(feet.getYaw()+(float)Math.toDegrees(pose.yaw()));
@@ -1997,22 +1999,27 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             if(t<340 || t%4!=0 || age>=700)return;
-            int slot=t<400?0:school();
-            int tint=cracked?0xfffaf0:palette[slot];
-            var dust=new Particle.DustOptions(Color.fromRGB(tint),.85f);
+            int slot=t<400?0:power>0?casting:school();
+            var dust=auraDust[cracked?9:slot];
             Location center=feet.clone().subtract(forward.clone().multiply(.8)).add(0,1.62-crouch,0);
             for(int layer=0;layer<2;layer++)for(int j=0;j<14;j++){
                 if(j%7==0 || (strain>.65 && j%4==0))continue;
                 if(t>=400 && !cracked && (j+t/4)%2==0)continue;
                 double a=j*Math.PI/7+(layer==0?1:-1)*t*.034;
                 double r=1.08+layer*.24+Regalia.ripple(slot,t,a)+strain*.16*Math.sin(3*a+t*.18);
-                Location point=center.clone().add(side.clone().multiply(r*Math.cos(a))).add(0,r*Math.sin(a),0);
+                r+=power*(layer==0?.12:.28);
+                double depth=Regalia.auraDepth(layer,a,t,power);
+                double lateral=r*Math.cos(a);
+                Location point=center.clone().add(side.getX()*lateral+forward.getX()*depth,r*Math.sin(a),
+                    side.getZ()*lateral+forward.getZ()*depth);
                 particles++;point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,dust);
             }
         }
         final Particle.DustOptions flare=new Particle.DustOptions(Color.WHITE,1.35f);
         final Particle.DustOptions[] ink=Arrays.stream(Awakening.TINT)
             .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.06f)).toArray(Particle.DustOptions[]::new);
+        final Particle.DustOptions[] auraDust=java.util.stream.IntStream.concat(Arrays.stream(palette),java.util.stream.IntStream.of(0xfffaf0))
+            .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),.85f)).toArray(Particle.DustOptions[]::new);
         final Particle.DustOptions[] embers=Arrays.stream(Awakening.TINT)
             .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),.58f)).toArray(Particle.DustOptions[]::new);
         final Particle.DustOptions[] shardDust=java.util.stream.IntStream.concat(Arrays.stream(palette),java.util.stream.IntStream.of(0xff2845))

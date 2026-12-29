@@ -687,6 +687,24 @@ public class MechanicsTest {
         for(int i=0;i<9;i++)for(int t=0;t<500;t++)
             check(Math.abs(Regalia.ripple(i,t,t*.013))<=.18);
         System.out.println("PASS: crown clearance, armour assembly, aura limits and finale collapse");
+        check(Regalia.surge(-1)==0 && Regalia.surge(4)==1 && Regalia.surge(12)==0);
+        for(int slot=0;slot<7;slot++)for(int age=0;age<=14;age++){
+            double power=Regalia.surge(age);
+            check(power>=0 && power<=1);
+            for(int i=0;i<Regalia.COUNT;i++){
+                var base=Regalia.pose(i,420+age,-1,.7,.35);
+                var moved=Regalia.respond(base,i,slot,power);
+                check(moved.scale()==base.scale());
+                if(power==0)check(base.equals(moved));
+                if(i==slot)check(Math.abs(moved.y()-base.y()-.46*power)<1e-8);
+                if(i==7 || i==8)check(Math.abs(moved.side())>=Math.abs(base.side()));
+            }
+            for(int layer=0;layer<2;layer++)for(int j=0;j<14;j++){
+                double depth=Regalia.auraDepth(layer,j*Math.PI/7,420+age,power);
+                check(depth<.14 && depth>=-.561);
+            }
+        }
+        System.out.println("PASS: all seven crown responses, mantle clearance, pulse recovery and aura depth");
         check(CastEffect.of(LANCE)==CastEffect.ENERGY && CastEffect.of(STEP)==CastEffect.SPACE);
         check(CastEffect.of(VERDICT)==CastEffect.CAUSALITY && CastEffect.of(SANCTUARY)==CastEffect.DIMENSIONS);
         for(CastEffect fx:CastEffect.values())for(int age=1;age<=CastEffect.TICKS;age++){

@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.56.0 • End boss rehearsal
+# ABSOLUTE • 0.57.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -398,13 +398,13 @@ Use the matching Absolute-Shards.zip and set shard-pack to true in plugins/Absol
 
 Watch seconds 14–17. Seven crown points spiral into place, followed by the two pauldrons, two floating splinters and the chest seal. These are temporary item displays. They never occupy equipment slots or grant armour points. Existing equipment stays visible and may overlap the ornaments.
 
-Cycle slots 1–7 during combat. Energy pulses, Gravity stretches, Matter steps, Space folds, Time ticks, Dimensions sways and Causality ripples. The two halo rings rotate in opposite directions. As boss health falls, the ring develops gaps and the crown wobbles. Outcome Rejected switches the ornaments to fractured models and the halo to white. During Absolute Zero, the crown contracts and the armour fades before the strike.
+Cycle slots 1–7 during combat. Energy pulses, Gravity stretches, Matter steps, Space folds, Time ticks, Dimensions sways and Causality ripples. The two halo rings rotate in opposite directions and weave in depth. A successful cast lifts its crown point up to 0.46 blocks, raises its neighbours and fans the shoulders and splinters outward. The chest seal and halo move in time. The response peaks after four ticks and settles after twelve. Switching slots during the pulse keeps the cast colour until it fades. As boss health falls, the ring develops gaps and the crown wobbles. Outcome Rejected switches the ornaments to fractured models and the halo to white. During Absolute Zero, the crown contracts and the armour fades before the strike.
 
 Check first-person visibility, quick turns, crouching, movement and the view from a nearby fighter. Reset during reconstruction to check that only the temporary displays disappear.
 
 ## Authority effects
 
-Install the 0.56.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.57.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

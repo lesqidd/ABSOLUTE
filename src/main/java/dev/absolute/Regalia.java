@@ -36,6 +36,34 @@ final class Regalia {
         }
         return new Pose(x,y-crouch,z,yaw,(float)(form*(1-vanish)));
     }
+    static double surge(int elapsed){
+        if(elapsed<=0 || elapsed>=CastEffect.TICKS)return 0;
+        return elapsed<=4?smooth(elapsed/4d):smooth((CastEffect.TICKS-elapsed)/8d);
+    }
+    static Pose respond(Pose base,int piece,int school,double power){
+        if(power<=0 || school<0 || school>=7)return base;
+        double x=base.side(),y=base.y(),z=base.forward(),yaw=base.yaw();
+        if(piece<7){
+            int distance=Math.min(Math.abs(piece-school),7-Math.abs(piece-school));
+            double lift=distance==0?.46:distance==1?.16:.035;
+            y+=lift*power;
+            x*=1+.24*power;
+            z*=1+.24*power;
+        }else if(piece==9){
+            z+=.095*power;
+        }else{
+            double sign=Math.signum(x);
+            boolean shoulder=piece<9;
+            x+=sign*power*(shoulder?.14:.24);
+            y+=power*(shoulder?.09:-.08);
+            z-=power*(shoulder?.06:.28);
+            yaw+=sign*power*(shoulder?.28:.48);
+        }
+        return new Pose(x,y,z,yaw,base.scale());
+    }
+    static double auraDepth(int layer,double angle,int tick,double power){
+        return (layer==0?1:-1)*(.13+.19*power)*Math.sin(2*angle+tick*.065)-.24*power;
+    }
     static double ripple(int slot,int tick,double a){
         return switch(slot){
             case 0 -> .07*Math.sin(7*a-tick*.27);
