@@ -5,7 +5,7 @@ import static java.lang.Math.*;
 
 /** Only transient hit art. Gameplay and warning particles never use this budget. */
 final class Impact {
-    static final int LIFE=6, LIMIT=48, POINTS=7, PER_VIEWER=3;
+    static final int LIFE=6, LIMIT=48, POINTS=7, PER_TICK=4, PER_VIEWER=3;
     record Hit(UUID target,CastEffect school,int tick,double x,double y,double z){}
     record Offset(double x,double y,double z){}
     private final List<Hit> active=new ArrayList<>();
@@ -21,7 +21,7 @@ final class Impact {
         List<Hit> near=new ArrayList<>(PER_VIEWER);
         for(Hit h:active){
             int age=tick-h.tick();
-            if(age<0 || age>LIFE || age%2!=0)continue;
+            if(age<0 || age>LIFE)continue;
             double dx=x-h.x(),dy=y-h.y(),dz=z-h.z();
             if(dx*dx+dy*dy+dz*dz>16*16)continue;
             if(h.target().equals(viewer)){
@@ -32,6 +32,8 @@ final class Impact {
         return near;
     }
     boolean empty(){return active.isEmpty();}
+    // Stride three visits all seven spokes and starts on the three white accents.
+    static int spoke(int age,int sample){return ((age*PER_TICK+sample)*3)%POINTS;}
     static int flash(int age,int index){
         if(age==0 && index%3==0)return 0;
         return age>=LIFE?2:1;

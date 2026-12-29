@@ -363,7 +363,7 @@ public class MechanicsTest {
             for(int i=1;i<=48;i++)bursts.add(new Impact.Hit(new java.util.UUID(0,i),CastEffect.ENERGY,50,1,0,0));
             var nearby=bursts.visible(viewer,0,0,0,50);
             check(nearby.size()==3 && nearby.getFirst().target().equals(viewer));
-            check(bursts.visible(viewer,0,0,0,51).isEmpty());
+            check(bursts.visible(viewer,0,0,0,51).size()==3);
             check(bursts.visible(viewer,18,0,0,52).isEmpty());
             check(bursts.visible(viewer,17,0,0,56).size()==3);
             bursts.add(new Impact.Hit(viewer,CastEffect.MATTER,52,0,0,0));
@@ -373,10 +373,34 @@ public class MechanicsTest {
             bursts.expire(59);
             check(bursts.empty());
             System.out.println("PASS: 48 concurrent hits, viewer priority, distance, replacement and expiry");
+            int[] visits=new int[Impact.POINTS];
+            int white=0,total=0;
+            for(int age=0;age<=Impact.LIFE;age++){
+                boolean[] seen=new boolean[Impact.POINTS];
+                for(int j=0;j<Impact.PER_TICK;j++){
+                    int index=Impact.spoke(age,j);
+                    check(!seen[index]);
+                    seen[index]=true;
+                    visits[index]++;
+                    if(Impact.flash(age,index)==0){check(age==0);white++;}
+                    total++;
+                }
+            }
+            for(int count:visits)check(count==4);
+            check(white==3 && total==28 && Impact.PER_VIEWER*Impact.PER_TICK==12);
+            System.out.println("PASS: four distinct spokes each tick, three immediate flashes and 28 samples per hit");
+            for(int heading=0;heading<360;heading+=15)for(int j=-6;j<=6;j++){
+                double a=Math.toRadians(heading),b=j*Math.PI/18;
+                var arc=Mechanics.shieldArc(j);
+                check(Math.abs(Math.sin(a)*arc.forward()+Math.cos(a)*arc.side()-.86*Math.sin(a+b))<1e-12);
+                check(Math.abs(Math.cos(a)*arc.forward()-Math.sin(a)*arc.side()-.86*Math.cos(a+b))<1e-12);
+                check(Math.abs(arc.height()-.15*Math.cos(3*b))<1e-12);
+            }
+            System.out.println("PASS: all 13 shield arc positions across 24 headings");
             var silhouettes=new java.util.HashSet<java.util.List<Impact.Offset>>();
             for(CastEffect source:CastEffect.values()){
                 var offsets=new java.util.ArrayList<Impact.Offset>();
-                for(int age=0;age<=6;age+=2)for(int i=0;i<7;i++){
+                for(int age=0;age<=6;age++)for(int i=0;i<7;i++){
                     var point=Impact.point(source,age,i);
                     check(Math.hypot(point.x(),point.z())<=1.1 && point.y()>=0 && point.y()<1.2);
                     offsets.add(point);

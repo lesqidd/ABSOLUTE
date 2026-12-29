@@ -1365,10 +1365,11 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Location here=viewer.getLocation();
                 if(here.getWorld()!=altar.getWorld())continue;
                 for(var hit:impacts.visible(viewer.getUniqueId(),here.getX(),here.getY(),here.getZ(),t)){
-                    for(int j=0;j<Impact.POINTS;j++){
-                        var offset=Impact.point(hit.school(),t-hit.tick(),j);
-                        int school=hit.school().ordinal();
-                        var dust=switch(Impact.flash(t-hit.tick(),j)){
+                    int age=t-hit.tick(),school=hit.school().ordinal();
+                    for(int sample=0;sample<Impact.PER_TICK;sample++){
+                        int j=Impact.spoke(age,sample);
+                        var offset=Impact.point(hit.school(),age,j);
+                        var dust=switch(Impact.flash(age,j)){
                             case 0 -> flare;
                             case 2 -> embers[school];
                             default -> ink[school];
@@ -3239,11 +3240,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 Vector look=flat(fighter.getLocation());
                 if(!Mechanics.shieldStops(true,energyLane(),look.dot(direction)))return false;
                 Location centre=fighter.getEyeLocation().subtract(0,.35,0);
+                World world=centre.getWorld();
                 for(int i=-6;i<=6;i++){
-                    double angle=i*Math.PI/18;
-                    Location point=centre.clone().add(look.clone().rotateAroundY(angle).multiply(.86));
-                    point.add(0,.15*Math.cos(3*angle),0);
-                    point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,i%3==0?flare:guardInk);
+                    var arc=Mechanics.shieldArc(i);
+                    double x=centre.getX()+look.getX()*arc.forward()+look.getZ()*arc.side();
+                    double z=centre.getZ()+look.getZ()*arc.forward()-look.getX()*arc.side();
+                    world.spawnParticle(Particle.DUST,x,centre.getY()+arc.height(),z,1,0,0,0,0,i%3==0?flare:guardInk);
                     particles++;
                 }
                 centre.getWorld().playSound(centre,Sound.ITEM_SHIELD_BLOCK,SoundCategory.PLAYERS,.65f,1.18f);

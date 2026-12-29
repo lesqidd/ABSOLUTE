@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.59.0 • End boss rehearsal
+# ABSOLUTE • 0.60.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -112,7 +112,7 @@ A short coloured burst marks a scored hit at the fighter's position. It can appe
 | Dimensions | A pink spiral turns around the target |
 | Causality | Two red strands converge |
 
-Only the vessel and enrolled fighters within 16 blocks of the hit see the extra particles. Each burst draws seven points on ticks 0, 2, 4 and 6. A viewer sees at most three bursts per tick. Their own nearby hit takes priority. A new hit on the same target replaces the previous burst. Warnings, damage and scoring run independently.
+Only the vessel and enrolled fighters within 16 blocks of the hit see the extra particles. Each burst draws four sparks per tick from contact through tick six. A viewer sees at most three bursts per tick, for a maximum of twelve hit sparks per tick. Their own nearby hit takes priority. A new hit on the same target replaces the previous burst. Warnings, damage and scoring run independently.
 
 Use `/absolute profile clear` before a test, then `/absolute profile` during combat. The impact counter reports individual particle sends since the last clear. It excludes warnings and ambient effects. The peak particle counter combines world particle calls and individual impact sends.
 
@@ -406,7 +406,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.59.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.60.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

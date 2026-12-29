@@ -97,6 +97,15 @@ final class Mechanics {
     static double practiceDamage(int points,double health){
         return Math.max(0,Math.min(Math.min(6,points),health-2));
     }
+    record ShieldPoint(double side,double height,double forward){}
+    private static final ShieldPoint[] SHIELD_ARC=new ShieldPoint[13];
+    static {
+        for(int i=-6;i<=6;i++){
+            double a=i*Math.PI/18;
+            SHIELD_ARC[i+6]=new ShieldPoint(.86*Math.sin(a),.15*Math.cos(3*a),.86*Math.cos(a));
+        }
+    }
+    static ShieldPoint shieldArc(int i){return SHIELD_ARC[i+6];}
     static final double HALF_LANE=1.15;
     static double markerStart(int remaining){
         return Math.floorMod(-remaining,8)*.5;

@@ -209,3 +209,22 @@ To repeat the connected check, use the same four fighters as 0.58.0. Put the ves
 | Impact packets | 980 | 980 |
 
 One normal-speed run per build with automated inputs scheduled in wall time. Tick alignment varies between runs. The combined particle peak increased despite the smaller per-cast batches. No repeatable latency improvement is established. Profile overlapping lane warnings, shield arcs and hits separately before changing their schedules.
+
+## 0.60.0 • overlapping impacts
+
+A full uninterrupted hit sends 28 particles per eligible viewer. The previous schedule sent seven on alternate ticks. The current one sends four on every tick from zero through six. With three visible hits the maximum per viewer falls from 21 to 12 per tick. For five viewers with three eligible hits each, the impact-only ceiling falls from 105 to 60. The overall profiler peak includes other effects.
+
+The same three-hit cap now applies across both odd and even ages. Under sustained overlapping hits, some older or newer bursts can lose samples when more than three are in range. A viewer's own nearby hit takes priority. The effect does not queue delayed work. Neither damage checks nor shield timing depend on the particle budget.
+
+An additional Java-only stress run injected eight hits per tick for 600 ticks, cycling through 48 nearby targets and all seven authorities. Each of 48 simulated viewers checked the visible list every tick. Once all 48 were active, every viewer's own hit stayed first. The maximum was twelve calculated particle sends per viewer per tick. The pool expired after the final hits. This was a scheduling test, not a 48-client network test.
+
+| Combat window | 0.59.0 | 0.60.0 |
+| --- | ---: | ---: |
+| Sample ticks | 427 | 427 |
+| Plugin p95 in ms | 4.249 | 4.128 |
+| Plugin maximum in ms | 51.306 | 80.342 |
+| Server maximum in ms | 151.402 | 155.942 |
+| Peak particles per tick | 189 | 155 |
+| Impact packets | 980 | 980 |
+
+One five-client run per version, using the previous section's attack sequence. The observing fighter received 56, 84 and 56 hit points in the three windows and 26, zero and 26 shield arc points, matching the expected coordinates for each version. The combined peak varies with the overlap of other effects. The lower particle peak did not translate into a lower worst-case update in this sample.
