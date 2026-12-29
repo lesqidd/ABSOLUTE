@@ -97,8 +97,12 @@ final class Mechanics {
     static double practiceDamage(int points,double health){
         return Math.max(0,Math.min(Math.min(6,points),health-2));
     }
+    static final double HALF_LANE=1.15;
+    static double markerStart(int remaining){
+        return Math.floorMod(-remaining,8)*.5;
+    }
     static boolean lane(double forward, double sideways, double range) {
-        return forward>=0 && forward<=range && Math.abs(sideways)<=1.15;
+        return forward>=0 && forward<=range && Math.abs(sideways)<=HALF_LANE;
     }
     static boolean pulse(double distance, double feet, double radius) {
         return Math.abs(feet)<0.8 && Math.abs(distance-radius)<=0.6;

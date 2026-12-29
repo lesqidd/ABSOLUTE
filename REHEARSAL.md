@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.54.0 • End boss rehearsal
+# ABSOLUTE • 0.55.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -90,7 +90,7 @@ The plugin cancels dragon spawn events only in its own End stage. It does not re
 
 **Shield timing**
 
-Raise your shield before the white impact flash. Face within 60 degrees of the incoming Lance or Dominion beam. For a redirected Lance, face the beam coming out of the exit gate. A cyan arc, a shield sound and a prevented-damage message confirm a block. It prevents both the score and the opt-in hit for that fighter only. The beam continues down the lane. Side and rear hits still count. Shields do not stop Pulse, time echoes or Absolute Zero. Use the shelter rings for the finale.
+Raise your shield before the white impact flash. Face within 60 degrees of the incoming Lance or Dominion beam. For a redirected Lance, face the beam coming out of the exit gate. Moving gold marks trace the edges of the incoming lane, 1.15 blocks either side of its centre. They stop at impact. A cyan arc, a shield sound and a prevented-damage message confirm a block. It prevents both the score and the opt-in hit for that fighter only. The beam continues down the lane. Side and rear hits still count. Shields do not stop Pulse, time echoes or Absolute Zero. Use the shelter rings for the finale.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
@@ -385,7 +385,7 @@ At 20 TPS the awakening lasts 20 seconds. Watch from about eight blocks away, wi
 | 4–7 s | Fragments separate from the sword hand and accelerate into orbit |
 | 7–10 s | Threads spiral in. At 8 seconds the vessel rises four blocks over 36 ticks. The stones follow. The vessel holds at the peak for four ticks |
 | 10–14 s | The vessel lands at 11.7 seconds. The rings counter-rotate. At 12.3 seconds seven coloured rays with white tips extend from the shoulder shards |
-| 14–17 s | Crown and mantle assemble inside the seven rays. Watch from the front and side as the vessel turns |
+| 14–17 s | Six curved spans of light connect the seven tips from the centre outward. The outer spans retract first as the crown and mantle settle. Watch from the front and side as the vessel turns |
 | 17–20 s | The rays retract and the halo returns at 17.7 seconds. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. Neither wave deals damage. Combat starts at tick 400 |
 
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
@@ -402,7 +402,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.54.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.55.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

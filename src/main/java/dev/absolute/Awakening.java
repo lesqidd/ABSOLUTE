@@ -68,6 +68,20 @@ final class Awakening {
             base.y()+reach*Math.cos(bend),
             base.z()-.55*spread*u*u);
     }
+    // Trace the six spans from the centre outwards, then retract from the edges.
+    static int spanCount(int t,int span){
+        int layer=Math.min(Math.abs(span-2),Math.abs(span-3));
+        int age=Math.min(t-264,348-t)-layer*6;
+        return Math.clamp(age/3,0,4);
+    }
+    static Point spanPoint(Point left,Point right,int span,int sample){
+        double u=(sample+1)/5d;
+        if(span<3)u=1-u;
+        double bow=4*u*(1-u);
+        return new Point(left.x()+(right.x()-left.x())*u,
+            left.y()+(right.y()-left.y())*u+.22*bow,
+            left.z()+(right.z()-left.z())*u-.36*bow);
+    }
     static double wave(int t,int layer){
         double u=Math.clamp((t-358-8*layer)/32d,0,1);
         return .75+(10-3*layer)*(1-Math.pow(1-u,2));

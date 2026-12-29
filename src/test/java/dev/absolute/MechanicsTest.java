@@ -549,6 +549,28 @@ public class MechanicsTest {
             check(new Aftermath.Returns<Integer>(java.util.List.of()).next(active)==null);
             System.out.println("PASS: staged lab returns skip departures and reject late additions and repeats");
         }
+        for(int t=246;t<354;t+=3){
+            int total=0;
+            for(int i=0;i<6;i++){
+                int n=Awakening.spanCount(t,i);
+                check(n==Awakening.spanCount(t,5-i) && n>=0 && n<=4);
+                total+=n;
+                var a=Awakening.ray(t,i,4,Awakening.shard(t,i,0,false));
+                var b=Awakening.ray(t,i+1,4,Awakening.shard(t,i+1,0,false));
+                for(int k=0;k<n;k++){
+                    var v=Awakening.spanPoint(a,b,i,k);
+                    check(v.z()<0 && v.y()>0 && v.x()>=Math.min(a.x(),b.x()) && v.x()<=Math.max(a.x(),b.x()));
+                }
+            }
+            check(total<=24 && (t!=300 || total==24) && (t<348 || total==0));
+        }
+        System.out.println("PASS: mirrored crown spans, 24-point cap and retraction");
+        for(int t=1;t<=30;t++){
+            double offset=markerStart(t);
+            check(offset>=0 && offset<4 && markerStart(t-1)==(offset+.5)%4);
+            check(lane(offset,HALF_LANE,40) && !lane(offset,HALF_LANE+.01,40));
+        }
+        System.out.println("PASS: moving warning edges track lane width and direction");
         Aftermath scene=new Aftermath();
         int pillarsOut=0,landings=0,completions=0;
         for(int i=1;i<=200;i++){

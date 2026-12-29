@@ -1247,10 +1247,23 @@ public final class Absolute extends JavaPlugin implements Listener {
             Vector forward=flat(center),side=new Vector(forward.getZ(),0,-forward.getX());
             if(t>=246 && t<354){
                 Location feet=boss.getLocation();
+                Awakening.Point previous=null;
                 for(int i=0;i<7;i++){
                     var base=Awakening.shard(t,i,m.stability.stage().ordinal(),false);
                     for(int j=0;j<5;j++){
                         var ray=Awakening.ray(t,i,j,base);
+                        if(j==4){
+                            int count=i==0?0:Awakening.spanCount(t,i-1);
+                            for(int k=0;k<count;k++){
+                                var v=Awakening.spanPoint(previous,ray,i-1,k);
+                                Location link=feet.clone().add(side.getX()*v.x()+forward.getX()*v.z(),v.y(),
+                                    side.getZ()*v.x()+forward.getZ()*v.z());
+                                particles++;
+                                link.getWorld().spawnParticle(Particle.DUST,link,1,0,0,0,0,
+                                    k==count-1 && count<4?flare:ink[i<=3?i:i-1]);
+                            }
+                            previous=ray;
+                        }
                         Location point=feet.clone().add(side.getX()*ray.x()+forward.getX()*ray.z(),ray.y(),
                             side.getZ()*ray.x()+forward.getZ()*ray.z());
                         particles++;
@@ -3174,11 +3187,25 @@ public final class Absolute extends JavaPlugin implements Listener {
             double gateDistance;
             Attack incoming;
             boolean redirectedLance;
+            boolean energyLane(){
+                return direction!=null && (source==CastEffect.ENERGY || redirectedLance) && !echo && !comboCast;
+            }
+            void warningEdges(double reach,int remaining){
+                double dx=direction.getX(),dz=direction.getZ();
+                for(double d=Mechanics.markerStart(remaining);d<=reach;d+=4){
+                    for(int sign=-1;sign<=1;sign+=2){
+                        double offset=sign*Mechanics.HALF_LANE;
+                        Location edge=origin.clone().add(dx*d+dz*offset,.12,dz*d-dx*offset);
+                        if(!edge.isChunkLoaded() || !edge.getBlock().isPassable())continue;
+                        particles++;
+                        edge.getWorld().spawnParticle(Particle.DUST,edge,1,0,0,0,0,ink[0]);
+                    }
+                }
+            }
             boolean shieldBlock(Player fighter){
                 if(direction==null || !fighter.isBlocking())return false;
                 Vector look=flat(fighter.getLocation());
-                boolean energyLane=(source==CastEffect.ENERGY || redirectedLance) && !echo && !comboCast;
-                if(!Mechanics.shieldStops(true,energyLane,look.dot(direction)))return false;
+                if(!Mechanics.shieldStops(true,energyLane(),look.dot(direction)))return false;
                 Location centre=fighter.getEyeLocation().subtract(0,.35,0);
                 for(int i=-6;i<=6;i++){
                     double angle=i*Math.PI/18;
@@ -3257,6 +3284,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                         rifts(fire-t,reach);
                         if(t==fire)firedReach=reach;
                     }
+                    if(t<fire && energyLane())warningEdges(reach,fire-t);
                     if(pulse)ring(origin,t<fire?range:radius,t>=fire);
                     else for(int i=0;i<=reach;i++){
                         Location line=origin.clone().add(direction.clone().multiply(i));
