@@ -1831,15 +1831,16 @@ public final class Absolute extends JavaPlugin implements Listener {
             if(waiting)return;
             if(t==1)sound(Sound.BLOCK_BEACON_ACTIVATE);
             if(t==40)say("Vessel recognized.");
-            if(t>=40 && t<140 && t%2==0){
+            if(t>=40 && t<140){
+                int frame=Awakening.sampleTick(t);
+                World world=altar.getWorld();
                 for(int i=0;i<7;i++){
-                    int count=Awakening.strokeCount(t,i);
-                    for(int j=0;j<count;j++){
-                        var v=Awakening.rune(t,i,j);
-                        Location at=altar.clone().add(v.x(),v.y(),v.z());
+                    int count=Awakening.strokeCount(frame,i);
+                    for(int j=Awakening.firstIndex(t);j<count;j+=2){
+                        var v=Awakening.rune(frame,i,j);
                         particles++;
-                        at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
-                            count<18 && j==count-1?flare:ink[i]);
+                        world.spawnParticle(Particle.DUST,altar.getX()+v.x(),altar.getY()+v.y(),altar.getZ()+v.z(),
+                            1,0,0,0,0,count<18 && j==count-1?flare:ink[i]);
                     }
                 }
             }
@@ -1900,18 +1901,20 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
             if(t==358)sound(Sound.BLOCK_BEACON_POWER_SELECT);
-            if(t>=358 && t<400 && t%2==0){
+            if(t>=358 && t<400){
+                int frame=Awakening.sampleTick(t);
+                World world=altar.getWorld();
                 for(int layer=0;layer<2;layer++){
-                    int age=t-358-layer*8;
+                    int age=frame-358-layer*8;
                     if(age<0 || age>32)continue;
-                    double r=Awakening.wave(t,layer);
-                    int samples=layer==0?56:28;
-                    for(int j=0;j<samples;j++){
+                    double r=Awakening.wave(frame,layer);
+                    double y=altar.getY()+.13+.6*Math.sin(age*Math.PI/32);
+                    int samples=Awakening.waveSamples(layer);
+                    for(int j=Awakening.firstIndex(t);j<samples;j+=2){
                         double a=2*Math.PI*j/samples;
-                        Location at=altar.clone().add(r*Math.cos(a),.13+.6*Math.sin(age*Math.PI/32),r*Math.sin(a));
                         particles++;
-                        at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
-                            layer==0?ink[j/8]:flare);
+                        world.spawnParticle(Particle.DUST,altar.getX()+r*Math.cos(a),y,altar.getZ()+r*Math.sin(a),
+                            1,0,0,0,0,layer==0?ink[j/8]:flare);
                     }
                 }
             }

@@ -661,6 +661,34 @@ public class MechanicsTest {
             for(int t=358;t<400;t++)check(Awakening.wave(t+1,layer)>=Awakening.wave(t,layer));
             check(Awakening.wave(400,layer)==10.75-3*layer);
         }
+        int glyphPeak=0,wavePeak=0,waveTotal=0;
+        for(int frame=40;frame<400;frame+=2){
+            int[] load=new int[2];
+            for(int i=0;i<7;i++){
+                int age=frame-358-i*8;
+                int size=frame<140?Awakening.strokeCount(frame,i):
+                    i<2 && age>=0 && age<=32?Awakening.waveSamples(i):0;
+                boolean[] seen=new boolean[size];
+                for(int half=0;half<2;half++){
+                    check(Awakening.sampleTick(frame+half)==frame);
+                    for(int j=Awakening.firstIndex(frame+half);j<size;j+=2){
+                        check(!seen[j]);
+                        seen[j]=true;
+                        load[half]++;
+                    }
+                    if(half==0 && size>0 && size<18)check(seen[size-1]);
+                }
+                for(boolean emitted:seen)check(emitted);
+            }
+            check(load[0]==load[1]);
+            if(frame<140)glyphPeak=Math.max(glyphPeak,load[0]);
+            else{
+                wavePeak=Math.max(wavePeak,load[0]);
+                waveTotal+=load[0]+load[1];
+            }
+        }
+        check(glyphPeak==63 && wavePeak==42 && waveTotal==1428);
+        System.out.println("PASS: paired glyph and wave ticks preserve every point and leading stroke tip");
         System.out.println("PASS: delayed wave fronts, monotonic travel and final radius");
         check(Axiom.state(79,100,-1)==Axiom.RESONATING && Axiom.state(80,100,-1)==Axiom.FRAGMENTED);
         check(Axiom.state(339,100,-1)==Axiom.FRAGMENTED && Axiom.state(340,100,-1)==Axiom.AWAKENED);

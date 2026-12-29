@@ -497,3 +497,12 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Two Lances and Dominion produced 980 impact packets and fighter HP of 14, 2, 2 and 20. All five returned to their starting blocks. The observer counted zero remaining item displays after reset.
 - Awakening averaged 20.00 TPS over 438 ticks with plugin p95/max 17.075/157.154 ms and server maximum 198.624 ms. Eight awakening updates exceeded 50 ms. Combat averaged 19.92 TPS over 425 ticks with plugin p95/max 9.539/95.612 ms and server maximum 359.124 ms. Investigate spikes before live use.
 - Independent review and human in-game pack testing remain pending. Production remains disabled.
+
+## 0.58.0 — Staggered glyphs and waves
+
+- Glyphs and shockwaves now draw odd sample indices on the scheduled tick and even indices one tick later at the same frame coordinates. The white stroke tip keeps its original timing. The final wave completes at tick 399 before combat begins. Both loops use world coordinates directly, removing 6,370 temporary Location clones per full awakening.
+- Simulation — 63 Java 21 check groups passed. Every scheduled index appears exactly once per pair. Glyph peak falls from 126 to 63 and overlapping wave peak from 84 to 42 emissions per tick for those effects alone.
+- Build — the Gradle wrapper could not fetch its distribution. Compiled from source into an empty directory with JDK 21 against cached Paper libraries, ran MechanicsTest and AxiomPack, decoded the audio and verified every pack entry against the prior release. The Gradle clean build remains unverified on this version.
+- Server — isolated Paper 1.21.11 build 133 at normal speed. Awakening peaked at 120 particles and 131 displays. Plugin p95/max were 7.005/44.035 ms with server maximum 68.909 ms. Combat averaged 20.00 TPS over 429 ticks with plugin p95/max 4.974/54.579 ms and server maximum 160.839 ms. See PERFORMANCE.md for limitations.
+- Automated clients — one vessel and four fighters. One observer received every expected glyph and wave position. Two Lances and Dominion yielded 980 impact packets. Fighter HP ended at 14, 2, 2 and 20. All five returned to their original positions and zero item displays remained in the observer's view.
+- Independent review and human pack testing remain pending. Production remains disabled.

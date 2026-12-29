@@ -175,3 +175,20 @@ During a 1,150-tick sample of survival, the server averaged 20.00 TPS. Server p9
 ## 0.53.0 • mixed damage modes
 
 One normal-speed 1,132-tick survival sample with eight automated fighters on the End stage averaged 20.00 TPS. Server p95 and maximum were 11.122 and 216.718 ms. Plugin p95 and maximum were 3.205 and 83.623 ms. The plugin reported slow updates at finale elapsed ticks 673 and 1063. Both preceded the first exposed fighter taking damage. The slowest fighter return took 19.556 ms and the vessel and cleanup took 13.762 ms. No client frame timings were collected.
+
+## 0.58.0 • paired particle ticks
+
+For each two-tick frame, the server sends alternating glyph and wave points on successive ticks. The full sequence still has 4,942 glyph samples and 1,428 wave samples. The busiest pair now splits 63 + 63 glyph points or 42 + 42 wave points. Orbital shards, pillars, halo and other concurrent effects also contribute to profiler peaks. This scheduling change does not reduce overall packet volume.
+
+Fresh isolated Paper 1.21.11 build 133, Java 21, three active processors, 1,400 MiB heap, one vessel and four automated fighters at normal speed. A fighter recorded world particle coordinates. Comparing the received multiset against the original full frames at the stage altar to five decimal places matched all 6,370 expected points including repeats. This checks delivery, not rendering or exact arrival time.
+
+| Awakening window | 0.57.0 | 0.58.0 |
+| --- | ---: | ---: |
+| Sample ticks | 438 | 438 |
+| Peak particles per tick | 162 | 120 |
+| Peak displays | 131 | 131 |
+| Plugin p95 in ms | 17.075 | 7.005 |
+| Plugin maximum in ms | 157.154 | 44.035 |
+| Server maximum in ms | 198.624 | 68.909 |
+
+Each column represents one run. Cold starts, CPU scheduling and garbage collection can affect latency. These observations do not establish a repeatable timing improvement. Server ticks still exceeded 50 ms.

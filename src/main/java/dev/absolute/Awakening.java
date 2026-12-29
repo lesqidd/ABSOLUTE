@@ -23,6 +23,10 @@ final class Awakening {
             for(int k=1;k<d.length;k++)d[k]=d[k-1]+Math.hypot(p[k*2]-p[k*2-2],p[k*2+1]-p[k*2-1]);
         }
     }
+    // Keep one geometry sample for both halves. Odd indices include the stroke tip.
+    static int sampleTick(int tick){return tick & ~1;}
+    static int firstIndex(int tick){return 1-(tick & 1);}
+    static int waveSamples(int layer){return layer==0?56:28;}
     static int strokeCount(int t,int i){
         int age=t-40-6*i;
         return age<0 || t>=140?0:Math.min(18,(age+2)*2);

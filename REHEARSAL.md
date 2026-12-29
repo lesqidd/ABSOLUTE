@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.57.0 • End boss rehearsal
+# ABSOLUTE • 0.58.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -390,6 +390,8 @@ At 20 TPS the awakening lasts 20 seconds. Watch from about eight blocks away, wi
 | 14–17 s | Six curved spans of light connect the seven tips from the centre outward. The outer spans retract first as the crown and mantle settle. Watch from the front and side as the vessel turns |
 | 17–20 s | The rays retract and the halo returns at 17.7 seconds. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. From 18.5 seconds, the seven End court paths and crowns flash gold in turn for half a second. These are temporary display effects. Neither wave deals damage. Combat starts at tick 400 |
 
+Glyphs and waves draw alternating points on consecutive ticks. In a client rehearsal, check the white leading spark on each unfinished glyph and watch both waves for gaps from a side view.
+
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
 
 ## The Absolute Form
@@ -404,7 +406,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.57.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.58.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
