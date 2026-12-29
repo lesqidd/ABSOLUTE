@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.55.0 • End boss rehearsal
+# ABSOLUTE • 0.56.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -87,6 +87,8 @@ The plugin cancels dragon spawn events only in its own End stage. It does not re
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. Stand still on level ground for the 20-second intro. Leave six blocks of air above the floor. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
+
+Scored ability impacts open with three white sparks, show the authority colour and shrink to embers over six ticks. Shielded hits use their own cyan arc.
 
 **Shield timing**
 
@@ -383,10 +385,10 @@ At 20 TPS the awakening lasts 20 seconds. Watch from about eight blocks away, wi
 | 0–2 s | Opening cue with the floor clear |
 | 2–4 s | Seven coloured symbols draw in sequence, one every six ticks |
 | 4–7 s | Fragments separate from the sword hand and accelerate into orbit |
-| 7–10 s | Threads spiral in. At 8 seconds the vessel rises four blocks over 36 ticks. The stones follow. The vessel holds at the peak for four ticks |
+| 7–10 s | Seven strands spiral from the floor toward the vessel. Each has a bright head and two smaller trailing sparks. At 8 seconds the vessel rises four blocks over 36 ticks. The stones follow. The vessel holds at the peak for four ticks |
 | 10–14 s | The vessel lands at 11.7 seconds. The rings counter-rotate. At 12.3 seconds seven coloured rays with white tips extend from the shoulder shards |
 | 14–17 s | Six curved spans of light connect the seven tips from the centre outward. The outer spans retract first as the crown and mantle settle. Watch from the front and side as the vessel turns |
-| 17–20 s | The rays retract and the halo returns at 17.7 seconds. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. Neither wave deals damage. Combat starts at tick 400 |
+| 17–20 s | The rays retract and the halo returns at 17.7 seconds. Two visual waves leave the altar at 17.9 and 18.3 seconds. They reach 10.75 and 7.75 blocks. From 18.5 seconds, the seven End court paths and crowns flash gold in turn for half a second. These are temporary display effects. Neither wave deals damage. Combat starts at tick 400 |
 
 A blocked column skips the lift and keeps the ground effects. If you reset while airborne, the plugin attempts to return you to the takeoff point if it is still safe. It does not grant flight or disable gravity. The lift uses server teleports, so test with your movement and protection plugins before a group rehearsal.
 
@@ -402,7 +404,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.55.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.56.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

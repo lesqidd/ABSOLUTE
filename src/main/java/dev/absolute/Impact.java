@@ -32,6 +32,10 @@ final class Impact {
         return near;
     }
     boolean empty(){return active.isEmpty();}
+    static int flash(int age,int index){
+        if(age==0 && index%3==0)return 0;
+        return age>=LIFE?2:1;
+    }
     static int ringSamples(double radius){
         return radius>=4?48:Math.max(12,4*(int)Math.ceil(radius*3));
     }

@@ -82,6 +82,19 @@ final class Awakening {
             left.y()+(right.y()-left.y())*u+.22*bow,
             left.z()+(right.z()-left.z())*u-.36*bow);
     }
+    // Each tail stops at its own launch point instead of wrapping to the previous cycle.
+    static double strand(int t,int i,int tail){
+        return (Math.floorMod(t-140+5*i,36)-2*tail)/35d;
+    }
+    static Point thread(int i,double u,double dx,double height,double dz){
+        double bend=smooth(u),angle=i*2*Math.PI/7+u*u*Math.PI;
+        double r=Axiom.threadRadius(u);
+        return new Point(dx*bend+r*Math.cos(angle),.1+height*u,dz*bend+r*Math.sin(angle));
+    }
+    static int courtBeat(int t,int i){
+        int age=t-370-2*i;
+        return age==0?1:age==10?-1:0;
+    }
     static double wave(int t,int layer){
         double u=Math.clamp((t-358-8*layer)/32d,0,1);
         return .75+(10-3*layer)*(1-Math.pow(1-u,2));

@@ -1367,8 +1367,14 @@ public final class Absolute extends JavaPlugin implements Listener {
                 for(var hit:impacts.visible(viewer.getUniqueId(),here.getX(),here.getY(),here.getZ(),t)){
                     for(int j=0;j<Impact.POINTS;j++){
                         var offset=Impact.point(hit.school(),t-hit.tick(),j);
+                        int school=hit.school().ordinal();
+                        var dust=switch(Impact.flash(t-hit.tick(),j)){
+                            case 0 -> flare;
+                            case 2 -> embers[school];
+                            default -> ink[school];
+                        };
                         viewer.spawnParticle(Particle.DUST,hit.x()+offset.x(),hit.y()+offset.y(),hit.z()+offset.z(),
-                            1,0,0,0,0,ink[hit.school().ordinal()]);
+                            1,0,0,0,0,dust);
                         particles++;impactPackets++;
                     }
                 }
@@ -1778,14 +1784,15 @@ public final class Absolute extends JavaPlugin implements Listener {
         void weave(int t){
             Location top=boss.getLocation();
             double height=top.getY()-altar.getY()+1.3;
-            for(int i=0;i<7;i++){
-                double u=((t-140+5*i)%36)/36d;
-                double a=i*2*Math.PI/7+u*u*Math.PI;
-                double r=Axiom.threadRadius(u);
-                Location at=altar.clone().add(r*Math.cos(a),.1+height*u,r*Math.sin(a));
+            double dx=top.getX()-altar.getX(),dz=top.getZ()-altar.getZ();
+            for(int i=0;i<7;i++)for(int k=0;k<3;k++){
+                double u=Awakening.strand(t,i,k);
+                if(u<0)break;
+                var v=Awakening.thread(i,u,dx,height,dz);
+                Location at=altar.clone().add(v.x(),v.y(),v.z());
                 particles++;
                 at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,
-                    new Particle.DustOptions(Color.fromRGB(palette[i]),1.15f));
+                    k==0?shardDust[i]:k==1?ink[i]:embers[i]);
             }
         }
         final Location[] stoneBases=new Location[7];
@@ -1886,6 +1893,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                 say(m.pillars.instruction());
             }
             if(t>=400&&!m.finale.active())pillarTick(t);
+            if(endTrial && t>=370 && t<=392 && t%2==0){
+                for(int i=0;i<7;i++){
+                    int beat=Awakening.courtBeat(t,i);
+                    if(beat!=0)lightCourt(i,beat>0?Pillars.State.CHARGING:Pillars.State.IDLE);
+                }
+            }
             if(t==358)sound(Sound.BLOCK_BEACON_POWER_SELECT);
             if(t>=358 && t<400 && t%2==0){
                 for(int layer=0;layer<2;layer++){
@@ -2000,6 +2013,8 @@ public final class Absolute extends JavaPlugin implements Listener {
         final Particle.DustOptions flare=new Particle.DustOptions(Color.WHITE,1.35f);
         final Particle.DustOptions[] ink=Arrays.stream(Awakening.TINT)
             .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.06f)).toArray(Particle.DustOptions[]::new);
+        final Particle.DustOptions[] embers=Arrays.stream(Awakening.TINT)
+            .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),.58f)).toArray(Particle.DustOptions[]::new);
         final Particle.DustOptions[] shardDust=java.util.stream.IntStream.concat(Arrays.stream(palette),java.util.stream.IntStream.of(0xff2845))
             .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.2f)).toArray(Particle.DustOptions[]::new);
         Location shardAt(int t,int i,int drift){

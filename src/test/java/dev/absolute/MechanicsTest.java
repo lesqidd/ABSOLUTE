@@ -571,6 +571,27 @@ public class MechanicsTest {
             check(lane(offset,HALF_LANE,40) && !lane(offset,HALF_LANE+.01,40));
         }
         System.out.println("PASS: moving warning edges track lane width and direction");
+        for(int i=0;i<7;i++){
+            int lit=0,off=0;
+            for(int t=140;t<400;t++){
+                double u=Awakening.strand(t,i,0);
+                check(u>=0 && u<=1 && Awakening.strand(t,i,2)<u);
+                var v=Awakening.thread(i,u,2,5.3,-1);
+                if(u==0)check(Math.abs(Math.hypot(v.x(),v.z())-3)<1e-8 && Awakening.strand(t,i,1)<0);
+                if(u==1)check(Math.abs(Math.hypot(v.x()-2,v.z()+1)-.7)<1e-8);
+                if(Awakening.courtBeat(t,i)==1)lit=t;
+                if(Awakening.courtBeat(t,i)==-1)off=t;
+            }
+            check(lit==370+2*i && off-lit==10 && off<400);
+        }
+        System.out.println("PASS: aura launch, moving vessel endpoints and court reset before combat");
+        int flashes=0;
+        for(int j=0;j<Impact.POINTS;j++){
+            if(Impact.flash(0,j)==0)flashes++;
+            check(Impact.flash(2,j)==1 && Impact.flash(4,j)==1 && Impact.flash(6,j)==2);
+        }
+        check(flashes==3);
+        System.out.println("PASS: three white impact accents and a tapered final frame");
         Aftermath scene=new Aftermath();
         int pillarsOut=0,landings=0,completions=0;
         for(int i=1;i<=200;i++){
