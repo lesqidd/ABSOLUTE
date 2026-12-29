@@ -506,3 +506,13 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 - Server — isolated Paper 1.21.11 build 133 at normal speed. Awakening peaked at 120 particles and 131 displays. Plugin p95/max were 7.005/44.035 ms with server maximum 68.909 ms. Combat averaged 20.00 TPS over 429 ticks with plugin p95/max 4.974/54.579 ms and server maximum 160.839 ms. See PERFORMANCE.md for limitations.
 - Automated clients — one vessel and four fighters. One observer received every expected glyph and wave position. Two Lances and Dominion yielded 980 impact packets. Fighter HP ended at 14, 2, 2 and 20. All five returned to their original positions and zero item displays remained in the observer's view.
 - Independent review and human pack testing remain pending. Production remains disabled.
+
+## 0.59.0 — Combat effects
+
+- All seven cast shapes alternate nine of their eighteen points every tick for twelve ticks. Every pair covers all indices. Space, Dimensions and Causality show both sides each tick. The cached points use the current age and the original cast direction. The last Energy points still converge at tick twelve.
+- Cast visuals reuse immutable points and dust settings. Straight beams draw from numeric coordinates. Moving lane markers share one scratch location per warning update. The damage, cover and shield rules are unchanged.
+- Simulation — 64 check groups passed. An additional comparison of the compiled 0.58.0 and 0.59.0 geometry functions produced identical coordinates for 1,638 combinations of school, age and index. Which samples are shown each tick has changed.
+- Build — the Gradle wrapper could not download its distribution. A clean JDK 21 compilation against the cached Paper libraries, MechanicsTest, AxiomPack and direct packaging completed. Resource pack entries matched the previous version. Gradle verification remains pending.
+- Server — isolated Paper 1.21.11 build 133. Combat took 427 ticks with plugin p95/max 4.249/51.306 ms and server maximum 151.402 ms. Combined combat particle peak rose to 189 from 148. Awakening retained its 120 peak, with updates above 50 ms at ticks 1, 80 and 400. See PERFORMANCE.md for the comparison.
+- Automated clients — one vessel and four fighters. A fighter received all 108 expected Energy samples on each of two Lances and Dominion. Both Lances showed 66 markers per lane edge. Fighters one and four blocked the first Lance and Dominion. Final HP was 14, 2, 2 and 20 with 980 impact packets. All five returned to their starting positions and the observer tracked zero remaining item displays. All 6,370 expected awakening glyph and wave points matched.
+- Independent review and human visual testing remain pending. Production remains disabled.

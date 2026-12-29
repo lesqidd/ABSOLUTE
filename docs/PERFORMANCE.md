@@ -192,3 +192,20 @@ Fresh isolated Paper 1.21.11 build 133, Java 21, three active processors, 1,400 
 | Server maximum in ms | 198.624 | 68.909 |
 
 Each column represents one run. Cold starts, CPU scheduling and garbage collection can affect latency. These observations do not establish a repeatable timing improvement. Server ticks still exceeded 50 ms.
+
+## 0.59.0 • combat effects
+
+A complete cast previously sent 18 points every second tick for six frames. It now sends nine each tick for twelve frames. Both schedules send 108 points. Each adjacent pair of points contributes one sample per tick, with alternating sides. The renderer caches local geometry for all seven schools and reuses the heading captured at cast time. This removes the per-sample location and two vector clones from the cast loop. Straight beam points use numeric world coordinates. The warning still checks loaded chunks and passable blocks at the original lane edges.
+
+To repeat the connected check, use the same four fighters as 0.58.0. Put the vessel at (256.5, 81, 0.5) facing positive Z. Place the fighters 6, 8, 10 and 12 blocks down the lane. Face fighters one and four toward the vessel and fighter two away. Raise shields on one, two and four for the first Lance and Dominion, lowering them for the second Lance. Opt the first three into rehearsal damage. Capture particle coordinates on one fighter and compare each cast separately, including duplicate positions at convergence.
+
+| Combat window | 0.58.0 | 0.59.0 |
+| --- | ---: | ---: |
+| Sample ticks | 429 | 427 |
+| Plugin p95 in ms | 4.974 | 4.249 |
+| Plugin maximum in ms | 54.579 | 51.306 |
+| Server maximum in ms | 160.839 | 151.402 |
+| Peak particles per tick | 148 | 189 |
+| Impact packets | 980 | 980 |
+
+One normal-speed run per build with automated inputs scheduled in wall time. Tick alignment varies between runs. The combined particle peak increased despite the smaller per-cast batches. No repeatable latency improvement is established. Profile overlapping lane warnings, shield arcs and hits separately before changing their schedules.

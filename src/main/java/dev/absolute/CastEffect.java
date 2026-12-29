@@ -6,7 +6,15 @@ enum CastEffect {
     record Point(double side,double height,double forward){}
     String key(){return name().toLowerCase(java.util.Locale.ROOT);}
     static CastEffect of(Mechanics.Skill skill){return values()[skill.ordinal()/4];}
-    Point point(int i,int age){
+    // Alternate the first side of each pair so both halves of a gate show every tick.
+    static int sampleIndex(int pair,int age){return 2*pair+((pair+age)&1);}
+    private static final Point[][][] frames=new Point[values().length][TICKS+1][POINTS];
+    static {
+        for(CastEffect fx:values())for(int age=0;age<=TICKS;age++)
+            for(int i=0;i<POINTS;i++)frames[fx.ordinal()][age][i]=fx.compute(i,age);
+    }
+    Point point(int i,int age){return frames[ordinal()][age][i];}
+    private Point compute(int i,int age){
         double u=Mechanics.smooth(age/(double)TICKS);
         double a=2*Math.PI*i/POINTS;
         double x=Math.cos(a),y=Math.sin(a);

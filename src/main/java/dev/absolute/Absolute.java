@@ -2082,13 +2082,16 @@ public final class Absolute extends JavaPlugin implements Listener {
         CastEffect effect;
         int effectStart,lastCue=-100;
         Location castSite;
+        Vector castForward;
+        final Particle.DustOptions[] castDust=Arrays.stream(Awakening.TINT)
+            .mapToObj(c->new Particle.DustOptions(Color.fromRGB(c),1.1f)).toArray(Particle.DustOptions[]::new);
         boolean beginSkill(Skill skill){
             if(!m.cast(skill))return false;
             signal(CastEffect.of(skill));
             return true;
         }
         void signal(CastEffect kind){
-            effect=kind;effectStart=m.tick();castSite=boss.getLocation();
+            effect=kind;effectStart=m.tick();castSite=boss.getLocation();castForward=flat(castSite);
             // Keep a single short visual and allow at most two overlapping cast sounds.
             if(effectStart-lastCue<11)return;
             lastCue=effectStart;
@@ -2108,14 +2111,17 @@ public final class Absolute extends JavaPlugin implements Listener {
             int age=t-effectStart;
             if(age>CastEffect.TICKS || m.finale.intro(t) || m.finale.locked(t)
                     || castSite.getWorld()!=boss.getWorld()){effect=null;return;}
-            if(age%2!=0)return;
-            Vector f=flat(castSite),side=new Vector(f.getZ(),0,-f.getX());
-            var dust=new Particle.DustOptions(Color.fromRGB(palette[effect.ordinal()]),1.1f);
-            for(int i=0;i<CastEffect.POINTS;i++){
-                var point=effect.point(i,age);
-                Location at=castSite.clone().add(side.clone().multiply(point.side()))
-                    .add(f.clone().multiply(point.forward())).add(0,point.height(),0);
-                particles++;at.getWorld().spawnParticle(Particle.DUST,at,1,0,0,0,0,dust);
+            if(age<1)return;
+            double dx=castForward.getX(),dz=castForward.getZ();
+            World world=castSite.getWorld();
+            var dust=castDust[effect.ordinal()];
+            for(int pair=0;pair<CastEffect.POINTS/2;pair++){
+                var point=effect.point(CastEffect.sampleIndex(pair,age),age);
+                particles++;
+                world.spawnParticle(Particle.DUST,
+                    castSite.getX()+dz*point.side()+dx*point.forward(),
+                    castSite.getY()+point.height(),
+                    castSite.getZ()-dx*point.side()+dz*point.forward(),1,0,0,0,0,dust);
             }
         }
         void cue(String key,Sound fallback){
@@ -3217,10 +3223,11 @@ public final class Absolute extends JavaPlugin implements Listener {
             }
             void warningEdges(double reach,int remaining){
                 double dx=direction.getX(),dz=direction.getZ();
+                Location edge=origin.clone();
                 for(double d=Mechanics.markerStart(remaining);d<=reach;d+=4){
                     for(int sign=-1;sign<=1;sign+=2){
                         double offset=sign*Mechanics.HALF_LANE;
-                        Location edge=origin.clone().add(dx*d+dz*offset,.12,dz*d-dx*offset);
+                        edge.set(origin.getX()+dx*d+dz*offset,origin.getY()+.12,origin.getZ()+dz*d-dx*offset);
                         if(!edge.isChunkLoaded() || !edge.getBlock().isPassable())continue;
                         particles++;
                         edge.getWorld().spawnParticle(Particle.DUST,edge,1,0,0,0,0,ink[0]);
@@ -3311,12 +3318,17 @@ public final class Absolute extends JavaPlugin implements Listener {
                     }
                     if(t<fire && energyLane())warningEdges(reach,fire-t);
                     if(pulse)ring(origin,t<fire?range:radius,t>=fire);
-                    else for(int i=0;i<=reach;i++){
-                        Location line=origin.clone().add(direction.clone().multiply(i));
-                        if(range==35){
-                            dot(line.clone().add(0,.1,0),t>=fire);
-                            if(t>=fire)dot(line.clone().add(0,1.5+.5*Math.sin(i),0),true);
-                        }else dot(line.add(0,1,0),t>=fire);
+                    else{
+                        World world=origin.getWorld();
+                        for(int i=0;i<=reach;i++){
+                            double x=origin.getX()+direction.getX()*i;
+                            double y=origin.getY()+direction.getY()*i;
+                            double z=origin.getZ()+direction.getZ()*i;
+                            if(range==35){
+                                dot(world,x,y+.1,z,t>=fire);
+                                if(t>=fire)dot(world,x,y+1.5+.5*Math.sin(i),z,true);
+                            }else dot(world,x,y+1,z,t>=fire);
+                        }
                     }
                 }
                 if(t<fire)return false;
@@ -3378,6 +3390,9 @@ public final class Absolute extends JavaPlugin implements Listener {
     private final Particle.DustOptions whiteDust=new Particle.DustOptions(Color.WHITE,1.5f);
     private final Particle.DustOptions violetDust=new Particle.DustOptions(Color.fromRGB(201,174,255),1f);
     void dot(Location l,boolean active){
-        particles++;l.getWorld().spawnParticle(Particle.DUST,l,1,0,0,0,0,active?whiteDust:violetDust);
+        dot(l.getWorld(),l.getX(),l.getY(),l.getZ(),active);
+    }
+    void dot(World world,double x,double y,double z,boolean active){
+        particles++;world.spawnParticle(Particle.DUST,x,y,z,1,0,0,0,0,active?whiteDust:violetDust);
     }
 }

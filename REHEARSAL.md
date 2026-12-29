@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.58.0 • End boss rehearsal
+# ABSOLUTE • 0.59.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -406,7 +406,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.58.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.59.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|
@@ -418,7 +418,7 @@ Install the 0.58.0 Absolute-Shards.zip on each participating client, set custom-
 | 6 | Dimensions | Receding bursts of air | Violet twin spirals |
 | 7 | Causality | Reversed impact and metal strike | Red crossing lines |
 
-The effect marks an accepted cast. An interrupted ability can still fail after that cue. Damage warnings and safe areas retain their original timing and colours. A new cast replaces the previous shape. Sounds are spaced at least 11 ticks apart. For a full test use free practice in the Null Realm, where Dimensions is available. Regenerate only these effects with python3 src/pack/audio/render.py --casts-only.
+The effect marks an accepted cast. Each complete cast draws nine points per tick for twelve ticks. Try turning immediately after casting. The shape should stay aligned with the original aim. Watch both edges of Space and both spirals of Dimensions for gaps. An interrupted ability can still fail after that cue. Damage warnings and safe areas retain their original timing and colours. A new cast replaces the previous shape. Sounds are spaced at least 11 ticks apart. For a full test use free practice in the Null Realm, where Dimensions is available. Regenerate only these effects with python3 src/pack/audio/render.py --casts-only.
 
 ## The Null Realm crossing
 

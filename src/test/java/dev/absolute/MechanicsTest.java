@@ -742,6 +742,27 @@ public class MechanicsTest {
             }
         }
         System.out.println("PASS: seven cast shapes, ability mapping and visual bounds");
+        for(CastEffect fx:CastEffect.values()){
+            int emitted=0;
+            for(int age=1;age<=CastEffect.TICKS;age+=2){
+                boolean[] seen=new boolean[CastEffect.POINTS];
+                for(int t=age;t<=age+1;t++){
+                    int left=0;
+                    for(int pair=0;pair<CastEffect.POINTS/2;pair++){
+                        int i=CastEffect.sampleIndex(pair,t);
+                        check(i/2==pair && !seen[i]);
+                        seen[i]=true;
+                        if(i%2==0)left++;
+                        check(fx.point(i,t)==fx.point(i,t));
+                        emitted++;
+                    }
+                    check(left==4 || left==5);
+                }
+                for(boolean hit:seen)check(hit);
+            }
+            check(emitted==108);
+        }
+        System.out.println("PASS: every school draws both sides every tick and all 18 indices per pair");
         {
             HitTotals totals=new HitTotals();
             totals.record(20,18,4,0);
