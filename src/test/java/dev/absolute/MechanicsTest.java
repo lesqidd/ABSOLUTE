@@ -797,6 +797,10 @@ public class MechanicsTest {
         check(new Mechanics().hp()==800 && new Mechanics().stability.value()==100);
         check(force(0,7)==0 && force(7.1,7)==0 && force(7,7)==.34);
         check(force(1,7)>0 && force(1,7)<force(3,7));
+        check(shieldStops(true,true,-1) && shieldStops(true,true,-.5));
+        check(!shieldStops(true,true,-.499) && !shieldStops(true,true,0) && !shieldStops(true,true,1));
+        check(!shieldStops(false,true,-1) && !shieldStops(true,false,-1));
+        System.out.println("PASS: shield facing, inclusive 60 degree edge, lowered shield and excluded attacks");
         check(front(.5,1) && !front(.49,1) && !front(-1,1) && !front(0,0));
         Mechanics g=new Mechanics();
         g.awaken();

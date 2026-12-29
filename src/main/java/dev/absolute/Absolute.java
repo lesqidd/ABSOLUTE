@@ -338,10 +338,12 @@ public final class Absolute extends JavaPlugin implements Listener {
                     if(++ticks>600 || pending.isCompletedExceptionally()){finish(false);return;}
                     if(!pending.isDone())return;
                     long loaded=System.nanoTime();
-                    boolean valid=realm.checksLoaded() && realm.verify();
+                    boolean resident=realm.checksLoaded();
+                    // Earlier chunks may unload before the final request completes. Verify the actual blocks.
+                    boolean valid=realm.verify();
                     getLogger().info(String.format(Locale.ROOT,
-                        "End preparation • open %.3f ms, chunk wait %.3f ms, verify %.3f ms, valid %s",
-                        (opened-start)/1e6,(loaded-opened)/1e6,(System.nanoTime()-loaded)/1e6,valid));
+                        "End preparation • open %.3f ms, chunk wait %.3f ms, verify %.3f ms, resident %s, valid %s",
+                        (opened-start)/1e6,(loaded-opened)/1e6,(System.nanoTime()-loaded)/1e6,resident,valid));
                     finish(valid);
                 }catch(RuntimeException ex){
                     getLogger().log(java.util.logging.Level.WARNING,"End preparation failed",ex);
@@ -1359,6 +1361,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                 }
             }
         }
+        final Particle.DustOptions guardInk=new Particle.DustOptions(Color.fromRGB(0x65e7ff),1.15f);
         void score(Player p,int amount){score(p,amount,null);}
         void score(Player p,int amount,CastEffect source){
             if(sheltered(p)){p.sendActionBar(Component.text("Sheltered • "+amount+" prevented"));return;}
@@ -2233,6 +2236,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                     incoming.gateDistance=d;
                     Attack outgoing=new Attack(exit,exitDirection,m.tick()+30,24);
                     outgoing.source=CastEffect.SPACE;outgoing.incoming=incoming;
+                    outgoing.redirectedLance=true;
                     attacks.add(incoming);
                     attacks.add(outgoing);
                     entry=null;exit=null;return;
@@ -3169,6 +3173,24 @@ public final class Absolute extends JavaPlugin implements Listener {
             Set<Player> hit=new HashSet<>();
             double gateDistance;
             Attack incoming;
+            boolean redirectedLance;
+            boolean shieldBlock(Player fighter){
+                if(direction==null || !fighter.isBlocking())return false;
+                Vector look=flat(fighter.getLocation());
+                boolean energyLane=(source==CastEffect.ENERGY || redirectedLance) && !echo && !comboCast;
+                if(!Mechanics.shieldStops(true,energyLane,look.dot(direction)))return false;
+                Location centre=fighter.getEyeLocation().subtract(0,.35,0);
+                for(int i=-6;i<=6;i++){
+                    double angle=i*Math.PI/18;
+                    Location point=centre.clone().add(look.clone().rotateAroundY(angle).multiply(.86));
+                    point.add(0,.15*Math.cos(3*angle),0);
+                    point.getWorld().spawnParticle(Particle.DUST,point,1,0,0,0,0,i%3==0?flare:guardInk);
+                    particles++;
+                }
+                centre.getWorld().playSound(centre,Sound.ITEM_SHIELD_BLOCK,SoundCategory.PLAYERS,.65f,1.18f);
+                fighter.sendActionBar(Component.text("Shield block • "+damage+" prevented"));
+                return true;
+            }
             boolean blocked;
             int damage=6;
             CastEffect source=CastEffect.ENERGY;
@@ -3254,7 +3276,7 @@ public final class Absolute extends JavaPlugin implements Listener {
                         double length=v.length();
                         if(length>.001 && clearDistance(origin,v.clone().normalize(),length)<length)continue;
                     }
-                    if(inside && hit.add(p))score(p,echo?3:(pulse?5:damage),source);
+                    if(inside && hit.add(p) && !shieldBlock(p))score(p,echo?3:(pulse?5:damage),source);
                 }
                 return rift<0 && (!pulse || radius>=range);
             }

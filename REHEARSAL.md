@@ -1,4 +1,4 @@
-# ABSOLUTE • 0.53.0 • End boss rehearsal
+# ABSOLUTE • 0.54.0 • End boss rehearsal
 
 This is a practice prototype. Use a separate Paper 1.21.11 test server running Java 21 with disposable inventories. Dragon suppression is limited to the dedicated End stage. Production events, vanilla portal progression and production locks remain disabled.
 
@@ -87,6 +87,10 @@ The plugin cancels dragon spawn events only in its own End stage. It does not re
 4. Bring a bow and ordinary arrows for a fighter. Face the intended Energy pillar location seven blocks ahead. Empty the entire hotbar. Use /absolute rehearsal start. Hold the supplied Axiom. Fighters within 40 blocks use /absolute join.
 5. Type ABSOLUTE in chat. Stand still on level ground for the 20-second intro. Leave six blocks of air above the floor. Watch the seven shards accelerate into orbit in sequence and settle into the slower combat orbit. The seven stones rise in a wave and settle in reverse order. No terrain is changed.
 6. Left-click air for Lance, right-click for Pulse, sneak-left for Dominion and sneak-right for two seconds of Reflection. Aim horizontally. Lavender particles mark the warning and white marks impact. Cooldowns appear in the action bar. Solid cover stops straight attack lanes at beam height. A second line check protects fighters behind off-centre cover. Radial Pulse keeps its original jump counter.
+
+**Shield timing**
+
+Raise your shield before the white impact flash. Face within 60 degrees of the incoming Lance or Dominion beam. For a redirected Lance, face the beam coming out of the exit gate. A cyan arc, a shield sound and a prevented-damage message confirm a block. It prevents both the score and the opt-in hit for that fighter only. The beam continues down the lane. Side and rear hits still count. Shields do not stop Pulse, time echoes or Absolute Zero. Use the shelter rings for the finale.
 7. Fighters swing at the glowing amethyst cube from within four blocks three times, at least 0.6 seconds apart. Their melee and arrow hits against the boss should then remove 25 simulated HP instead of 10. A guarded arrow scores four simulated damage against the shooter. Check /absolute status. Depleting the vessel’s HP starts the finale.
 8. Use /absolute leave to exit or /absolute rehearsal reset to clear. The boss leaving the world, disconnecting or moving beyond the practice radius ends the run. Rehearse again to check cleanup.
 
@@ -398,7 +402,7 @@ Check first-person visibility, quick turns, crouching, movement and the view fro
 
 ## Authority effects
 
-Install the 0.53.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
+Install the 0.54.0 Absolute-Shards.zip on each participating client, set custom-sfx to true in plugins/Absolute/config.yml and restart. The seven short effects play on the Players channel. The preview presents one every 1.5 seconds in hotbar order.
 
 | Slot | Authority | Sound | Shape at the cast position |
 |---|---|---|---|

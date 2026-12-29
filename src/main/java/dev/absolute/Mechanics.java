@@ -19,6 +19,10 @@ final class Mechanics {
         if (distance<=0.8 || distance>radius) return 0;
         return Math.min(.34,(distance-.8)*.11);
     }
+    static boolean shieldStops(boolean raised,boolean energyLane,double facingDotTravel){
+        // Both vectors are horizontal unit vectors. A head-on beam travels against the look vector.
+        return raised && energyLane && front(-facingDotTravel,1);
+    }
     static boolean front(double dot, double distance) {
         return distance>0 && dot>=distance*.5;
     }

@@ -460,3 +460,13 @@ At 25% health, the journey preloads destination chunks and saves immutable retur
 | Absorption I | 20 | 18 | 4 |
 | In shelter, score 0 | 20 | 20 | 0 |
 | Simulated only | 20 | 20 | 0 |
+
+## 0.54.0 — Directional shields
+
+- A raised shield facing within 60 degrees of an incoming Lance or Dominion lane prevents that fighter's score and opt-in damage. The redirected Lance uses the exit direction. A 13-particle arc, shield sound and action bar mark the block. Other fighters in the lane are still evaluated. Pulse, non-Energy lanes, echoes and the finale retain their existing counters.
+- The first isolated setup failed its combined chunk residency and landing check. The same pads passed verification with temporary chunk tickets. Setup now logs residency separately and checks the actual landing blocks after the async requests complete. Reloading an evicted chunk can add synchronous work.
+- Preliminary client run — front blocks worked and rear hits landed. Slimes interfered with starting health in the lab, so the health comparison needed a fresh run.
+- Simulation — clean Java 21 Gradle build passed 57 groups, including the shield angle boundary, rear, side, lowered and excluded cases.
+- Server — fresh isolated Paper 1.21.11 build 133 on normal difficulty with lab mob spawning disabled. The asynchronous chunk requests completed in 5.92 s. Some chunks were no longer resident. Actual landing verification passed in 6.885 ms without forced loading by the operator. External authentication and version checks were unavailable. Tick sprint covered awakening. Combat ran at normal speed.
+- Automated clients — one vessel and four fighters lined up at 6, 8, 10 and 12 blocks. A front-facing fighter blocked Lance, lowered the shield for a second Lance and blocked Dominion, ending at 14 HP. The rear-facing shield and unguarded fighters each ended at 2 HP. The simulated fighter blocked twice and scored six on the unguarded cast without losing health. Reset restored all five original lab positions.
+- Independent and human review — pending. The redirected Lance, perceived arc and sound still need in-game review. Production remains disabled.
