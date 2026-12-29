@@ -1,0 +1,77 @@
+{
+  "heartbeat": {
+    "sounds": [
+      "absolute:heartbeat"
+    ]
+  },
+  "pulse": {
+    "sounds": [
+      "absolute:pulse"
+    ]
+  },
+  "refusal": {
+    "sounds": [
+      "absolute:refusal"
+    ]
+  },
+  "converge": {
+    "sounds": [
+      "absolute:converge"
+    ]
+  },
+  "zero": {
+    "sounds": [
+      "absolute:zero"
+    ]
+  },
+  "relic": {
+    "sounds": [
+      "absolute:relic"
+    ]
+  },
+  "energy": {
+    "sounds": [
+      "absolute:energy"
+    ]
+  },
+  "gravity": {
+    "sounds": [
+      "absolute:gravity"
+    ]
+  },
+  "matter": {
+    "sounds": [
+      "absolute:matter"
+    ]
+  },
+  "space": {
+    "sounds": [
+      "absolute:space"
+    ]
+  },
+  "time": {
+    "sounds": [
+      "absolute:time"
+    ]
+  },
+  "dimensions": {
+    "sounds": [
+      "absolute:dimensions"
+    ]
+  },
+  "causality": {
+    "sounds": [
+      "absolute:causality"
+    ]
+  },
+  "seam": {
+    "sounds": [
+      "absolute:seam"
+    ]
+  },
+  "hollow": {
+    "sounds": [
+      "absolute:hollow"
+    ]
+  }
+}

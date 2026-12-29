@@ -1,0 +1,11 @@
+name: Absolute
+version: 0.60.0-rehearsal
+main: dev.absolute.Absolute
+api-version: '1.21.11'
+commands:
+  absolute:
+    description: Isolated Energy, Gravity, Matter, Space, Time, Dimensions and Causality rehearsal
+    usage: /absolute status|history|achievements|monument|claim|legacy status|legacy recover|rehearsal legacy|end create|end gate|end enter|end exit|rehearsal end|join damage|profile|profile clear|profile bench|realm create|realm enter|realm exit|join|leave|rehearsal finale|rehearsal start|rehearsal phases|rehearsal journey|rehearsal reset
+permissions:
+  absolute.lab:
+    default: op
